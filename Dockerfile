@@ -21,4 +21,13 @@ RUN pip install --no-cache-dir -r /tmp/requirements-dev.txt \
 USER dev
 WORKDIR /workspace
 
-# Story 1 adds the final stage with the app.
+# The deployed image. It is the default target, so it stays last.
+FROM base AS app
+WORKDIR /srv
+COPY app ./app
+RUN install -d -o 99 -g 100 /data
+USER 99:100
+EXPOSE 8000
+HEALTHCHECK --interval=60s --timeout=10s --start-period=60s --start-interval=2s \
+    CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=8)"]
+CMD ["python", "-m", "app"]

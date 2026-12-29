@@ -1,0 +1,62 @@
+import re
+from pathlib import Path
+
+import pytest
+
+from app.config import ConfigError, load_settings
+
+LOGIN = {"APP_USERNAME": "me", "APP_PASSWORD": "secret"}
+
+
+def test_login_is_required():
+    with pytest.raises(ConfigError, match="APP_USERNAME and APP_PASSWORD"):
+        load_settings({})
+    with pytest.raises(ConfigError, match="set APP_PASSWORD in"):
+        load_settings({"APP_USERNAME": "me", "APP_PASSWORD": " "})
+
+
+def test_empty_values_use_the_defaults():
+    settings = load_settings(LOGIN | {"SYNC_INTERVAL_MINUTES": "", "TZ": "", "STATIONS": ""})
+    assert settings.sync_interval_minutes == 30
+    assert settings.timezone.key == "Europe/Sofia"
+    assert settings.stations == ()
+
+
+def test_stations():
+    settings = load_settings(LOGIN | {"STATIONS": " Радио 1 : RADIO_1AAC_L, A:B:CITY ,"})
+    assert settings.stations == (("Радио 1", "RADIO_1AAC_L"), ("A:B", "CITY"))
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {"STATIONS": "RADIO_1AAC_L"},
+        {"STATIONS": "Radio 1:bad mount"},
+        {"STATIONS": "A:X,B:X"},
+        {"SYNC_INTERVAL_MINUTES": "0"},
+        {"SYNC_INTERVAL_MINUTES": "soon"},
+        {"TZ": "Europe/Nowhere"},
+        {"TZ": "../etc/passwd"},
+    ],
+)
+def test_bad_values_are_explained(bad):
+    with pytest.raises(ConfigError, match=next(iter(bad))):
+        load_settings(LOGIN | bad)
+
+
+def test_secrets_are_not_printed():
+    env = {"SPOTIFY_CLIENT_SECRET": "hidden", "SESSION_SECRET": "hidden"}
+    settings = load_settings(LOGIN | env)
+    assert "hidden" not in repr(settings)
+    assert "secret=" not in repr(settings)
+
+
+def test_env_example_matches_the_app():
+    """.env.example is copied to the server, so it must list exactly what is used."""
+    root = Path(__file__).parent.parent
+    text = (root / ".env.example").read_text(encoding="utf-8")
+    listed = dict(re.findall(r"^([A-Z_]+)=(.*)$", text, re.M))
+    compose = set(re.findall(r"\$\{([A-Z_]+)", (root / "docker-compose.yml").read_text()))
+    used = set(re.findall(r'"([A-Z]+(?:_[A-Z]+)*)"', (root / "app/config.py").read_text()))
+    assert set(listed) == compose | used
+    assert len(load_settings(listed | LOGIN).stations) == 5

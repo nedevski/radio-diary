@@ -13,7 +13,7 @@ In order of implementation. Each story ends with something that runs. It is comm
 | # | Story | Status |
 |---|---|---|
 | 0 | Development setup | Done |
-| 1 | Container, login and pipeline | To do |
+| 1 | Container, login and pipeline | Done, not yet run on GitHub |
 | 2 | Collect plays | To do |
 | 3 | Song list | To do |
 | 4 | Match songs with Spotify | To do |

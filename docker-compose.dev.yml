@@ -1,0 +1,5 @@
+# Builds the image from local code instead of pulling it. See docs/development.md.
+services:
+  radio-song-listener:
+    build: .
+    pull_policy: build
