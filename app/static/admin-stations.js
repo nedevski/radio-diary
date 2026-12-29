@@ -37,7 +37,7 @@ export function stations() {
   }
 
   function row(station, index) {
-    const { id, name, mount, active, spotify_lookups } = station;
+    const { id, name, mount, active } = station;
     const arrow = (label, text, step) =>
       entries[index + step]
         ? actionButton(text, () => move(index, step), { "aria-label": `Move ${name} ${label}` })
@@ -50,7 +50,6 @@ export function stations() {
         {},
         el("strong", {}, stationName(station)),
         !active && el("span", { class: "muted" }, " · paused"),
-        !spotify_lookups && el("span", { class: "muted" }, " · no Spotify lookups"),
       ),
       el("td", {}, el("code", {}, mount)),
       el(
@@ -63,7 +62,7 @@ export function stations() {
           arrow("down", "↓", 1),
           el("button", { type: "button", onclick: () => showForm(station) }, "Edit"),
           actionButton(active ? "Pause" : "Resume", () =>
-            change(`/${id}`, "PUT", { name, mount, spotify_lookups, active: !active }),
+            change(`/${id}`, "PUT", { name, mount, active: !active }),
           ),
           actionButton("Delete", async () => {
             const question = `Delete ${name}? Its history is kept and comes back if you add the same mount again.`;
@@ -104,25 +103,11 @@ export function stations() {
       placeholder: "RADIO_1AAC_L",
       spellcheck: "false",
     });
-    const lookups = el("input", {
-      type: "checkbox",
-      role: "switch",
-      checked: station?.spotify_lookups ?? true,
-    });
     const result = el("div", { "aria-live": "polite" });
     const fields = el("form", { class: "filters", onsubmit: (event) => event.preventDefault() });
     fields.append(
       el("label", {}, "Name ", name),
       el("label", {}, "Mount ", mount),
-      el(
-        "label",
-        {
-          class: "switch",
-          title: "Turn this off for stations with songs that Spotify rarely has",
-        },
-        "Look up songs on Spotify",
-        lookups,
-      ),
       actionButton("Test", async () => {
         result.replaceChildren();
         if (!mount.reportValidity()) return;
@@ -142,11 +127,7 @@ export function stations() {
         station ? "Save" : "Add",
         async () => {
           if (!fields.reportValidity()) return;
-          const values = {
-            name: name.value,
-            mount: mount.value,
-            spotify_lookups: lookups.checked,
-          };
+          const values = { name: name.value, mount: mount.value };
           if (station) {
             const { active } = entries.find(({ id }) => id === station.id) ?? station;
             await change(`/${station.id}`, "PUT", { ...values, active });

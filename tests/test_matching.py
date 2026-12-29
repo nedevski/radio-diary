@@ -9,7 +9,6 @@ from app.matching import Matcher, apply_track, best_track, search_texts
 from app.names import resolve
 from app.spotify import KeysRejected, RateLimited, SpotifyError, Track, parse_track
 from tests.conftest import FIXTURES
-from tests.test_plays import START, fill
 
 SAMPLES = json.loads((FIXTURES / "spotify_search.json").read_text(encoding="utf-8"))
 
@@ -299,33 +298,3 @@ def test_the_queue_survives_a_restart(db):
     assert restarted.match_next() is None
     with db.connect() as conn:
         assert queries.pending_songs(conn) == 0
-
-
-def test_stations_without_lookups(client, db, settings):
-    """A song is only skipped if no station with lookups plays it."""
-    fill(db, settings, [(1, START, "A", "obscure"), (1, START + 1, "A", "both")])
-    fill(db, settings, [(2, START, "A", "both")])
-
-    def switch(on):
-        body = {"name": "One", "mount": "M1", "active": False, "spotify_lookups": on}
-        assert client.put("/api/admin/stations/1", json=body).status_code == 200
-
-    def by_hand():
-        client.app.state.matcher.spotify = FakeSpotify()  # with keys
-        songs = client.get("/api/admin/unmatched").json()["songs"]
-        return [entry["song"]["title"] for entry in songs]
-
-    assert by_hand() == []
-    switch(False)
-    assert client.get("/api/status").json()["stations"][1]["spotify_lookups"] is False
-    assert client.get("/api/status").json()["spotify"]["pending"] == 1
-    assert by_hand() == ["obscure"]
-    spotify = FakeSpotify([[track("A", "both")]])
-    matcher = Matcher(db, spotify)
-    assert matcher.match_next() == 0
-    assert matcher.match_next() is None
-    assert spotify.searches == ["A both"]
-
-    switch(True)
-    assert matcher.match_next() == 0
-    assert spotify.searches == ["A both", "A obscure"]

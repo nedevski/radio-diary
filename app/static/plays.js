@@ -61,7 +61,7 @@ main.append(
     station,
     el("div", { class: "group" }, previous, day, next),
     anyDay,
-    el("label", { class: "switch show-ids" }, "Show IDs", showIds),
+    el("label", { class: "switch" }, "Show IDs", showIds),
   ),
   results,
 );

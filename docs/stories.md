@@ -30,7 +30,7 @@ In order of implementation. Each story ends with something that runs. It is comm
 | 15 | Debug page | Done |
 | 16 | New name and footer | Done, the version appears after the first run on GitHub |
 | 17 | Station logos | Done |
-| 18 | Spotify lookups per station | Done |
+| 18 | Spotify lookups per station | Potential, only if Spotify blocks the app again |
 
 Deploy story 2 as soon as it works. The feeds only go back about two hours, so history starts on that day.
 
@@ -458,9 +458,25 @@ As the owner, I want to see the logos of the radio stations, so that I recognise
 
 As the owner, I want to leave out stations whose songs are too obscure for Spotify, so that they do not use up its quota.
 
-- The form for a station on the admin page has a switch, **Look up songs on Spotify**. The list shows which stations have it off.
+Not planned yet. Only do this if Spotify blocks the app again.
+
+**The switch**
+
+- Each station has a switch on the admin page, **Look up songs on Spotify**. The list shows which stations have it off.
+- It is only about automatic lookups on Spotify, including the monthly retry. Collecting plays, linking to saved songs and matching by hand keep working.
 - A song is only skipped if every station that has played it has the switch off.
-- Skipped songs are on the Match songs page, and can be matched by hand.
+- Songs that already have a match keep it.
+- Skipped songs do not count as waiting. They are on the Match songs page.
 - Turning the switch on puts the skipped songs back in the queue.
-- `:no-spotify` in `STATIONS` turns it off on first start. BG Radio has it in `.env.example`.
-- Existing databases keep looking up all stations until the owner changes the switch.
+
+**Linking to saved songs**
+
+- Skipped songs are compared with the identified songs in the database, also those of other stations. This also works while Spotify blocks the app.
+- They are the same song if the cleaned title is the same and an artist is at least 90% similar.
+- Example: `MIRO X ELIZABET - ПОГЛЕДЪТ ТИ В МЕН` on Radio City and `МИРО И ЕЛИЗАБЕТ - ПОГЛЕДЪТ ТИ В МЕН.` on BG Radio. Today they are only linked because Spotify gives the same track for both. The same spelling is already linked without Spotify.
+- A song that was marked as having no match is not linked again.
+
+**First start**
+
+- `:no-spotify` after a mount in `STATIONS` turns the switch off. BG Radio has it in `.env.example`: `BG Radio:BG_RADIOAAC_L:no-spotify`.
+- It only counts on first start, like the rest of `STATIONS`. Existing databases keep the switch on for all stations until the owner changes it.

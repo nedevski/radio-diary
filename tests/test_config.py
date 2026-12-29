@@ -23,13 +23,8 @@ def test_empty_values_use_the_defaults():
 
 
 def test_stations():
-    text = " Радио 1 : RADIO_1AAC_L, A:B:CITY , BG:BG_L : no-spotify"
-    settings = load_settings(LOGIN | {"STATIONS": text})
-    assert settings.stations == (
-        ("Радио 1", "RADIO_1AAC_L", True),
-        ("A:B", "CITY", True),
-        ("BG", "BG_L", False),
-    )
+    settings = load_settings(LOGIN | {"STATIONS": " Радио 1 : RADIO_1AAC_L, A:B:CITY ,"})
+    assert settings.stations == (("Радио 1", "RADIO_1AAC_L"), ("A:B", "CITY"))
 
 
 @pytest.mark.parametrize(
@@ -38,7 +33,6 @@ def test_stations():
         {"STATIONS": "RADIO_1AAC_L"},
         {"STATIONS": "Radio 1:bad mount"},
         {"STATIONS": "A:X,B:X"},
-        {"STATIONS": "BG_L:no-spotify"},
         {"SYNC_INTERVAL_MINUTES": "0"},
         {"SYNC_INTERVAL_MINUTES": "soon"},
         {"TZ": "Europe/Nowhere"},
@@ -80,5 +74,4 @@ def test_env_example_matches_the_app():
     assert set(listed) == compose | used
     settings = load_settings(listed | LOGIN)
     assert len(settings.stations) == 5
-    assert [name for name, _, lookups in settings.stations if not lookups] == ["BG Radio"]
     assert settings.domain == ""  # so that a copy works at any address

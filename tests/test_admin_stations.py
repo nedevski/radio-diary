@@ -27,7 +27,7 @@ def stations(client):
 
 
 def add(client, name, mount):
-    return client.post(ADMIN, json={"name": name, "mount": mount, "spotify_lookups": True})
+    return client.post(ADMIN, json={"name": name, "mount": mount})
 
 
 def test_add_edit_pause_and_order(client, syncer):
@@ -39,7 +39,7 @@ def test_add_edit_pause_and_order(client, syncer):
     assert client.put(f"{ADMIN}/order", json={"ids": [2, 1]}).status_code == 200
     assert [station[0] for station in stations(client)] == ["Second", "Радио 1"]
 
-    changed = {"name": "First", "mount": "C", "active": False, "spotify_lookups": True}
+    changed = {"name": "First", "mount": "C", "active": False}
     assert client.put(f"{ADMIN}/1", json=changed).status_code == 200
     assert stations(client)[1] == ("First", "C", False)
     assert syncer.requested == 2
@@ -56,8 +56,7 @@ def test_order_must_have_every_station_once(client, syncer, ids):
 
 def test_delete_keeps_the_history_and_adding_restores_it(client, syncer, db, settings):
     fill(db, settings, [(1, START, "A", "first"), (2, START, "A", "second")])
-    body = {"name": "X", "mount": "M1", "active": False, "spotify_lookups": True}
-    client.put(f"{ADMIN}/1", json=body)
+    client.put(f"{ADMIN}/1", json={"name": "X", "mount": "M1", "active": False})
     assert client.delete(f"{ADMIN}/1").status_code == 200
     assert [station[1] for station in stations(client)] == ["M2"]
     assert titles(client.get("/api/plays")) == ["second"]
@@ -75,7 +74,7 @@ def test_a_mount_can_only_be_used_once(client, syncer):
     add(client, "1", "A")
     add(client, "2", "B")
     assert add(client, "3", "A").json()["detail"] == "1 already uses this mount"
-    body = {"name": "2", "mount": "A", "active": True, "spotify_lookups": True}
+    body = {"name": "2", "mount": "A", "active": True}
     assert client.put(f"{ADMIN}/2", json=body).status_code == 409
     client.delete(f"{ADMIN}/1")
     assert "restore" in client.put(f"{ADMIN}/2", json=body).json()["detail"]
@@ -86,13 +85,15 @@ def test_a_mount_can_only_be_used_once(client, syncer):
 )
 def test_invalid_stations(client, syncer, name, mount):
     assert add(client, name, mount).status_code == 422
-    body = {"name": name, "mount": mount, "active": True, "spotify_lookups": True}
-    assert client.put(f"{ADMIN}/1", json=body).status_code == 422
+    assert (
+        client.put(f"{ADMIN}/1", json={"name": name, "mount": mount, "active": True}).status_code
+        == 422
+    )
     assert stations(client) == []
 
 
 def test_unknown_station(client, syncer):
-    body = {"name": "a", "mount": "A", "active": True, "spotify_lookups": True}
+    body = {"name": "a", "mount": "A", "active": True}
     assert client.put(f"{ADMIN}/9", json=body).status_code == 404
     assert client.delete(f"{ADMIN}/9").status_code == 404
 
