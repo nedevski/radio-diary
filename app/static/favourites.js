@@ -27,7 +27,7 @@ show(results, async () => {
       { class: "scroll" },
       el(
         "table",
-        { class: "stack" },
+        { class: "stack favourites" },
         el(
           "thead",
           {},

@@ -138,6 +138,8 @@ Expect about 650,000 plays a year with five stations.
 | Login | `/login` |
 | Health check, no login | `/health` |
 
+On phones, the pages are in a bar at the bottom, the dashboard shows one top 10 at a time, and IDs are hidden. Everything else stays available. Tablets also leave the IDs out of the song list.
+
 The menu under the username, on the right of the header, has Match songs, Admin and Log out.
 
 Page data comes from `/api/...` as JSON. Every page shows a warning when syncing fails or Spotify rejects the keys. The container is unhealthy after two hours without a successful sync.

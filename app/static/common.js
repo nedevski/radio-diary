@@ -1,10 +1,10 @@
 // Shared by all pages: building elements, calling the API, dates and the page header.
 
 const PAGES = [
-  ["./", "Stations"],
-  ["plays", "Songs"],
-  ["stats", "Stats"],
-  ["favourites", "Favourites"],
+  ["./", "Stations", "radio"],
+  ["plays", "Songs", "music"],
+  ["stats", "Stats", "chart"],
+  ["favourites", "Favourites", "star"],
 ];
 
 export const main = document.querySelector("main");
@@ -141,8 +141,8 @@ function header() {
     el(
       "nav",
       { "aria-label": "Pages" },
-      PAGES.map(([href, name]) =>
-        el("a", { href, "aria-current": href === current && "page" }, name),
+      PAGES.map(([href, name, symbol]) =>
+        el("a", { href, "aria-current": href === current && "page" }, icon(symbol), name),
       ),
     ),
     el("span", { class: "muted last-sync" }),

@@ -41,6 +41,16 @@ function describe(bar, previous) {
   return lines;
 }
 
+/** Split a text into lines, as the graph cuts off tooltips that are wider than itself. */
+function wrap(text, length) {
+  const lines = [""];
+  for (const word of text.split(" ")) {
+    if (lines.at(-1) && lines.at(-1).length + word.length >= length) lines.push(word);
+    else lines.push(`${lines.pop()} ${word}`.trim());
+  }
+  return lines;
+}
+
 /** A small triangle above bars with missing data, so it does not depend on color alone. */
 const gapMarks = {
   id: "gapMarks",
@@ -119,7 +129,8 @@ function draw(canvas, { buckets, bucket: size }, details) {
           bodyColor: color("--page"),
           callbacks: {
             title: ([{ dataIndex }]) => fullLabel(buckets[dataIndex], size),
-            label: ({ dataIndex }) => lines(dataIndex),
+            label: ({ dataIndex, chart }) =>
+              lines(dataIndex).flatMap((text) => wrap(text, chart.width / 9)),
           },
         },
       },

@@ -77,7 +77,7 @@ function totals(stations) {
   const counts = stations.map(({ name, plays: count }) => `${name}: ${formatNumber(count)}`);
   return el(
     "div",
-    { class: "tiles" },
+    { class: "tiles song-tiles" },
     tile("Plays", formatNumber(plays), counts.join(" · ")),
     tile(
       "First played",

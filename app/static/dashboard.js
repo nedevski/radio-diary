@@ -70,6 +70,29 @@ function top(title, songs, stats) {
   );
 }
 
+/** On phones, only one of the three lists is shown. */
+let shown = 0;
+function onlyOne(lists) {
+  const buttons = ["Month", "Year", "Lifetime"].map((name, index) =>
+    el("button", { type: "button", onclick: () => select(index) }, name),
+  );
+  const select = (index) => {
+    shown = index;
+    buttons.forEach((button, number) => {
+      button.setAttribute("aria-pressed", number === index);
+      lists[number].classList.toggle("not-on-phones", number !== index);
+    });
+  };
+  select(shown);
+  return el(
+    "div",
+    {},
+    el("h2", { class: "phones-only" }, "Most played"),
+    el("div", { class: "choices phones-only", role: "group", "aria-label": "Period" }, buttons),
+    el("div", { class: "columns" }, lists),
+  );
+}
+
 const content = el("div", { class: "dashboard" });
 
 async function load() {
@@ -78,13 +101,11 @@ async function load() {
   const year = today.slice(0, 4);
   content.replaceChildren(
     recent(data.recent),
-    el(
-      "div",
-      { class: "columns" },
+    onlyOne([
       top(`${month} ${year}`, data.top.month, { from: `${today.slice(0, 7)}-01`, to: today }),
       top(year, data.top.year, { from: `${year}-01-01`, to: today }),
       top("Lifetime", data.top.lifetime, { range: "lifetime" }),
-    ),
+    ]),
   );
 }
 

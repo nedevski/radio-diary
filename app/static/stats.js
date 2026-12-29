@@ -22,12 +22,13 @@ import {
 } from "./common.js";
 
 const RANGES = [
-  ["week", "Week"],
-  ["month", "Month"],
-  ["3months", "3 months"],
-  ["6months", "6 months"],
-  ["year", "Year"],
-  ["lifetime", "Lifetime"],
+  // Value, name, name on phones
+  ["week", "Week", "1W"],
+  ["month", "Month", "1M"],
+  ["3months", "3 months", "3M"],
+  ["6months", "6 months", "6M"],
+  ["year", "Year", "1Y"],
+  ["lifetime", "Lifetime", "All"],
 ];
 const SIZES = [
   ["day", "Daily"],
@@ -50,8 +51,13 @@ const changeDates = () => change({ range: "", from: from.value, to: to.value, bu
 const from = el("input", { type: "date", max: status.today, onchange: changeDates });
 const to = el("input", { type: "date", max: status.today, onchange: changeDates });
 const choices = (options, onchoose) =>
-  options.map(([value, name]) =>
-    el("button", { type: "button", "data-value": value, onclick: () => onchoose(value) }, name),
+  options.map(([value, name, short = name]) =>
+    el(
+      "button",
+      { type: "button", "data-value": value, "aria-label": name, onclick: () => onchoose(value) },
+      el("span", { class: "long" }, name),
+      el("span", { class: "short" }, short),
+    ),
   );
 const ranges = el(
   "div",
@@ -75,8 +81,7 @@ main.append(
     { class: "filters" },
     station,
     ranges,
-    el("label", {}, "From ", from),
-    el("label", {}, "to ", to),
+    el("div", { class: "dates" }, el("label", {}, "From ", from), el("label", {}, "to ", to)),
   ),
   overview,
   songs,
@@ -282,8 +287,9 @@ function heatmap({ plays, days: dayCounts }) {
       tooltip.style.left = `${Math.max(8, Math.min(left, right))}px`;
       tooltip.style.top = `${box.top - tooltip.offsetHeight - 6}px`;
     });
-    td.addEventListener("pointerleave", () => {
-      tooltip.hidden = true;
+    td.addEventListener("pointerleave", ({ pointerType }) => {
+      // A finger always leaves right after a tap, so there it stays until the next touch.
+      if (pointerType !== "touch") tooltip.hidden = true;
     });
     return td;
   };
@@ -336,6 +342,17 @@ function heatmap({ plays, days: dayCounts }) {
           tooltip,
         ]
       : el("p", { class: "muted" }, "No plays in this period."),
+  );
+}
+
+for (const event of ["pointerdown", "scroll"]) {
+  addEventListener(
+    event,
+    ({ target }) => {
+      const tooltip = document.querySelector(".tooltip");
+      if (tooltip && !target.closest?.(".heatmap tbody td")) tooltip.hidden = true;
+    },
+    { capture: true, passive: true },
   );
 }
 

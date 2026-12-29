@@ -174,13 +174,17 @@ function healthRow(station) {
     el("td", {}, el("strong", {}, name), !active && el("span", { class: "muted" }, " · paused")),
     el(
       "td",
-      {},
+      { "data-label": "Last sync" },
       last_ok ? formatMoment(last_ok) : "Never",
       error && el("div", { class: "error" }, `Last try failed: ${error}`),
     ),
-    el("td", {}, failures ? formatNumber(failures) : "None"),
-    el("td", {}, gapSummary(gaps)),
-    el("td", {}, `${formatNumber(matched)} of ${formatNumber(songs)}${share}`),
+    el("td", { "data-label": "Failed syncs" }, failures ? formatNumber(failures) : "None"),
+    el("td", { "data-label": "Missed time" }, gapSummary(gaps)),
+    el(
+      "td",
+      { "data-label": "Identified songs" },
+      `${formatNumber(matched)} of ${formatNumber(songs)}${share}`,
+    ),
   );
 }
 
@@ -201,7 +205,7 @@ export function health() {
         { class: "scroll" },
         el(
           "table",
-          { class: "health" },
+          { class: "stack health" },
           el(
             "thead",
             {},

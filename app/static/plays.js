@@ -30,7 +30,11 @@ const day = el("input", {
 });
 const previous = iconButton("chevron-left", "Previous day", () => move(-1));
 const next = iconButton("chevron-right", "Next day", () => move(1));
-const anyDay = el("button", { type: "button", onclick: () => change({ day: "" }) }, "All days");
+const anyDay = el(
+  "button",
+  { type: "button", class: "any-day", onclick: () => change({ day: "" }) },
+  "All days",
+);
 const results = el("section", {});
 
 main.append(
@@ -112,7 +116,14 @@ async function load() {
         body.append(row(play));
       }
     });
-    results.replaceChildren(el("div", { class: "scroll plays" }, el("table", {}, body)), footer);
+    results.replaceChildren(
+      el(
+        "div",
+        { class: filters.station ? "scroll plays one-station" : "scroll plays" },
+        el("table", {}, body),
+      ),
+      footer,
+    );
   });
 }
 
