@@ -8,7 +8,7 @@ GitHub Actions builds the image and pushes it to Docker Hub. The server only nee
 
 ## Connect Docker Hub (once)
 
-1. On [Docker Hub](https://hub.docker.com), create a public repository named `radio-song-listener`.
+1. On [Docker Hub](https://hub.docker.com), create a public repository named `radio-diary`.
 2. In Docker Hub's account settings, create a personal access token with **Read & Write** access. Copy it; it is shown only once.
 3. In the GitHub repository, open **Settings → Secrets and variables → Actions** and add:
 
@@ -26,8 +26,8 @@ Compose needs a plugin such as **Docker Compose Manager** from Community Applica
 1. Create the data folder with the right owner. If Docker creates it, the app cannot write to it.
 
    ```sh
-   mkdir -p /mnt/cache/appdata/radio-song-listener
-   chown 99:100 /mnt/cache/appdata/radio-song-listener
+   mkdir -p /mnt/cache/appdata/radio-diary
+   chown 99:100 /mnt/cache/appdata/radio-diary
    ```
 
    Use your own pool name if it is not `cache`. Avoid network shares, because SQLite can be unreliable there.
@@ -55,14 +55,14 @@ By default, everything needs the login. With public access, anyone can see the s
    PUBLIC_ACCESS=true
    ```
 
-   `APP_DOMAIN` is optional but recommended. Use your own domain name. The app then refuses every other address, also the server's IP address. If it refuses yours, `docker logs radio-song-listener` shows the name it received.
+   `APP_DOMAIN` is optional but recommended. Use your own domain name. The app then refuses every other address, also the server's IP address. If it refuses yours, `docker logs radio-diary` shows the name it received.
 
 4. Check it from outside your network, such as on mobile data. Enter a wrong password once, not more, as five lock the login. The log should show your phone's address, not the proxy's. An IPv6 address is shown as a network ending in `/64`.
 5. Only forward ports 80 and 443 to Nginx Proxy Manager. Never forward `HOST_PORT` in your router. `APP_DOMAIN` does not replace this: a program that reaches the port directly can claim to use any domain name.
 
 Nginx Proxy Manager must be on the same server or home network. If the site is behind Cloudflare's proxy, the app sees Cloudflare's addresses instead of the visitors', so many visitors share the same limits.
 
-After 5 wrong logins in a row, from any address, nobody can log in for 30 minutes. Browsers that are already logged in keep working. `docker restart radio-song-listener` ends it earlier. Changing the password logs out every browser.
+After 5 wrong logins in a row, from any address, nobody can log in for 30 minutes. Browsers that are already logged in keep working. `docker restart radio-diary` ends it earlier. Changing the password logs out every browser.
 
 ## Backups
 
@@ -70,7 +70,7 @@ The app copies its database to `backups/` in the data folder once a day and befo
 
 ```sh
 docker compose down
-cd /mnt/cache/appdata/radio-song-listener
+cd /mnt/cache/appdata/radio-diary
 rm -f radio.db-journal
 cp backups/<file> radio.db
 chown 99:100 radio.db
@@ -84,7 +84,7 @@ Then start the app again with `docker compose up -d` from the folder with `docke
 docker compose pull && docker compose up -d
 ```
 
-The commit that a version was made from is in the image's `org.opencontainers.image.revision` label.
+The version that is running, and the day it was built, are at the bottom of every page. The commit it was made from is in the image's `org.opencontainers.image.revision` label.
 
 To go back to an older version, replace `latest` in `docker-compose.yml` with a version from Docker Hub, such as `0.12`, and run the same command. If the app then says the database is newer than the app, restore the `before-upgrade` copy from that day. Plays saved since the upgrade are lost.
 

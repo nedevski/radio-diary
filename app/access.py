@@ -21,6 +21,7 @@ from fastapi.routing import APIRoute
 
 from app.auth import COOKIE, Auth
 from app.config import Settings
+from app.footer import footer
 from app.limits import Limiter, Turns, parse_address, visitor
 
 log = logging.getLogger(__name__)
@@ -104,7 +105,7 @@ def not_found(request: Request) -> Response:
         return refuse(request, 404, "This address does not exist")
     # The page uses relative links, like all others, so they depend on how deep the address is.
     root = "../" * min(path.count("/") - 1, 20) or "./"
-    return HTMLResponse(NOT_FOUND.substitute(root=root), status_code=404)
+    return HTMLResponse(NOT_FOUND.substitute(root=root, footer=footer()), status_code=404)
 
 
 class Access:

@@ -36,7 +36,7 @@ jobs:
     needs: checks
     runs-on: ubuntu-latest
     env:
-      IMAGE: ${{ vars.DOCKERHUB_USERNAME }}/radio-song-listener
+      IMAGE: ${{ vars.DOCKERHUB_USERNAME }}/radio-diary
       VERSION: 0.${{ github.run_number }}
     steps:
       - uses: actions/checkout@v7
@@ -45,10 +45,14 @@ jobs:
         with:
           username: ${{ vars.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - run: echo "BUILD_DATE=$(date -u '+%-d %b %Y')" >> "$GITHUB_ENV"
       - uses: docker/build-push-action@v7
         with:
           context: .
           push: true
+          build-args: |
+            VERSION=${{ env.VERSION }}
+            BUILD_DATE=${{ env.BUILD_DATE }}
           tags: |
             ${{ env.IMAGE }}:latest
             ${{ env.IMAGE }}:${{ env.VERSION }}

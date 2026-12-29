@@ -1,4 +1,4 @@
-# Radio song listener
+# Radio Diary
 
 - Read [docs/requirements.md](docs/requirements.md) and the current story in [docs/stories.md](docs/stories.md) before changing code. Do one story at a time and update its status.
 - `docker-compose.yml` and `.env.example` must always match the app, so they can be copied to the server as they are. Update them and [docs/deployment.md](docs/deployment.md) in the same change as any new setting.

@@ -1,7 +1,7 @@
 services:
-  radio-song-listener:
-    image: nedevski/radio-song-listener:latest
-    container_name: radio-song-listener
+  radio-diary:
+    image: nedevski/radio-diary:latest
+    container_name: radio-diary
     restart: unless-stopped
     user: "${PUID:-99}:${PGID:-100}"
     env_file: .env

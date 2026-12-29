@@ -21,6 +21,7 @@ from app.config import Settings
 from app.db import Database
 from app.debug import RecentLog
 from app.deezer import DeezerClient
+from app.footer import footer
 from app.limits import LoginLock
 from app.matching import Matcher
 from app.spotify import SpotifyClient
@@ -57,10 +58,9 @@ LOCK_SECONDS = 30 * 60
 
 
 def page(file: str, **values: str) -> Callable[[], HTMLResponse]:
-    """An endpoint without parameters that serves one fixed page."""
+    """An endpoint without parameters that serves one page."""
     template = Template((HERE / "pages" / file).read_text(encoding="utf-8"))
-    html = template.substitute(values)
-    return lambda: HTMLResponse(html)
+    return lambda: HTMLResponse(template.substitute(values, footer=footer()))
 
 
 def create_app(settings: Settings) -> FastAPI:
@@ -87,7 +87,7 @@ def create_app(settings: Settings) -> FastAPI:
         recent.stop()
 
     app = FastAPI(
-        title="Radio song listener",
+        title="Radio Diary",
         docs_url=None,
         redoc_url=None,
         openapi_url=None,

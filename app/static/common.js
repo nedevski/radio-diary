@@ -142,7 +142,7 @@ function header() {
       "a",
       { class: "brand", href: "./" },
       el("img", { src: "static/icon.svg", alt: "", width: 24, height: 24 }),
-      el("span", {}, "Radio songs"),
+      el("span", {}, "Radio Diary"),
     ),
     el(
       "nav",

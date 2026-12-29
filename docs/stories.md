@@ -28,6 +28,7 @@ In order of implementation. Each story ends with something that runs. It is comm
 | 13 | Public read-only access | Done, needs a check behind the real proxy |
 | 14 | Polish before going public | Done, the pipeline has not run on GitHub yet |
 | 15 | Debug page | Done |
+| 16 | New name and footer | Done, the version appears after the first run on GitHub |
 
 Deploy story 2 as soon as it works. The feeds only go back about two hours, so history starts on that day.
 
@@ -429,3 +430,16 @@ As the owner, I want to see why something does not work, so that I do not have t
 **Decided**
 
 - Background searches run at one per second, without a daily maximum. The page shows how many requests led to a block.
+
+## 16. New name and footer
+
+As the owner, I want the product to be called Radio Diary, and a footer that says who built it and which version is running.
+
+- The name is the same everywhere: the pages, documentation, container, image and GitHub repository.
+- Every page, also the login and "Page not found", ends with "Radio Diary · Built by @nedevski · © 2026 · version 0.1 (29 Dec 2026)".
+- The name links to `https://github.com/nedevski`. The year changes by itself.
+- The pipeline sets the version, the same as the image's tag, and the date of the build. An image built any other way shows "local build".
+
+**Decided**
+
+- Visitors can see the version too.

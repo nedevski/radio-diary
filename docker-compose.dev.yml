@@ -1,5 +1,5 @@
 # Builds the image from local code instead of pulling it. See docs/development.md.
 services:
-  radio-song-listener:
+  radio-diary:
     build: .
     pull_policy: build

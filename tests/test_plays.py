@@ -101,6 +101,6 @@ def test_status(client, db, settings):
 
 def test_pages(client):
     page = client.get("/plays")
-    assert "<title>Songs · Radio songs</title>" in page.text
+    assert "<title>Songs · Radio Diary</title>" in page.text
     assert 'src="static/plays.js"' in page.text
     assert client.get("/static/plays.js").headers["content-type"].startswith("text/javascript")
