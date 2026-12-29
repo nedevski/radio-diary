@@ -200,7 +200,7 @@ Page data comes from `/api/...` as JSON. Every page shows the owner a warning wh
 
 Lifetime follows the same rule, based on how much data there is.
 
-The bar size can be changed by hand. Weeks start on Monday. Hovering shows the dates, plays, different songs, top song and change from the previous bar. Incomplete weeks or months and data gaps are marked. Below the graph: top songs, top artists, songs heard for the first time (hidden for the first 30 days of data, when everything is new), comparison with the previous period, and an hour-by-weekday heatmap.
+The bar size can be changed by hand. Weeks start on Monday. Hovering shows the dates, plays, different songs, top song and change from the previous bar. Incomplete weeks or months and data gaps are marked. Below the graph: top songs, top artists, songs heard for the first time (hidden for the first 30 days of data, when everything is new), comparison with the previous period, and an hour-by-weekday heatmap, where hours without plays are empty squares.
 
 **Song page.** Every play with date, time and station, a plays graph, the Spotify player and a favourite button. Also the radio spellings of the song, each with a way to correct its match.
 

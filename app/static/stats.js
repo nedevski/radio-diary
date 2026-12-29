@@ -266,20 +266,21 @@ function heatmap({ plays, days: dayCounts }) {
   const averages = plays.map((hours, weekday) =>
     hours.map((count) => (dayCounts[weekday] ? count / dayCounts[weekday] : null)),
   );
-  const values = averages.flat().filter((value) => value !== null);
-  const lowest = Math.min(...values);
+  // Hours without plays are empty squares, so the colours start at 1 play per hour.
+  const values = averages.flat().filter((value) => value > 0);
   const highest = Math.max(...values);
   const hour = (number) => `${String(number % 24).padStart(2, "0")}:00`;
+  const format = (value) => (value > 0 && value < 0.05 ? "<0.1" : value.toFixed(1));
   const step = (value) =>
-    highest > lowest ? Math.round(((value - lowest) / (highest - lowest)) * 6) : 3;
+    highest > 1 ? Math.max(0, Math.round(((value - 1) / (highest - 1)) * 6)) : 0;
   const tooltip = el("div", { class: "tooltip", hidden: true });
 
   const cell = (value, weekday, start) => {
     if (value === null) return el("td", { "aria-label": "No data" });
     const count = plays[weekday][start];
-    const average = value.toFixed(1);
+    const average = format(value);
     const td = el("td", {
-      class: `level-${step(value)}`,
+      class: count ? `level-${step(value)}` : "level-none",
       "aria-label": `${average} plays per hour`,
     });
     td.addEventListener("pointerenter", () => {
@@ -343,9 +344,10 @@ function heatmap({ plays, days: dayCounts }) {
           el(
             "div",
             { class: "legend muted", "aria-hidden": "true" },
-            `${lowest.toFixed(1)}`,
+            averages.flat().includes(0) && ["0", el("span", { class: "level-none" })],
+            "1",
             [0, 1, 2, 3, 4, 5, 6].map((level) => el("span", { class: `level-${level}` })),
-            `${highest.toFixed(1)} plays per hour`,
+            `${format(highest)} plays per hour`,
           ),
           tooltip,
         ]

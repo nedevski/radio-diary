@@ -1127,6 +1127,10 @@ summary:hover {
   display: none;
 }
 
+.level-none {
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
 .level-0 {
   background: #cce3fd;
 }
