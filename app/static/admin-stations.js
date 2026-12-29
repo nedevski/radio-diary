@@ -121,7 +121,7 @@ export function stations() {
         },
         { class: "primary", type: "submit" },
       ),
-      station && el("button", { type: "button", onclick: () => showForm() }, "Cancel"),
+      station ? el("button", { type: "button", onclick: () => showForm() }, "Cancel") : "",
     );
     form.replaceChildren(
       el("h3", {}, station ? `Edit ${station.name}` : "Add a station"),

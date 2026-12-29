@@ -304,7 +304,12 @@ th {
 
   .site-header nav {
     flex-basis: 100%;
+    gap: 0;
     order: 1;
+  }
+
+  .site-header nav a {
+    padding-inline: 8px;
   }
 
   .site-header .last-sync {
