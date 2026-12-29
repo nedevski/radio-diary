@@ -67,7 +67,7 @@ The ISRC is the official ID. It identifies a recording, so it is optional and th
 - There is no limit of the app's own on Spotify's quota. It is used until Spotify asks to wait.
 - The queue is the songs with the status `pending`. They leave it once they are identified, or Spotify does not find them.
 - If the key is rejected, show a warning and keep the songs queued. Do not mark them as unmatched.
-- If looking up a song fails for another reason, the next song gets its turn. Try again after an hour and then a day. After the third failure it counts as unmatched. This is only logged.
+- If looking up a song fails for another reason, the next song gets its turn. Try again after an hour and then a day. After the third failure it counts as failed, and gets the same three attempts a month later. The song list shows both.
 
 Measured on 128 songs: the first search matched 109 exactly. About 119 are expected with steps 3 and 4.
 
@@ -164,7 +164,7 @@ Expect about 650,000 plays a year with five stations.
 - Deleting a station stops the sync and hides it but keeps its history. Adding the same mount again restores it.
 - "All stations" includes paused stations but not deleted ones.
 - The default stations have a logo in `app/static/logos`, named after the mount, such as `RADIO_1AAC_L.svg`. They are square SVG files from the stations' own websites. A new file there is used after a restart. Stations without a file only show their name.
-- The logo is next to the station's name on all pages, except in drop-down lists, warnings, the totals of a song and the debug page.
+- The logo is next to the station's name on all pages, except in warnings, the totals of a song and the debug page.
 
 ## Access
 
@@ -218,19 +218,22 @@ Page data comes from `/api/...` as JSON. Every page shows the owner a warning wh
 
 **Song list.** Optional station and day filters, and for the owner a status filter. Shows 100 plays, newest first, with a **Load more** button for the next 100. If a day is set, it only loads from that day. Each row shows the status of the match, time, song, station and play links. The station and the links are at the right edge. The list never scrolls sideways. **Refresh**, at the right of the filters, loads the list again from the newest play and keeps the filters. Songs without a match get Spotify and YouTube search links.
 
-The status is a dot left of the time, with its meaning as a tooltip. Visitors see the dots too, but cannot filter by them. A song has one status:
+The status is a small shape left of the time, with its meaning as a tooltip. The filter shows the shapes too. Visitors see the shapes in the list, but cannot filter by them. A song has one status:
 
-| Dot | Status | In the address |
+| Shape | Status | In the address |
 |---|---|---|
 | None | Complete: matched, with a Spotify ID | `complete` |
-| Gray | Waiting to be looked up | `waiting` |
-| Yellow | Not found, to be matched by hand | `review` |
-| Purple | Weak match, to be checked by hand | `weak` |
-| Light blue | Matched, but not looked up on Spotify yet | `no_link` |
-| Dark blue | Matched, but Spotify does not have it | `not_on_spotify` |
-| Red | Marked by hand as having no match | `no_match` |
+| Gray dot | Will be looked up soon | `waiting` |
+| Gray circle, not filled | Not found on Deezer, waiting for Spotify | `waiting_spotify` |
+| Black dot, white on a dark page | The lookup failed with an error, and will be tried again | `error` |
+| Red triangle | The lookup failed three times, to be matched by hand | `failed` |
+| Yellow dot | Not found, to be matched by hand | `review` |
+| Purple dot | Weak match, to be checked by hand | `weak` |
+| Light blue dot | Matched, but not looked up on Spotify yet | `no_link` |
+| Dark blue dot | Matched, but Spotify does not have it | `not_on_spotify` |
+| Red dot | Marked by hand as having no match | `no_match` |
 
-In all lists, only yellow and purple songs have the match button. The dot changes right after matching. The row stays until the list is loaded again.
+If a matched song has no Spotify ID because of an error, only its tooltip says so. In all lists, only failed, yellow and purple songs have the match button. The shape changes right after matching. The row stays until the list is loaded again.
 
 **Stats.** Station filter and from/to dates (no times). Shortcuts, counting back from today: week, month, 3 months, 6 months, year, lifetime. Shows the number of plays and a bar graph:
 
@@ -256,10 +259,12 @@ The bar size can be changed by hand. Weeks start on Monday. Hovering shows the d
 
 **Debug.** Numbers are in boxes, graphs and tables in frames. It has two tabs, and the address remembers which one is open:
 
-- **Stats**: the number of songs: all, matched (on Spotify or Deezer), with a Spotify link, waiting to be matched, to be matched by hand, and marked as having no match. Then the songs that Deezer did not find either, weak matches, and those that only lack the Spotify link or are not on Spotify. The numbers with a status link to the song list with that filter. They count songs, while the list shows every play, and leaves out deleted stations. Then the status of Spotify with the requests to Spotify and Deezer in the last 24 hours, and graphs of these requests in the last 24 hours (per half hour) and the last 7 days (per 6 hours), with totals below them.
+- **Stats**: the number of songs: all, matched (on Spotify or Deezer), and with a Spotify link. Then the number for each status of the song list, except complete. These link to the song list with that filter. They count songs, while the list shows every play, and leaves out deleted stations. Then the status of Spotify with the requests to Spotify and Deezer in the last 24 hours, and graphs of these requests in the last 24 hours (per half hour) and the last 7 days (per 6 hours), with totals below them.
 - **System**: how long the app has been running and since when, database and backup sizes, and versions. Then Spotify's blocks, failed syncs and gaps, and the latest 200 log lines, at first only the warnings and errors. The log lines are kept in memory, so they start again with the app.
 
 The page updates itself every 10 seconds while it is visible, without reloading: the tab, scroll position, open details and the log filter stay as they are. If an update fails, the old data stays, with the time of the last update.
+
+**Filters.** Station, status and day are menus of the app's own, on Songs and Stats. The browser's fields cannot show icons, and use its own language for dates. Stations have their logos. Days are shown as dd/mm/yyyy, and weeks start on Monday, whatever the browser's language is.
 
 **Match songs.** Unidentified songs by station and play count, one open at a time with its suggestions. Stations can be hidden, and the browser remembers which. After saving, the next song opens.
 

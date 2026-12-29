@@ -304,6 +304,12 @@ def test_a_failing_song_does_not_block_the_others(db, monkeypatch, caplog):
     assert matcher.match_next() is None
     broken, queen = songs(db)
     assert (broken["match_status"], queen["match_status"]) == ("pending", "matched")
+
+    def state(song):
+        with db.connect() as conn:
+            return queries.one_song(conn, song["id"])["state"]
+
+    assert state(broken) == "error"
     assert matcher.error is None
     assert len(caplog.records) == 1
 
@@ -315,6 +321,18 @@ def test_a_failing_song_does_not_block_the_others(db, monkeypatch, caplog):
         assert songs(db)[0]["match_status"] == status
     assert songs(db)[0]["next_lookup_at"] == now + matching.RETRY_UNMATCHED
     assert matcher.match_next() is None
+    assert state(broken) == "failed"
+
+    # A month later, it gets three attempts again. It stays failed until there is an answer.
+    for wait in (matching.RETRY_UNMATCHED, matching.HOUR, 24 * matching.HOUR):
+        now += wait
+        assert matcher.match_next() == 0
+        assert state(broken) == "failed"
+    assert songs(db)[0]["next_lookup_at"] == now + matching.RETRY_UNMATCHED
+    now += matching.RETRY_UNMATCHED
+    matcher.spotify = FakeSpotify()
+    assert matcher.match_next() == 0
+    assert state(broken) == "review"
 
 
 def test_outages_are_not_failed_attempts(db):

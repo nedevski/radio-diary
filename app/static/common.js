@@ -99,7 +99,20 @@ export function actionButton(label, action, props = {}) {
   return button;
 }
 
-const icon = (name) => el("span", { class: `icon icon-${name}`, "aria-hidden": "true" });
+export const icon = (name) => el("span", { class: `icon icon-${name}`, "aria-hidden": "true" });
+
+/** Close a menu with a click outside it or the Escape key. */
+export function closeOutside(menu) {
+  document.addEventListener("click", ({ target }) => {
+    if (!menu.contains(target)) menu.open = false;
+  });
+  menu.addEventListener("keydown", ({ key }) => {
+    if (key !== "Escape" || !menu.open) return;
+    menu.open = false;
+    menu.querySelector("summary").focus();
+  });
+  return menu;
+}
 
 function userMenu() {
   const menu = el(
@@ -121,15 +134,7 @@ function userMenu() {
       el("form", { method: "post", action: "logout" }, el("button", {}, "Log out")),
     ),
   );
-  document.addEventListener("click", ({ target }) => {
-    if (!menu.contains(target)) menu.open = false;
-  });
-  menu.addEventListener("keydown", ({ key }) => {
-    if (key !== "Escape" || !menu.open) return;
-    menu.open = false;
-    menu.querySelector("summary").focus();
-  });
-  return menu;
+  return closeOutside(menu);
 }
 
 const current = location.pathname.split("/").pop() || "./";
@@ -293,17 +298,6 @@ export function stationName({
   );
 }
 
-export function stationSelect(selected, onchange) {
-  return el(
-    "select",
-    { onchange, "aria-label": "Station" },
-    el("option", { value: "" }, "All stations"),
-    status.stations.map(({ id, name }) =>
-      el("option", { value: id, selected: String(id) === String(selected ?? "") }, name),
-    ),
-  );
-}
-
 /** An icon that opens another site, with its name next to it or as a tooltip. */
 export function external(href, name, label, withText) {
   return el(
@@ -371,8 +365,8 @@ function openPlayer(song) {
   document.body.append(player);
 }
 
-/** Songs that need the owner: nothing was found, or the match is uncertain. */
-export const needsReview = ({ state }) => state === "review" || state === "weak";
+/** Songs that need the owner: nothing was found, the lookup failed, or the match is uncertain. */
+export const needsReview = ({ state }) => ["review", "failed", "weak"].includes(state);
 
 /** An element that shows a song, and is drawn again when the song gets a match on this page. */
 export function songElement(song, render) {

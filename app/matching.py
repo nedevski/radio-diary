@@ -13,7 +13,7 @@ from typing import NamedTuple
 from app.db import Database
 from app.deezer import DeezerClient, DeezerError
 from app.names import create_song
-from app.queries import STATE
+from app.queries import ATTEMPTS
 from app.spotify import KeysRejected, RateLimited, SpotifyClient, SpotifyError, Track
 from app.sync import HOUR, now_ms
 from app.text import (
@@ -34,7 +34,7 @@ log = logging.getLogger(__name__)
 
 SAME_LENGTH_SECONDS = 15
 RETRY_UNMATCHED = 30 * 24 * HOUR
-# After the first and second failed attempt. After the third, the song counts as unmatched.
+# After the first and second failed attempt. After the third, the song counts as failed.
 RETRY_FAILED = (HOUR, 24 * HOUR)
 RETRY_KEYS_SECONDS = 10 * 60
 RETRY_ERROR_SECONDS = 60
@@ -564,13 +564,16 @@ class Matcher:
         )
 
     @staticmethod
-    def _not_on_spotify(conn: sqlite3.Connection, song: sqlite3.Row) -> None:
-        """Try again in a month. A song from Deezer stays identified, and weak if it was."""
+    def _not_on_spotify(conn: sqlite3.Connection, song: sqlite3.Row, failed: int = 0) -> None:
+        """Try again in a month. A song from Deezer stays identified, and weak if it was.
+
+        "failed" is the number of failed lookups, if there was no answer.
+        """
         conn.execute(
-            """UPDATE songs SET next_lookup_at = ?, failed_lookups = 0, match_status =
+            """UPDATE songs SET next_lookup_at = ?, failed_lookups = ?, match_status =
                 CASE WHEN match_status = 'pending' THEN 'unmatched' ELSE match_status END
             WHERE id = ?""",
-            (now_ms() + RETRY_UNMATCHED, song["id"]),
+            (now_ms() + RETRY_UNMATCHED, failed, song["id"]),
         )
 
     def _failed(self, song: sqlite3.Row) -> None:
@@ -583,24 +586,11 @@ class Matcher:
                 "RETURNING failed_lookups",
                 (song["id"],),
             ).fetchone()[0]
-            if failed <= len(RETRY_FAILED):
+            # After giving up, there are as many attempts again a month later.
+            if attempt := failed % ATTEMPTS:
                 conn.execute(
                     "UPDATE songs SET next_lookup_at = ? WHERE id = ?",
-                    (now_ms() + RETRY_FAILED[failed - 1], song["id"]),
+                    (now_ms() + RETRY_FAILED[attempt - 1], song["id"]),
                 )
             else:
-                self._not_on_spotify(conn, song)
-
-
-def waiting_songs(conn: sqlite3.Connection) -> dict[str, int]:
-    """How many songs wait for each step of the lookups on Spotify, or cannot be found there."""
-    row = conn.execute(
-        f"""SELECT count(*) FILTER (WHERE s.match_status = 'pending') AS pending,
-            count(*) FILTER (WHERE s.match_status = 'pending' AND s.deezer_checked_at IS NOT NULL)
-                AS not_on_deezer,
-            count(*) FILTER (WHERE {STATE} = 'weak') AS weak,
-            count(*) FILTER (WHERE {STATE} = 'no_link') AS without_link,
-            count(*) FILTER (WHERE {STATE} = 'not_on_spotify') AS not_on_spotify
-        FROM songs s"""  # noqa: S608 - only fixed text
-    ).fetchone()
-    return dict(row)
+                self._not_on_spotify(conn, song, failed)

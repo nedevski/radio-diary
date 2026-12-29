@@ -5,23 +5,42 @@ from collections import Counter
 from collections.abc import Collection
 from pathlib import Path
 
-# How far the match of a song is, which is the dot in the song list. A weak match stays weak until
-# it is confirmed, also if Spotify has the track. The last lookup of a "not_on_spotify" song ended
-# with an answer. After a failed one, it is still "no_link".
-STATES = ("complete", "waiting", "review", "weak", "no_link", "not_on_spotify", "no_match")
-STATE = """CASE
-    WHEN s.spotify_id IS NULL AND s.deezer_id IS NULL THEN CASE s.match_status
-        WHEN 'pending' THEN 'waiting' WHEN 'manual' THEN 'no_match' ELSE 'review' END
+# A song counts as failed after this many failed lookups in a row. A real answer starts again at 0.
+ATTEMPTS = 3
+# How far the match of a song is, which is the shape in the song list. A weak match stays weak until
+# it is confirmed, also if Spotify has the track. Among songs without a Spotify ID, "no_link" still
+# has to be looked up, also after an error, and "not_on_spotify" is only tried again in a month.
+STATES = (
+    "complete",
+    "waiting",
+    "waiting_spotify",
+    "error",
+    "failed",
+    "review",
+    "weak",
+    "no_link",
+    "not_on_spotify",
+    "no_match",
+)
+STATE = f"""CASE
+    WHEN s.spotify_id IS NULL AND s.deezer_id IS NULL THEN CASE
+        WHEN s.match_status = 'manual' THEN 'no_match'
+        WHEN s.match_status = 'pending' AND s.failed_lookups > 0 THEN 'error'
+        WHEN s.match_status = 'pending' AND s.deezer_checked_at IS NOT NULL THEN 'waiting_spotify'
+        WHEN s.match_status = 'pending' THEN 'waiting'
+        WHEN s.failed_lookups >= {ATTEMPTS} THEN 'failed'
+        ELSE 'review' END
     WHEN s.weak THEN 'weak'
     WHEN s.spotify_id IS NOT NULL THEN 'complete'
-    WHEN s.isrc IS NULL OR (s.next_lookup_at IS NOT NULL AND s.failed_lookups = 0)
+    WHEN s.isrc IS NULL
+        OR (s.next_lookup_at IS NOT NULL AND s.failed_lookups % {ATTEMPTS} = 0)
         THEN 'not_on_spotify'
     ELSE 'no_link' END"""
 SONG_COLUMNS = f"""s.id AS song_id, s.artist, s.title, s.isrc, s.spotify_id, s.deezer_id,
     s.cover_url, s.match_status, s.favorited_at,
     s.spotify_id IS NULL AND s.deezer_id IS NOT NULL AND s.next_lookup_at IS NOT NULL
         AS not_on_spotify,
-    {STATE} AS state"""
+    s.failed_lookups > 0 AS failed, {STATE} AS state"""
 # The stations that have a logo, by mount
 LOGOS = {file.stem for file in (Path(__file__).parent / "static" / "logos").glob("*.svg")}
 
@@ -38,6 +57,7 @@ def song(row: sqlite3.Row) -> dict:
         "not_on_spotify": bool(row["not_on_spotify"]),
         "status": row["match_status"],
         "state": row["state"],
+        "failed": bool(row["failed"]),
         "favourite": row["favorited_at"] is not None,
     }
 
@@ -79,19 +99,17 @@ def pending_songs(conn: sqlite3.Connection) -> int:
     return conn.execute("SELECT count(*) FROM songs WHERE match_status = 'pending'").fetchone()[0]
 
 
-def song_counts(conn: sqlite3.Connection) -> dict[str, int]:
-    """How many songs there are. Each is either matched, pending, unmatched or without a match."""
+def song_counts(conn: sqlite3.Connection) -> dict:
+    """How many songs there are, are matched, have a Spotify link, and have each status."""
     row = conn.execute(
-        """SELECT count(*) AS total,
-            count(*) FILTER (WHERE identified) AS matched,
-            count(*) FILTER (WHERE NOT identified AND match_status = 'pending') AS pending,
-            count(*) FILTER (WHERE NOT identified AND match_status = 'unmatched') AS unmatched,
-            count(*) FILTER (WHERE NOT identified AND match_status = 'manual') AS no_match,
-            count(spotify_id) AS with_spotify
-        FROM (SELECT match_status, spotify_id,
-            spotify_id IS NOT NULL OR deezer_id IS NOT NULL AS identified FROM songs)"""
+        """SELECT count(*) AS total, count(spotify_id) AS with_spotify,
+            count(*) FILTER (WHERE spotify_id IS NOT NULL OR deezer_id IS NOT NULL) AS matched
+        FROM songs"""
     ).fetchone()
-    return dict(row)
+    found = conn.execute(
+        f"SELECT {STATE} AS state, count(*) FROM songs s GROUP BY 1"  # noqa: S608 - only fixed text
+    )
+    return dict(row) | {"states": dict.fromkeys(STATES, 0) | {state: n for state, n in found}}
 
 
 def plays(

@@ -7,7 +7,7 @@ from collections import deque
 
 from app import queries, usage
 from app.db import Database
-from app.matching import Matcher, waiting_songs
+from app.matching import Matcher
 from app.sync import Syncer, now_ms
 
 LOG_LINES = 200
@@ -54,7 +54,7 @@ class RecentLog(logging.Handler):
 def report(db: Database, matcher: Matcher, syncer: Syncer, recent: RecentLog) -> dict:
     with db.connect() as conn:
         return {
-            "songs": queries.song_counts(conn) | {"waiting": waiting_songs(conn)},
+            "songs": queries.song_counts(conn),
             "spotify": {
                 "configured": matcher.spotify.configured,
                 "error": matcher.error,

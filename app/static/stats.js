@@ -18,9 +18,8 @@ import {
   show,
   songLinks,
   songName,
-  stationSelect,
-  status,
 } from "./common.js";
+import { dateField, stationChoice } from "./fields.js";
 
 const RANGES = [
   // Value, name, name on phones
@@ -47,10 +46,10 @@ const filters = {
   bucket: get("bucket"),
 };
 
-const station = stationSelect(filters.station, () => change({ station: station.value }));
+const station = stationChoice(filters.station, (value) => change({ station: value }));
 const changeDates = () => change({ range: "", from: from.value, to: to.value, bucket: "" });
-const from = el("input", { type: "date", max: status.today, onchange: changeDates });
-const to = el("input", { type: "date", max: status.today, onchange: changeDates });
+const from = dateField("From", changeDates);
+const to = dateField("To", changeDates);
 const choices = (options, onchoose) =>
   options.map(([value, name, short = name]) =>
     el(
@@ -82,7 +81,7 @@ main.append(
     { class: "filters" },
     station,
     ranges,
-    el("div", { class: "dates" }, el("label", {}, "From ", from), el("label", {}, "to ", to)),
+    el("div", { class: "dates" }, el("div", {}, "From ", from.node), el("div", {}, "to ", to.node)),
   ),
   overview,
   songs,

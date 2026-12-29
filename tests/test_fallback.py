@@ -4,8 +4,8 @@ from dataclasses import replace
 
 import pytest
 
-from app import matching
-from app.matching import apply_track, best_track, waiting_songs
+from app import matching, queries
+from app.matching import apply_track, best_track
 from app.spotify import RateLimited, SpotifyError, Track
 from app.text import other_version
 from tests.test_matching import FakeDeezer, FakeSpotify, add, clock, new_matcher, songs, track
@@ -57,13 +57,8 @@ def test_deezer_is_used_while_spotify_is_blocked(db, clock):
     assert (grafa["isrc"], grafa["match_status"]) == ("BG1", "matched")
     assert (kiora["match_status"], kiora["isrc"]) == ("pending", None)
     with db.connect() as conn:
-        assert waiting_songs(conn) == {
-            "pending": 1,
-            "not_on_deezer": 1,
-            "weak": 0,
-            "without_link": 2,
-            "not_on_spotify": 0,
-        }
+        states = queries.song_counts(conn)["states"]
+    assert (states["no_link"], states["waiting_spotify"]) == (2, 1)
 
 
 def test_guests_come_from_the_full_track(db):

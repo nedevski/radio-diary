@@ -34,6 +34,7 @@ In order of implementation. Each story ends with something that runs. It is comm
 | 19 | Graphs of outside requests | Done |
 | 20 | Deezer while Spotify is blocked | Done, needs a check once Spotify can be used again |
 | 21 | Match status in the song list | Done |
+| 22 | More statuses, and menus for the filters | Done |
 
 Deploy story 2 as soon as it works. The feeds only go back about two hours, so history starts on that day.
 
@@ -542,3 +543,13 @@ As the owner, I want to see and filter the status of each match in the song list
 - Songs that wait to be looked up have no match button.
 - The IDs and their switch are gone from the song list. A **Refresh** button takes their place. The IDs stay on the song page.
 - The numbers on the debug page link to the song list with the filter filled in.
+
+## 22. More statuses, and menus for the filters
+
+As the owner, I want to see why a song is waiting, and filters that look the same in every browser.
+
+- Songs that Deezer did not find wait for Spotify, and look different from those that are looked up soon. Neither has a match button.
+- A lookup that failed with an error is shown while it is tried again. After the third time, the song has failed and gets a match button. Songs that failed before this story still look as if they were not found.
+- The status filter shows the shapes, and the station filter the logos.
+- Days are dd/mm/yyyy, and weeks start on Monday.
+- The debug page has the number of songs for each status.

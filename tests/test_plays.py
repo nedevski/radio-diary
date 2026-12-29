@@ -102,7 +102,11 @@ def test_status_of_the_match(client, db, settings):
     # match_status, spotify_id, deezer_id, isrc, weak, next_lookup_at, failed_lookups
     songs = {
         "waiting": ("pending", None, None, None, 0, None, 0),
-        "waiting after an error": ("pending", None, None, None, 0, 5, 1),
+        "error": ("pending", None, None, None, 0, 5, 1),
+        "failed": ("unmatched", None, None, None, 0, 5, 3),
+        "failed and tried again": ("unmatched", None, None, None, 0, 5, 4),
+        "review after an error": ("unmatched", None, None, None, 0, 5, 1),
+        "waiting_spotify": ("pending", None, None, None, 0, None, 0),
         "review": ("unmatched", None, None, None, 0, 5, 0),
         "no_match": ("manual", None, None, None, 0, None, 0),
         "complete": ("matched", "S1", None, "I1", 0, None, 0),
@@ -110,6 +114,7 @@ def test_status_of_the_match(client, db, settings):
         "no_link": ("matched", None, 3, "I3", 0, None, 0),
         "no_link after an error": ("matched", None, 4, "I4", 0, 5, 1),
         "not_on_spotify": ("matched", None, 5, "I5", 0, 5, 0),
+        "not_on_spotify after errors": ("matched", None, 9, "I9", 0, 5, 3),
         "not_on_spotify without ISRC": ("matched", None, 6, None, 0, None, 0),
         "weak": ("matched", None, 7, "I7", 1, None, 0),
         "weak with a link": ("matched", "S8", 8, "I8", 1, None, 0),
@@ -121,6 +126,7 @@ def test_status_of_the_match(client, db, settings):
                 weak = ?, next_lookup_at = ?, failed_lookups = ? WHERE title = ?""",
             [(*values, title) for title, values in songs.items()],
         )
+        conn.execute("UPDATE songs SET deezer_checked_at = 1 WHERE title = 'waiting_spotify'")
     for play in client.get("/api/plays").json()["plays"]:
         assert play["song"]["state"] == play["song"]["title"].split()[0]
     for state in STATES:

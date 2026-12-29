@@ -522,8 +522,108 @@ h1 + .filters {
   gap: 10px;
 }
 
-.filters select {
-  padding-right: 8px;
+.dates > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+}
+
+/* A button with a menu, for lists with icons and for days */
+.pick {
+  position: relative;
+  margin: 0;
+}
+
+.pick summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: auto;
+  min-height: 38px;
+  padding: 6px 8px 6px 14px;
+  border-radius: 10px;
+  background: var(--fill);
+  color: var(--text);
+  font-size: inherit;
+  list-style: none;
+  white-space: nowrap;
+}
+
+.pick summary::-webkit-details-marker {
+  display: none;
+}
+
+.pick summary > :first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pick .menu {
+  z-index: 1;
+  right: auto;
+  left: 0;
+  max-height: min(480px, 70vh);
+  overflow-y: auto;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.pick .menu [aria-pressed="true"] {
+  background: var(--fill-strong);
+  font-weight: 600;
+}
+
+.state-name {
+  padding-left: 1px;
+}
+
+/* Without a shape, only the names in the menu keep its place */
+.pick summary :is(.state.all, .state.complete) {
+  display: none;
+}
+
+/* As wide as the logos */
+.pick .station-name .icon {
+  width: 24px;
+}
+
+.date {
+  font-variant-numeric: tabular-nums;
+}
+
+.month {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.menu .month button {
+  width: 38px;
+  padding: 0;
+}
+
+.days {
+  display: grid;
+  grid-template-columns: repeat(7, 38px);
+  text-align: center;
+}
+
+.days span {
+  padding: 6px 0;
+  font-size: 13px;
+}
+
+.menu .days button {
+  padding: 0;
+  text-align: center;
+}
+
+.days [aria-current] {
+  color: var(--accent);
+  font-weight: 600;
 }
 
 .group {
@@ -960,6 +1060,25 @@ td.star {
   background: var(--state-waiting);
 }
 
+.state.waiting_spotify {
+  border: 2px solid var(--state-waiting);
+}
+
+/* Black, or white on a dark page */
+.state.error {
+  background: var(--text);
+}
+
+/* A triangle, as wide as the others with their margin */
+.state.failed {
+  width: 10px;
+  height: 9px;
+  margin-inline: -1px 9px;
+  border-radius: 0;
+  background: var(--state-no-match);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+
 .state.review {
   background: var(--state-review);
 }
@@ -1188,8 +1307,8 @@ h2 + :is(.boxes, .graphs, .panel) {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
-.boxes.four {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+.boxes.states {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 .boxes .tile {
@@ -1657,10 +1776,6 @@ summary:hover {
   .boxes {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-
-  .boxes.four {
-    grid-template-columns: 1fr 1fr;
-  }
 }
 
 @media (min-width: 900.02px) {
@@ -1710,6 +1825,10 @@ summary:hover {
 
   .user-menu summary {
     padding: 7px 6px 7px 7px;
+  }
+
+  .pick summary {
+    min-height: 44px;
   }
 
   .section-title a {
@@ -1906,9 +2025,8 @@ summary:hover {
     margin: 0;
   }
 
-  .filters > select {
+  .filters > .pick {
     flex: 1;
-    padding-right: 14px;
     min-width: 0;
   }
 
@@ -1917,13 +2035,13 @@ summary:hover {
     order: 1;
   }
 
-  .group input {
+  .group .pick {
     flex: 1;
     min-width: 0;
   }
 
   /* Next to the day, so that both drop-down lists have enough room */
-  .filters:has(.refresh) > select {
+  .filters:has(.refresh) > .pick {
     flex: 1 1 calc(50% - 5px);
   }
 
@@ -1943,15 +2061,17 @@ summary:hover {
     flex: 1 1 100%;
   }
 
-  .dates label {
-    text-transform: capitalize;
+  .dates > div {
+    display: grid;
     flex: 1 1 0;
+    gap: 4px;
     min-width: 0;
+    font-size: 13px;
+    text-transform: capitalize;
   }
 
-  .dates input {
-    min-width: 0;
-    padding-inline: 10px;
+  .dates summary {
+    font-size: 16px;
   }
 
   .actions input {
@@ -1979,6 +2099,10 @@ summary:hover {
 
   .boxes.three {
     grid-template-columns: 1fr;
+  }
+
+  .boxes.states {
+    grid-template-columns: 1fr 1fr;
   }
 
   .panel td:first-child {

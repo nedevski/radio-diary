@@ -16,6 +16,7 @@ import {
   secondsFormat,
   setParams,
 } from "./common.js";
+import { STATES, shape } from "./states.js";
 
 const REFRESH = 10_000;
 // The sections of each tab, in this order
@@ -129,34 +130,34 @@ const tile = (label, value, note) =>
     el("span", { class: "muted" }, note),
   );
 
-/** The song list, which shows every play of the songs with this status. */
-const showSongs = (status, text = "Show songs") =>
-  el("a", { href: `plays?status=${status}` }, text);
+/** The number of songs with a status, and a link to the song list, which shows all their plays. */
+const stateTile = (state, count) =>
+  tile(
+    [shape(state), STATES[state][0]],
+    count,
+    el("a", { href: `plays?status=${state}` }, "Show songs"),
+  );
 
 const panel = (...children) => el("div", { class: "panel" }, ...children);
 
-function songs({ total, matched, unmatched, pending, no_match, with_spotify, waiting }) {
+function songs({ total, matched, with_spotify, states }) {
   const share = (count) => (total ? `${percent(count, total)} of all songs` : "No songs yet");
   return section(
     "Songs",
     el(
       "div",
-      { class: "tiles boxes" },
+      { class: "tiles boxes three" },
       tile("Total", total, "Different songs"),
       tile("Matched", matched, share(matched)),
       tile("With Spotify link", with_spotify, share(with_spotify)),
-      tile("Waiting", pending, showSongs("waiting")),
-      tile("To do by hand", unmatched, showSongs("review")),
-      tile("No match", no_match, showSongs("no_match")),
     ),
-    el("h3", {}, "Without a certain match on Spotify"),
+    el("h3", {}, "Not complete"),
     el(
       "div",
-      { class: "tiles boxes four" },
-      tile("Not found on Deezer", waiting.not_on_deezer, "Still without a match"),
-      tile("Weak match", waiting.weak, showSongs("weak", "Check songs")),
-      tile("Only the link missing", waiting.without_link, showSongs("no_link")),
-      tile("Not on Spotify", waiting.not_on_spotify, showSongs("not_on_spotify")),
+      { class: "tiles boxes states" },
+      Object.keys(STATES)
+        .filter((state) => state !== "complete")
+        .map((state) => stateTile(state, states[state])),
     ),
   );
 }

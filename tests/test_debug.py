@@ -4,6 +4,7 @@ import pytest
 
 from app.debug import LOG_LINES, RecentLog
 from app.names import create_song
+from app.queries import STATES
 from app.sync import now_ms
 
 
@@ -59,17 +60,9 @@ def test_song_counts(client, db):
     assert client.get("/api/admin/debug").json()["songs"] == {
         "total": 8,
         "matched": 4,
-        "pending": 1,
-        "unmatched": 2,
-        "no_match": 1,
         "with_spotify": 3,
-        "waiting": {
-            "pending": 1,
-            "not_on_deezer": 0,
-            "weak": 0,
-            "without_link": 0,
-            "not_on_spotify": 1,
-        },
+        "states": dict.fromkeys(STATES, 0)
+        | {"complete": 3, "not_on_spotify": 1, "no_match": 1, "review": 2, "waiting": 1},
     }
 
 
