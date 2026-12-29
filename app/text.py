@@ -20,6 +20,17 @@ LATIN = str.maketrans(
 ARTIST_SEPARATOR = re.compile(r"\s*(?:[/,&;]|\bx\b|\bft\b\.?|\bfeat\b\.?|\band\b|\bи\b)\s*", re.I)
 GUEST_SEPARATOR = re.compile(r"\s*[/,;]\s*|\s+(?:x|ft\.?|feat\.?)\s+", re.I)
 
+# Text in brackets or after " - " names another version if it has one of these words
+VERSION_WORD = re.compile(
+    "live|remix|remixed|remixes|mix|dub|sped|slowed|recorded|recording|rerecorded|karaoke|"
+    "instrumental|acoustic|unplugged|extended|club|demo|tribute|edit|session|version"
+)
+# and any word besides these, which only describe the usual recording.
+USUAL_WORD = re.compile(
+    "radio|original|single|album|us|uk|edit|mix|version|remaster|remastered|the|inch|[0-9]+"
+)
+ALBUM_WORDS = {"live", "unplugged", "karaoke", "tribute"}
+
 
 def clean(text: str) -> str:
     """Lowercase Latin words without accents or punctuation."""
@@ -91,3 +102,15 @@ def artist_score(artist: str, others: Iterable[str]) -> float:
 
 def title_score(title: str, other: str) -> float:
     return similarity(title_key(title), title_key(other))
+
+
+def other_version(title: str, track_title: str, album: str | None = None) -> bool:
+    """Whether a track is live, a remix or the like, while the radio's title does not say so."""
+    wanted = set(clean(title).split())
+    for match in re.finditer(r"[(\[]([^)\]]*)|\s-\s(.*)", track_title):
+        words = set(clean(match[1] or match[2] or "").split())
+        if any(map(VERSION_WORD.fullmatch, words)) and not all(
+            map(USUAL_WORD.fullmatch, words - wanted)
+        ):
+            return True
+    return bool(set(clean(album or "").split()) & ALBUM_WORDS - wanted)

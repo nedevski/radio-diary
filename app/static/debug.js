@@ -61,16 +61,27 @@ function table(names, rows, none) {
   );
 }
 
-function spotify({ configured, error, blocked_until, requests, pending, blocks }) {
+function spotify({ configured, error, blocked_until, requests, waiting, blocks }) {
   let state = "Working";
   if (!configured) state = "No keys in .env";
   else if (blocked_until) state = `Blocked until ${formatMoment(blocked_until)}`;
   else if (error) state = error;
   return section(
     "Spotify",
+    table(["Status", "Requests, last 24 hours"], [[state, formatNumber(requests)]]),
+    el("h3", {}, "Waiting songs"),
     table(
-      ["Status", "Requests, last 24 hours", "Waiting songs"],
-      [[state, formatNumber(requests), formatNumber(pending)]],
+      [
+        "Not identified",
+        "Of those, not on Deezer",
+        "Weak match on Deezer",
+        "Only the link missing",
+      ],
+      [
+        [waiting.pending, waiting.not_on_deezer, waiting.weak, waiting.without_link].map(
+          formatNumber,
+        ),
+      ],
     ),
     el("h3", {}, "Blocks"),
     table(

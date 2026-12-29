@@ -88,9 +88,9 @@ def test_pending_songs_are_listed_if_they_cannot_be_looked_up(client, db, matche
     with db.connect() as conn:
         conn.execute("UPDATE songs SET match_status = 'pending' WHERE id = 3")
     assert unmatched(client)[1] == 1
-    matcher.error = "rejected"
+    matcher.spotify.blocked_until = now_ms() + 10 * HOUR
     assert unmatched(client)[1] == 2
-    matcher.error = None
+    matcher.spotify.blocked_until = None
     matcher.spotify.configured = False
     assert unmatched(client)[1] == 2
 

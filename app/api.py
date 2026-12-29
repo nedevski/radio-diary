@@ -67,6 +67,7 @@ def create_api(settings: Settings, db: Database, matcher: Matcher) -> APIRouter:
                 "sync_problems": queries.sync_problems(conn),
                 "spotify": {
                     "configured": matcher.spotify.configured,
+                    "available": not matcher.spotify_wait,
                     "error": matcher.error,
                     "pending": queries.pending_songs(conn),
                 },
@@ -198,6 +199,16 @@ def create_api(settings: Settings, db: Database, matcher: Matcher) -> APIRouter:
             if not queries.set_favourite(conn, song_id, now_ms() if choice.favourite else None):
                 raise HTTPException(404, NO_SONG)
         return {"favourite": choice.favourite}
+
+    @api.post("/songs/{song_id}/spotify")
+    def add_spotify_link(song_id: str) -> dict:
+        """The song, after looking up its Spotify ID if it is missing and Spotify can be used."""
+        song_id = matcher.add_spotify_link(song_id)
+        with db.connect() as conn:
+            details = queries.song_details(conn, song_id)
+        if details is None:
+            raise HTTPException(404, NO_SONG)
+        return {"song": details["song"], "available": not matcher.spotify_wait}
 
     @api.get("/favourites")
     def favourites() -> dict:

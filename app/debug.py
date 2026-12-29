@@ -5,9 +5,9 @@ import platform
 import sqlite3
 from collections import deque
 
-from app import queries, usage
+from app import usage
 from app.db import Database
-from app.matching import Matcher
+from app.matching import Matcher, waiting_songs
 from app.sync import Syncer, now_ms
 
 LOG_LINES = 200
@@ -59,7 +59,7 @@ def report(db: Database, matcher: Matcher, syncer: Syncer, recent: RecentLog) ->
                 "error": matcher.error,
                 "blocked_until": matcher.spotify.blocked_until,
                 "requests": usage.requests_last_day(conn, usage.SPOTIFY),
-                "pending": queries.pending_songs(conn),
+                "waiting": waiting_songs(conn),
                 "blocks": _rows(
                     conn,
                     """SELECT started_at, ends_at, reason, requests FROM spotify_blocks

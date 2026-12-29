@@ -19,6 +19,7 @@ import {
   songLinks,
   stationName,
   titleParts,
+  withSpotifyId,
 } from "./common.js";
 
 const SIZES = [
@@ -58,7 +59,7 @@ function title(song) {
     el(
       "div",
       { class: "group" },
-      song.spotify_id && playButton(song),
+      playButton(song),
       favouriteButton(song),
       songLinks(song, { withText: true }),
     ),
@@ -165,6 +166,15 @@ function history() {
   return card;
 }
 
+/** Look up a missing Spotify ID in the background, and show it. */
+async function addSpotifyLink(song, shown) {
+  const found = isOwner && (await withSpotifyId(song));
+  if (!found) return;
+  // The app may have found out that it is the same song as another one.
+  if (found.id !== song.id) location.replace(`song?id=${found.id}`);
+  else shown.replaceWith(title(found));
+}
+
 /** The names behind this song, each of which can be moved to the right one. */
 function names(song, entries) {
   const identified = Boolean(song.spotify_id || song.deezer_id);
@@ -201,7 +211,9 @@ show(main, async () => {
   if (!id) throw new Error("This address has no song.");
   const { song, stations, names: radioNames } = await api(`songs/${encodeURIComponent(id)}`);
   document.title = `${song.title} · Radio Diary`;
-  main.replaceChildren(title(song));
+  const shown = title(song);
+  main.replaceChildren(shown);
+  addSpotifyLink(song, shown).catch(console.error);
   if (stations.length) main.append(totals(stations), graph());
   else main.append(el("p", { class: "muted" }, "No current station has played this song."));
   main.append(names(song, radioNames));

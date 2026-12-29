@@ -239,7 +239,7 @@ function warnings() {
       (last_ok ? `Last success: ${formatMoment(last_ok)}.` : "It has never worked."),
   );
   const { error } = status.spotify;
-  return error ? [...syncing, `Songs are not being matched: ${error}`] : syncing;
+  return error ? [...syncing, `Songs are only matched with Deezer: ${error}`] : syncing;
 }
 
 function lastSync(moment) {
@@ -330,8 +330,32 @@ export function iconButton(name, label, onclick) {
   );
 }
 
-/** Play a song in Spotify's player at the bottom of the page. */
-function play(song) {
+/** Songs with an ISRC can be found on Spotify, also before the app knows their Spotify ID. */
+const canBePlayed = (song) => Boolean(song.spotify_id || (song.isrc && !song.not_on_spotify));
+
+/** The song, after the app looked up its Spotify ID. Nothing if Spotify cannot be used now. */
+export async function withSpotifyId(song) {
+  if (song.spotify_id || !canBePlayed(song) || !status.spotify.available) return null;
+  const answer = await api(`songs/${song.id}/spotify`, { method: "POST" });
+  status.spotify.available = answer.available;
+  return answer.song;
+}
+
+/** Play a song here or, if its Spotify ID cannot be looked up now, find it on Spotify's site. */
+async function play(song) {
+  if (!song.spotify_id) {
+    try {
+      Object.assign(song, await withSpotifyId(song));
+    } catch (error) {
+      console.error(error);
+    }
+  }
+  if (song.spotify_id) openPlayer(song);
+  else window.open(songAddress(song), "_blank", "noopener");
+}
+
+/** Spotify's player at the bottom of the page. */
+function openPlayer(song) {
   const player = el(
     "aside",
     { class: "player", "aria-label": "Player" },
@@ -423,6 +447,15 @@ export const spotifyLink = (id, withText) =>
 export const deezerLink = (id, withText) =>
   external(`https://www.deezer.com/track/${id}`, "music", "Deezer", withText);
 
+const spotifySearch = (text) => `https://open.spotify.com/search/${encodeURIComponent(text)}`;
+
+/** The song on Spotify, or a search for its ISRC there, or the song on Deezer. */
+function songAddress(song) {
+  if (song.spotify_id) return `https://open.spotify.com/track/${song.spotify_id}`;
+  if (canBePlayed(song)) return spotifySearch(`isrc:${song.isrc}`);
+  return `https://www.deezer.com/track/${song.deezer_id}`;
+}
+
 /**
  * Match button and links. Songs without a match get a Spotify search. In lists, the match button
  * leaves an empty place when it is missing, so that the icons of all songs are in columns.
@@ -431,7 +464,6 @@ export const songLinks = (song, options) => songElement(song, (current) => links
 
 function links(song, { withText = false } = {}) {
   const search = encodeURIComponent(`${song.artist} ${song.title}`);
-  const spotifySearch = `https://open.spotify.com/search/${search}`;
   return el(
     "span",
     { class: "links" },
@@ -439,8 +471,9 @@ function links(song, { withText = false } = {}) {
       ? matchButton(song, { withText })
       : isOwner && el("span", { class: "match-place" }, matchButton(song)),
     (song.spotify_id && spotifyLink(song.spotify_id, withText)) ||
+      (canBePlayed(song) && external(songAddress(song), "search", "Find on Spotify", withText)) ||
       (song.deezer_id && deezerLink(song.deezer_id, withText)) ||
-      external(spotifySearch, "search", "Search Spotify", withText),
+      external(spotifySearch(`${song.artist} ${song.title}`), "search", "Search Spotify", withText),
     external(
       `https://www.youtube.com/results?search_query=${search}`,
       "youtube",
@@ -451,7 +484,7 @@ function links(song, { withText = false } = {}) {
 }
 
 export function playButton(song) {
-  if (!isOwner) return false;
+  if (!isOwner || !canBePlayed(song)) return false;
   return el(
     "button",
     { type: "button", class: "primary", onclick: () => play(song) },
@@ -465,7 +498,7 @@ export const coverImage = ({ cover_url: src }) =>
 
 /** The album cover, which plays the song for the owner. */
 function cover(song) {
-  if (!isOwner || !song.spotify_id)
+  if (!isOwner || !canBePlayed(song))
     return el("span", { class: "cover" }, coverImage(song) || icon("music"));
   const label = `Play ${song.title}`;
   return el(

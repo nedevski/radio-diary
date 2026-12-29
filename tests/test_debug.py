@@ -28,7 +28,7 @@ def test_report(client, db):
         "error": None,
         "blocked_until": None,
         "requests": 3,
-        "pending": 0,
+        "waiting": {"pending": 0, "not_on_deezer": 0, "weak": 0, "without_link": 0},
         "blocks": [{"started_at": 1, "ends_at": 2, "reason": "QUOTA_EXCEEDED", "requests": 700}],
     }
     assert [(run["ran_at"], run["error"]) for run in report["syncs"]] == [(3, None), (2, "broken")]

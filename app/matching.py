@@ -1,12 +1,17 @@
-"""Finding songs on Spotify and merging different spellings of the same song."""
+"""Finding songs on Spotify or Deezer and merging different spellings of the same song."""
 
 import logging
 import re
 import sqlite3
 import threading
+from collections.abc import Callable
+from dataclasses import replace
+from math import inf
 from statistics import median
+from typing import NamedTuple
 
 from app.db import Database
+from app.deezer import DeezerClient, DeezerError
 from app.names import create_song
 from app.spotify import KeysRejected, RateLimited, SpotifyClient, SpotifyError, Track
 from app.sync import HOUR, now_ms
@@ -18,6 +23,7 @@ from app.text import (
     clean,
     first_artist,
     main_artist,
+    other_version,
     short_title,
     title_key,
     title_score,
@@ -31,6 +37,20 @@ RETRY_UNMATCHED = 30 * 24 * HOUR
 RETRY_FAILED = (HOUR, 24 * HOUR)
 RETRY_KEYS_SECONDS = 10 * 60
 RETRY_ERROR_SECONDS = 60
+ERRORS_IN_A_ROW = 3  # then Spotify is down, and is left alone for as long as after wrong keys
+# Songs are looked up on Deezer if Spotify cannot be used for longer than this.
+SHORT_WAIT_SECONDS = 5 * 60
+DEEZER_SECONDS = 1  # between two songs
+DEEZER_RESULTS = 25
+# How much shorter or longer than on the radio a track usually is at most, in seconds
+SHORTER, LONGER = 15, 60
+DOUBT = 0.05  # how much similarity a sign of another version costs
+
+
+class Match(NamedTuple):
+    track: Track
+    score: float
+    weak: bool  # the right song, but maybe another version of it
 
 
 def search_texts(artist: str, title: str) -> list[str]:
@@ -41,19 +61,28 @@ def search_texts(artist: str, title: str) -> list[str]:
     return [spelled, latin] if latin and latin != spelled.lower() else [spelled]
 
 
+def deezer_texts(artist: str, title: str) -> list[str]:
+    """Deezer also has Bulgarian songs with the artist in Latin and the title in Cyrillic."""
+    mixed = f"{clean(first_artist(artist))} {short_title(title).rstrip('.').lower()}".strip()
+    return list(dict.fromkeys([*search_texts(artist, title), mixed]))
+
+
 def best_track(
     artist: str, title: str, tracks: list[Track], length: float | None = None
-) -> tuple[Track, float] | None:
-    """The track with the most similar artist and title. Of equal ones, Spotify's first.
+) -> Match | None:
+    """The track with the most similar artist and title. Of equal ones, the first.
 
     If it is only fairly similar, its length also has to be about the one on the radio.
+    The usual version of a song is better than a live one or a remix.
     """
     found = []
     for track in tracks:
         score = min(artist_score(artist, track.artists), title_score(title, track.title))
         if score >= SURE or (score >= SIMILAR and _same_length(track, length)):
-            found.append((track, score))
-    return max(found, key=lambda match: match[1], default=None)
+            doubts = other_version(title, track.title, track.album) + _odd_length(track, length)
+            found.append((doubts, Match(track, score, doubts > 0 or score < SURE)))
+    best = max(found, key=lambda entry: entry[1].score - DOUBT * entry[0], default=None)
+    return best[1] if best else None
 
 
 def _same_length(track: Track, length: float | None) -> bool:
@@ -62,15 +91,27 @@ def _same_length(track: Track, length: float | None) -> bool:
     return abs(track.duration_s - length) <= SAME_LENGTH_SECONDS
 
 
+def _odd_length(track: Track, length: float | None) -> bool:
+    if track.duration_s is None or length is None:
+        return False
+    return not -SHORTER <= track.duration_s - length <= LONGER
+
+
 def find_track(
-    spotify: SpotifyClient, artist: str, title: str, length: float | None = None
-) -> tuple[Track, float] | None:
+    search: Callable[[str], list[Track]],
+    texts: list[str],
+    artist: str,
+    title: str,
+    length: float | None = None,
+    thorough: bool = False,
+) -> Match | None:
+    """Search until a track is similar enough or, if thorough, until it is not weak either."""
     tracks = []
     found = None
-    for text in search_texts(artist, title):
-        tracks += spotify.search(text)
+    for text in texts:
+        tracks += search(text)
         found = best_track(artist, title, tracks, length)
-        if found and found[1] >= SURE:
+        if found and found.score >= SURE and not (thorough and found.weak):
             break
     return found
 
@@ -86,12 +127,17 @@ def radio_length(conn: sqlite3.Connection, song_id: str) -> float | None:
 
 
 def apply_track(
-    conn: sqlite3.Connection, song_id: str, track: Track, status: str, score: float | None = None
+    conn: sqlite3.Connection,
+    song_id: str,
+    track: Track,
+    status: str,
+    score: float | None = None,
+    weak: bool = False,
 ) -> str:
     """Save a match. If another song already is this track, merge into it and return its ID."""
     artist, title = track.artists[0], title_key(track.title)
     existing = conn.execute(
-        """SELECT id FROM songs WHERE id != :id
+        """SELECT id, weak FROM songs WHERE id != :id
             AND (spotify_id IS NOT NULL OR deezer_id IS NOT NULL) AND (
             isrc = :isrc OR spotify_id = :track OR deezer_id = :deezer
             OR (artist_key = :artist AND title_key = :title))
@@ -107,19 +153,22 @@ def apply_track(
     ).fetchone()
     if existing:
         merge(conn, song_id, existing["id"])
+        song_id = existing["id"]
+    # A better match replaces a weak one. Otherwise the existing song only gets what it lacks.
+    if existing and (weak or not existing["weak"]):
         # The existing song may only have been known on the other service.
         conn.execute(
             """UPDATE songs SET isrc = coalesce(isrc, ?), spotify_id = coalesce(spotify_id, ?),
                 deezer_id = coalesce(deezer_id, ?), cover_url = coalesce(cover_url, ?),
                 match_status = CASE WHEN ? = 'manual' THEN 'manual' ELSE match_status END
             WHERE id = ?""",
-            (track.isrc, track.id, track.deezer_id, track.cover_url, status, existing["id"]),
+            (track.isrc, track.id, track.deezer_id, track.cover_url, status, song_id),
         )
-        return existing["id"]
+        return song_id
     conn.execute(
         """UPDATE songs SET artist = ?, title = ?, main_artist = ?, artist_key = ?, title_key = ?,
             isrc = ?, spotify_id = ?, deezer_id = ?, cover_url = ?, match_status = ?,
-            match_score = ?, next_lookup_at = NULL, failed_lookups = 0
+            match_score = ?, weak = ?, next_lookup_at = NULL, failed_lookups = 0
         WHERE id = ?""",
         (
             ", ".join(track.artists),
@@ -133,6 +182,7 @@ def apply_track(
             track.cover_url,
             status,
             score,
+            weak,
             song_id,
         ),
     )
@@ -178,7 +228,7 @@ def unlink(conn: sqlite3.Connection, name_id: int) -> str:
     conn.execute(
         """UPDATE songs SET artist = ?, title = ?, main_artist = ?, artist_key = ?, title_key = ?,
             isrc = NULL, spotify_id = NULL, deezer_id = NULL, cover_url = NULL,
-            match_status = 'manual', match_score = NULL, next_lookup_at = NULL
+            match_status = 'manual', match_score = NULL, weak = 0, next_lookup_at = NULL
         WHERE id = ?""",
         (
             name["artist_raw"],
@@ -242,29 +292,42 @@ def save_alias(conn: sqlite3.Connection, radio_artist: str, search_artist: str) 
         if key in (song["artist_key"], artist_key(song["artist"]))
     ]
     conn.executemany(
-        """UPDATE songs SET match_status = 'pending', next_lookup_at = NULL, failed_lookups = 0
-        WHERE id = ?""",
+        """UPDATE songs SET match_status = 'pending', next_lookup_at = NULL, failed_lookups = 0,
+            deezer_checked_at = NULL WHERE id = ?""",
         again,
     )
     return len(again)
 
 
-class Matcher:
-    """Looks up new songs one by one in the background."""
+# Identified on Deezer, but without the Spotify ID that is needed to play it
+WITHOUT_LINK = "s.deezer_id IS NOT NULL AND s.spotify_id IS NULL"
+WEAK = f"{WITHOUT_LINK} AND s.weak AND s.match_status = 'matched'"
+SONG = "SELECT s.id, s.artist, s.title, s.isrc, s.deezer_id, s.match_status, s.weak FROM songs s"
 
-    def __init__(self, db: Database, spotify: SpotifyClient):
+
+class Matcher:
+    """Looks up songs one by one in the background.
+
+    Spotify comes first. While it cannot be used, new songs are looked up on Deezer, and get
+    their Spotify ID later, or as soon as the owner opens or plays them.
+    """
+
+    def __init__(self, db: Database, spotify: SpotifyClient, deezer: DeezerClient):
         self.db = db
         self.spotify = spotify
+        self.deezer = deezer
         self.error: str | None = None  # shown as a warning on every page
+        self._paused_until = 0  # in milliseconds
+        self._errors = 0  # in a row
+        self._opening = threading.Lock()
         self._wake = threading.Event()
         self._stop = threading.Event()
         self._thread = threading.Thread(target=self._run, name="matching", daemon=True)
 
     def start(self) -> None:
-        if self.spotify.configured:
-            self._thread.start()
-        else:
-            log.info("No Spotify keys, so songs are not matched")
+        if not self.spotify.configured:
+            log.info("No Spotify keys, so songs are only looked up on Deezer")
+        self._thread.start()
 
     def stop(self) -> None:
         self._stop.set()
@@ -276,6 +339,18 @@ class Matcher:
         """There are new songs."""
         self._wake.set()
 
+    @property
+    def spotify_wait(self) -> float:
+        """The seconds until Spotify can be used. 0 if it can be used now."""
+        if not self.spotify.configured:
+            return inf
+        until = max(self._paused_until, self.spotify.blocked_until or 0)
+        return max(0, until - now_ms()) / 1000
+
+    @property
+    def uses_deezer(self) -> bool:
+        return self.spotify_wait > SHORT_WAIT_SECONDS
+
     def _run(self) -> None:
         while not self._stop.is_set():
             self._wake.clear()
@@ -285,30 +360,38 @@ class Matcher:
                 log.exception("Matching failed")
                 pause = RETRY_ERROR_SECONDS
             if pause is None:
-                # Nothing to do until new songs arrive. The timeout covers monthly retries.
+                # Nothing to do until new songs arrive or Spotify can be used again. The timeout
+                # also covers monthly retries.
                 if not self._stop.is_set():
-                    self._wake.wait(3600)
+                    self._wake.wait(min(3600, self.spotify_wait or 3600))
             elif pause:
                 self._stop.wait(pause)
 
     def match_next(self) -> float | None:
         """Look up one song. Returns the seconds to wait, or None if there are no more songs."""
+        if self.uses_deezer:
+            next_song, look_up, pause = (
+                self._next_for_deezer,
+                self._look_up_on_deezer,
+                DEEZER_SECONDS,
+            )
+        elif wait := self.spotify_wait:
+            return wait
+        else:
+            next_song, look_up, pause = self._next_for_spotify, self._look_up_on_spotify, 0
         with self.db.connect() as conn:
-            song = conn.execute(
-                """SELECT id, artist, title FROM songs
-                WHERE match_status IN ('pending', 'unmatched')
-                    AND coalesce(next_lookup_at, 0) <= ?
-                ORDER BY match_status = 'pending' DESC, id LIMIT 1""",
-                (now_ms(),),
-            ).fetchone()
-            if song is None:
-                return None
-            artist = alias_for(conn, song["artist"]) or song["artist"]
-            length = radio_length(conn, song["id"])
+            song = next_song(conn)
+        if song is None:
+            return None
         try:
-            return self._look_up(song, artist, length)
+            look_up(song)
         except sqlite3.OperationalError:
             raise  # about the database, not about this song
+        except SpotifyError as error:
+            return self._spotify_failed(error)
+        except DeezerError as error:
+            log.warning("%s", error)
+            return RETRY_ERROR_SECONDS
         except Exception as error:
             log.warning(
                 "%s - %s: failed (%s: %s)",
@@ -317,69 +400,202 @@ class Matcher:
                 type(error).__name__,
                 error,
             )
-            self._failed(song["id"])
-            return 0
+            self._failed(song)
+        return pause
 
-    def _failed(self, song_id: str) -> None:
-        """Try a song again later, so that the others get their turn."""
-        with self.db.transaction() as conn:
-            failed = conn.execute(
-                """UPDATE songs SET failed_lookups = failed_lookups + 1
-                WHERE id = ? AND match_status IN ('pending', 'unmatched')
-                RETURNING failed_lookups""",
-                (song_id,),
-            ).fetchone()
-            if failed is None:
-                return  # linked by hand or merged in the meantime
-            if failed[0] <= len(RETRY_FAILED):
-                conn.execute(
-                    "UPDATE songs SET next_lookup_at = ? WHERE id = ?",
-                    (now_ms() + RETRY_FAILED[failed[0] - 1], song_id),
-                )
-            else:
-                self._unmatched(conn, song_id)
+    def add_spotify_link(self, song_id: str) -> str:
+        """Look up a song that the owner opened or plays, before all others, if it has no
+        Spotify ID yet. Returns its ID, which is another one if it was merged."""
+        with self._opening:  # opening and playing a song at once is one lookup
+            with self.db.connect() as conn:
+                song = conn.execute(
+                    f"""{SONG} WHERE s.id = ? AND {WITHOUT_LINK} AND s.isrc IS NOT NULL
+                        AND coalesce(s.next_lookup_at, 0) <= ?""",
+                    (song_id, now_ms()),
+                ).fetchone()
+            if song is None or self.spotify_wait:
+                return song_id
+            try:
+                return self._look_up_on_spotify(song)
+            except SpotifyError as error:
+                self._spotify_failed(error)
+                return song_id
 
-    @staticmethod
-    def _unmatched(conn: sqlite3.Connection, song_id: str) -> None:
-        conn.execute(
-            """UPDATE songs SET match_status = 'unmatched', next_lookup_at = ?, failed_lookups = 0
-            WHERE id = ?""",
-            (now_ms() + RETRY_UNMATCHED, song_id),
-        )
-
-    def _look_up(self, song: sqlite3.Row, artist: str, length: float | None) -> float:
-        # A song only counts as unmatched after a real answer. Otherwise it stays in the queue.
-        try:
-            found = find_track(self.spotify, artist, song["title"], length)
-        except RateLimited as error:
-            log.warning("%s", error)
-            return error.seconds
-        except KeysRejected as error:
+    def _spotify_failed(self, error: SpotifyError) -> float:
+        """Remember how long Spotify cannot be used. Returns the seconds until the next lookup."""
+        if isinstance(error, KeysRejected):
             if self.error is None:
                 log.error("%s", error)
             self.error = str(error)
-            return RETRY_KEYS_SECONDS
-        except SpotifyError as error:
+            seconds = RETRY_KEYS_SECONDS
+        else:
             log.warning("%s", error)
-            return RETRY_ERROR_SECONDS
-        self.error = None
+            if isinstance(error, RateLimited):
+                seconds = error.seconds
+            else:
+                self._errors += 1
+                if self._errors < ERRORS_IN_A_ROW:
+                    return RETRY_ERROR_SECONDS
+                seconds = RETRY_KEYS_SECONDS
+        self._paused_until = now_ms() + seconds * 1000
+        return 0 if self.uses_deezer else seconds
 
-        with self.db.transaction() as conn:
-            # The song may have been linked by hand or merged in the meantime.
-            waiting = conn.execute(
-                "SELECT 1 FROM songs WHERE id = ? AND match_status IN ('pending', 'unmatched')",
+    @staticmethod
+    def _next_for_deezer(conn: sqlite3.Connection) -> sqlite3.Row | None:
+        return conn.execute(
+            f"""{SONG} WHERE s.match_status = 'pending' AND s.deezer_checked_at IS NULL
+                AND coalesce(s.next_lookup_at, 0) <= ? ORDER BY s.id LIMIT 1""",
+            (now_ms(),),
+        ).fetchone()
+
+    @staticmethod
+    def _next_for_spotify(conn: sqlite3.Connection) -> sqlite3.Row | None:
+        """Songs without a match first, then weak ones, then those that only lack the link."""
+        now = now_ms()
+        return (
+            conn.execute(
+                f"""{SONG} WHERE (s.match_status IN ('pending', 'unmatched') OR ({WEAK}))
+                    AND coalesce(s.next_lookup_at, 0) <= ?
+                ORDER BY s.match_status = 'pending' DESC, s.match_status = 'unmatched' DESC, s.id
+                LIMIT 1""",
+                (now,),
+            ).fetchone()
+            or conn.execute(
+                f"""{SONG} WHERE {WITHOUT_LINK} AND s.isrc IS NOT NULL
+                    AND coalesce(s.next_lookup_at, 0) <= ?
+                ORDER BY (SELECT count(*) FROM radio_names n JOIN plays p ON p.radio_name_id = n.id
+                    WHERE n.song_id = s.id) DESC, s.id
+                LIMIT 1""",  # noqa: S608 - only fixed text
+                (now,),
+            ).fetchone()
+        )
+
+    def _names(self, song: sqlite3.Row) -> tuple[str, str, float | None]:
+        """What to look for: the radio's artist, or its alias, and title, and the length."""
+        with self.db.connect() as conn:
+            artist, title = conn.execute(
+                "SELECT artist_raw, title_raw FROM radio_names WHERE song_id = ? ORDER BY id",
                 (song["id"],),
             ).fetchone()
-            if not waiting:
-                return 0
-            if found:
-                apply_track(conn, song["id"], found[0], "matched", found[1])
-            else:
-                self._unmatched(conn, song["id"])
+            return alias_for(conn, artist) or artist, title, radio_length(conn, song["id"])
+
+    def _look_up_on_deezer(self, song: sqlite3.Row) -> None:
+        artist, title, length = self._names(song)
+        found = find_track(
+            lambda text: self.deezer.search(text, DEEZER_RESULTS),
+            deezer_texts(artist, title),
+            artist,
+            title,
+            length,
+            thorough=True,
+        )
+        if found:
+            # Search results leave out the guests.
+            full = self.deezer.track(found.track.deezer_id)
+            self._save(song, found._replace(track=full or found.track), "Deezer")
+            return
+        with self.db.connect() as conn:
+            conn.execute(
+                "UPDATE songs SET deezer_checked_at = ? WHERE id = ?", (now_ms(), song["id"])
+            )
+        log.info("%s - %s: not found on Deezer", song["artist"], song["title"])
+
+    def _look_up_on_spotify(self, song: sqlite3.Row) -> str:
+        """Returns the song's ID, which is another one if it was merged."""
+        # A song only counts as unmatched after a real answer. Otherwise it stays in the queue.
+        found = None
+        if song["deezer_id"] is None or (song["weak"] and song["match_status"] == "matched"):
+            artist, title, length = self._names(song)
+            found = find_track(
+                self.spotify.search, search_texts(artist, title), artist, title, length
+            )
+        if found is None and song["isrc"]:
+            same = next(
+                (
+                    track
+                    for track in self.spotify.search(f"isrc:{song['isrc']}")
+                    if track.isrc == song["isrc"]
+                ),
+                None,
+            )
+            if same:
+                found = Match(replace(same, deezer_id=song["deezer_id"]), 1, False)
+        self.error = None
+        self._errors = 0
+        if found:
+            return self._save(song, found._replace(weak=False), "Spotify")
+        with self.db.transaction() as conn:
+            if self._unchanged(conn, song):
+                self._not_on_spotify(conn, song)
+        log.info("%s - %s: not found on Spotify", song["artist"], song["title"])
+        return song["id"]
+
+    def _save(self, song: sqlite3.Row, found: Match, service: str) -> str:
+        with self.db.transaction() as conn:
+            if not self._unchanged(conn, song):
+                return song["id"]
+            status = "manual" if song["match_status"] == "manual" else "matched"
+            song_id = apply_track(conn, song["id"], found.track, status, found.score, found.weak)
         log.info(
-            "%s - %s: %s",
+            "%s - %s: %s - %s (%s%s)",
             song["artist"],
             song["title"],
-            f"{', '.join(found[0].artists)} - {found[0].title}" if found else "not found",
+            ", ".join(found.track.artists),
+            found.track.title,
+            service,
+            ", weak" if found.weak else "",
         )
-        return 0
+        return song_id
+
+    @staticmethod
+    def _unchanged(conn: sqlite3.Connection, song: sqlite3.Row) -> bool:
+        """False if the song was linked by hand or merged during the lookup."""
+        return bool(
+            conn.execute(
+                """SELECT 1 FROM songs WHERE id = ? AND match_status = ? AND deezer_id IS ?
+                    AND spotify_id IS NULL""",
+                (song["id"], song["match_status"], song["deezer_id"]),
+            ).fetchone()
+        )
+
+    @staticmethod
+    def _not_on_spotify(conn: sqlite3.Connection, song: sqlite3.Row) -> None:
+        """Try again in a month. A song from Deezer stays identified."""
+        conn.execute(
+            """UPDATE songs SET next_lookup_at = ?, failed_lookups = 0, weak = 0, match_status =
+                CASE WHEN match_status = 'pending' THEN 'unmatched' ELSE match_status END
+            WHERE id = ?""",
+            (now_ms() + RETRY_UNMATCHED, song["id"]),
+        )
+
+    def _failed(self, song: sqlite3.Row) -> None:
+        """Try a song again later, so that the others get their turn."""
+        with self.db.transaction() as conn:
+            if not self._unchanged(conn, song):
+                return
+            failed = conn.execute(
+                "UPDATE songs SET failed_lookups = failed_lookups + 1 WHERE id = ? "
+                "RETURNING failed_lookups",
+                (song["id"],),
+            ).fetchone()[0]
+            if failed <= len(RETRY_FAILED):
+                conn.execute(
+                    "UPDATE songs SET next_lookup_at = ? WHERE id = ?",
+                    (now_ms() + RETRY_FAILED[failed - 1], song["id"]),
+                )
+            else:
+                self._not_on_spotify(conn, song)
+
+
+def waiting_songs(conn: sqlite3.Connection) -> dict[str, int]:
+    """How many songs wait for each step of the lookups on Spotify."""
+    row = conn.execute(
+        f"""SELECT count(*) FILTER (WHERE s.match_status = 'pending') AS pending,
+            count(*) FILTER (WHERE s.match_status = 'pending' AND s.deezer_checked_at IS NOT NULL)
+                AS not_on_deezer,
+            count(*) FILTER (WHERE {WEAK}) AS weak,
+            count(*) FILTER (WHERE {WITHOUT_LINK} AND NOT ({WEAK}) AND s.isrc IS NOT NULL
+                AND s.next_lookup_at IS NULL) AS without_link
+        FROM songs s"""  # noqa: S608 - only fixed text
+    ).fetchone()
+    return dict(row)

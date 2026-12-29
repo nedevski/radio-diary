@@ -32,6 +32,7 @@ In order of implementation. Each story ends with something that runs. It is comm
 | 17 | Station logos | Done |
 | 18 | Spotify lookups per station | Potential, only if Spotify blocks the app again |
 | 19 | Graphs of outside requests | Done |
+| 20 | Deezer while Spotify is blocked | Done, needs a check once Spotify can be used again |
 
 Deploy story 2 as soon as it works. The feeds only go back about two hours, so history starts on that day.
 
@@ -243,7 +244,7 @@ As the owner, I want to pick the right song from a list of suggestions, so that 
 - All radio spellings of an unidentified song get the match, and so do all their past and future plays. If the match is already a known song, the two are merged and favourites are kept.
 - When a wrong match is corrected, only the chosen radio spelling moves, as now.
 - A Deezer song is looked up on Spotify by its ISRC. If Spotify has it, the song gets the Spotify link and player. If not, it is saved with its ISRC, cover and a Deezer link, and counts as identified everywhere, including the match rate.
-- If Spotify cannot be reached during that lookup, nothing is saved and the selection is kept, so that confirming again is enough. Without working Spotify keys, the Deezer song is saved as it is.
+- If Spotify cannot be reached during that lookup, the Deezer song is saved as it is, and gets its Spotify ID later (story 20).
 
 **Other pages**
 
@@ -497,3 +498,31 @@ As the owner, I want to see how many requests the app sends to other services, s
 - Only requests that were sent count, so not those held back while Spotify blocks the app. Requests for a Spotify token, about one an hour, are left out.
 - Until there is a full week of counts, the average is over the days there are.
 - Other programs that use the same Spotify key are not counted.
+
+## 20. Deezer while Spotify is blocked
+
+As the owner, I want songs identified by Deezer while Spotify blocks the app, so that a block does not stop the matching, and Spotify's quota goes to the songs that need it most.
+
+**While Spotify cannot be used**
+
+- New songs are looked up on Deezer, and get their ISRC, cover and Deezer ID. The rules are in [requirements.md](requirements.md#while-spotify-cannot-be-used).
+- Live versions, remixes and tracks with an odd length are avoided. If there is nothing better, the match is marked as weak.
+- Songs matched by hand with Deezer are saved too, and get their Spotify ID later.
+
+**Spotify links on demand**
+
+- When the owner opens or plays a song that has an ISRC but no Spotify ID, the app looks it up in the background and saves it.
+- If Spotify cannot be used, playing opens a search for the ISRC on Spotify's site instead.
+- Everyone sees that search as the link of such songs, also visitors. Only the owner can play songs in the app, and visitors never cause a lookup.
+
+**When Spotify can be used again**
+
+- First the songs without a match, then the weak ones, and then the missing Spotify IDs, the most played first.
+- If two songs turn out to be the same, they are merged, and an open song page moves to the right one.
+- The debug page shows how many songs wait for each step.
+
+**Decided**
+
+- The app does not limit its requests to Spotify. Long blocks are fine, and the debug page shows them.
+- Deezer's terms have not been checked. The owner accepts this.
+- Songs that Spotify did not find are not looked up on Deezer: it found none of 31.

@@ -186,15 +186,13 @@ def create_admin_api(
         hide: Annotated[str, Query(pattern=r"^([0-9]{1,15}(,[0-9]{1,15})*)?$")] = "",
     ) -> dict:
         """A page of songs to match by hand. "hide" has the stations to leave out: "1,2"."""
-        # Without working keys, no song would ever get past pending.
-        waiting = not matcher.spotify.configured or matcher.error is not None
         with db.connect() as conn:
             return queries.unmatched_songs(
                 conn,
                 UNMATCHED_SONGS,
                 offset,
                 hidden={int(station) for station in hide.split(",") if station},
-                pending=waiting,
+                pending=matcher.uses_deezer,  # they may have to wait for long
             )
 
     def radio_name(conn: sqlite3.Connection, name_id: int) -> sqlite3.Row:

@@ -15,6 +15,7 @@ SAMPLES = json.loads((FIXTURES / "spotify_search.json").read_text(encoding="utf-
 
 class FakeSpotify:
     configured = True
+    blocked_until = None
 
     def __init__(self, answers=()):
         self.answers = list(answers)
@@ -26,6 +27,37 @@ class FakeSpotify:
         if isinstance(answer, Exception):
             raise answer
         return answer
+
+
+class FakeDeezer:
+    """Finds the given tracks, by search text."""
+
+    def __init__(self, tracks=None):
+        self.tracks = tracks or {}
+        self.searches = []
+
+    def search(self, text, limit=10):
+        self.searches.append(text)
+        return self.tracks.get(text, [])
+
+    def track(self, track_id):
+        return None
+
+
+def new_matcher(db, spotify, deezer=None):
+    return Matcher(db, spotify, deezer or FakeDeezer())
+
+
+@pytest.fixture
+def clock(monkeypatch):
+    """Moves the time forward by a number of seconds."""
+    now = [matching.now_ms()]
+    monkeypatch.setattr(matching, "now_ms", lambda: now[0])
+
+    def forward(seconds):
+        now[0] += int(seconds * 1000)
+
+    return forward
 
 
 def track(artist, title, isrc=None, id=None):
@@ -120,14 +152,14 @@ def test_the_length_comes_from_the_radio(db):
         )
         assert matching.radio_length(conn, song_id) == 218
     answer = replace(track("Enrique Iglesias", "Be With You"), duration_s=220)
-    Matcher(db, FakeSpotify([[answer], []])).match_next()
+    new_matcher(db, FakeSpotify([[answer], []])).match_next()
     assert songs(db)[0]["match_status"] == "matched"
 
 
 def test_match_on_the_second_search(db):
     add(db, "ГРАФА", "УТРЕ ОТНОВО")
     spotify = FakeSpotify([[], [track("Grafa", "Утре отново", "BGA0P2200001")]])
-    matcher = Matcher(db, spotify)
+    matcher = new_matcher(db, spotify)
     assert matcher.match_next() == 0
     assert matcher.match_next() is None
     [song] = songs(db)
@@ -139,7 +171,7 @@ def test_match_on_the_second_search(db):
 def test_unmatched_is_retried_after_a_month(db, monkeypatch):
     add(db, "КИОРА", "ВЯРВАМ В ТЕБ")
     spotify = FakeSpotify()
-    matcher = Matcher(db, spotify)
+    matcher = new_matcher(db, spotify)
     assert matcher.match_next() == 0
     assert songs(db)[0]["match_status"] == "unmatched"
     assert matcher.match_next() is None
@@ -150,19 +182,22 @@ def test_unmatched_is_retried_after_a_month(db, monkeypatch):
 
 
 @pytest.mark.parametrize(
-    ("error", "wait"),
+    ("error", "wait", "until"),
     [
-        (RateLimited(42), 42),
-        (KeysRejected("wrong keys"), matching.RETRY_KEYS_SECONDS),
-        (SpotifyError("down"), matching.RETRY_ERROR_SECONDS),
+        (RateLimited(42), 42, 42),
+        (RateLimited(70_000), 0, 70_000),  # it goes on with Deezer
+        (KeysRejected("wrong keys"), 0, matching.RETRY_KEYS_SECONDS),
+        (SpotifyError("down"), matching.RETRY_ERROR_SECONDS, 0),
     ],
 )
-def test_errors_keep_the_song_in_the_queue(db, error, wait):
+def test_errors_keep_the_song_in_the_queue(db, clock, error, wait, until):
     add(db, "QUEEN", "INNUENDO")
-    matcher = Matcher(db, FakeSpotify([error, [track("Queen", "Innuendo")]]))
+    matcher = new_matcher(db, FakeSpotify([error, [track("Queen", "Innuendo")]]))
     assert matcher.match_next() == wait
     assert songs(db)[0]["match_status"] == "pending"
     assert (matcher.error == "wrong keys") == isinstance(error, KeysRejected)
+    assert matcher.spotify_wait == until
+    clock(until)
     assert matcher.match_next() == 0
     assert matcher.error is None
     assert songs(db)[0]["match_status"] == "matched"
@@ -208,9 +243,9 @@ def test_a_manual_link_is_never_overwritten(db):
                 apply_track(conn, song_id, track("Right", "Song"), "manual")
             return [track("Queen", "Innuendo")]
 
-    assert Matcher(db, Slow()).match_next() == 0
+    assert new_matcher(db, Slow()).match_next() == 0
     assert songs(db)[0]["artist"] == "Right"
-    assert Matcher(db, FakeSpotify()).match_next() is None
+    assert new_matcher(db, FakeSpotify()).match_next() is None
 
 
 def test_alias(db):
@@ -218,7 +253,7 @@ def test_alias(db):
     with db.connect() as conn:
         conn.execute("INSERT INTO artist_aliases VALUES ('elzet', 'ЕЛ ЗЕТ', 'LZ')")
     spotify = FakeSpotify([[track("LZ", "Късно е", "BGA262028403")]])
-    Matcher(db, spotify).match_next()
+    new_matcher(db, spotify).match_next()
     assert spotify.searches == ["LZ КЪСНО Е"]
     assert songs(db)[0]["isrc"] == "BGA262028403"
 
@@ -227,7 +262,7 @@ def test_thread(db):
     import time
 
     spotify = FakeSpotify([[track("Queen", "Innuendo")]])
-    matcher = Matcher(db, spotify)
+    matcher = new_matcher(db, spotify)
     matcher.start()
     add(db, "QUEEN", "INNUENDO")
     matcher.notify()
@@ -244,6 +279,7 @@ def test_status_without_keys(client, db):
     add(db, "QUEEN", "INNUENDO")
     assert client.get("/api/status").json()["spotify"] == {
         "configured": False,
+        "available": False,
         "error": None,
         "pending": 1,
     }
@@ -260,7 +296,7 @@ def test_a_failing_song_does_not_block_the_others(db, monkeypatch, caplog):
                 raise TypeError("odd answer")
             return [track("Queen", "Innuendo")]
 
-    matcher = Matcher(db, Broken())
+    matcher = new_matcher(db, Broken())
     now = matching.now_ms()
     monkeypatch.setattr(matching, "now_ms", lambda: now)
     assert matcher.match_next() == 0
@@ -283,7 +319,7 @@ def test_a_failing_song_does_not_block_the_others(db, monkeypatch, caplog):
 
 def test_outages_are_not_failed_attempts(db):
     add(db, "QUEEN", "INNUENDO")
-    matcher = Matcher(db, FakeSpotify([SpotifyError("down")] * 5 + [KeysRejected("no")] * 5))
+    matcher = new_matcher(db, FakeSpotify([SpotifyError("down")] * 5 + [KeysRejected("no")] * 5))
     for _ in range(10):
         matcher.match_next()
     assert (songs(db)[0]["match_status"], songs(db)[0]["failed_lookups"]) == ("pending", 0)
@@ -291,9 +327,9 @@ def test_outages_are_not_failed_attempts(db):
 
 def test_the_queue_survives_a_restart(db):
     add(db, "QUEEN", "INNUENDO")
-    assert Matcher(db, FakeSpotify([RateLimited(60)])).match_next() == 60
+    assert new_matcher(db, FakeSpotify([RateLimited(60)])).match_next() == 60
     # A new app continues with the same song, and then the queue is empty.
-    restarted = Matcher(db, FakeSpotify([[track("Queen", "Innuendo")]]))
+    restarted = new_matcher(db, FakeSpotify([[track("Queen", "Innuendo")]]))
     assert restarted.match_next() == 0
     assert restarted.match_next() is None
     with db.connect() as conn:

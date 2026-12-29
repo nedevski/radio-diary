@@ -7,7 +7,7 @@ from itertools import chain, zip_longest
 
 from app.deezer import DeezerClient, DeezerError
 from app.matching import search_texts
-from app.spotify import KeysRejected, SpotifyClient, SpotifyError, Track, parse_track_link
+from app.spotify import SpotifyClient, SpotifyError, Track, parse_track_link
 from app.text import artist_score, title_score
 
 SUGGESTIONS = 10
@@ -66,13 +66,13 @@ def _without_repeats(tracks: list[Track]) -> list[Track]:
 def prefer_spotify(spotify: SpotifyClient, track: Track) -> Track:
     """The same recording on Spotify, so it can be played. Otherwise the Deezer track itself.
 
-    Raises SpotifyError if Spotify cannot answer now. Without working keys it never will.
+    If Spotify cannot answer now, the matcher adds its ID later.
     """
     if track.isrc is None:
         return track
     try:
         found = spotify.search(f"isrc:{track.isrc}")
-    except KeysRejected:
+    except SpotifyError:
         return track
     same = next((other for other in found if other.isrc == track.isrc), None)
     return replace(same, deezer_id=track.deezer_id) if same else track

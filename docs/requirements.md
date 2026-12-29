@@ -1,6 +1,6 @@
 # Requirements
 
-Radio Diary is an app that records what Bulgarian radio stations play, links the songs to Spotify (or Deezer, if matched by hand) and shows play statistics. It is a personal project: one user. It is private by default, and can be opened to the internet for anyone to look at.
+Radio Diary is an app that records what Bulgarian radio stations play, links the songs to Spotify (or Deezer, while Spotify cannot be used) and shows play statistics. It is a personal project: one user. It is private by default, and can be opened to the internet for anyone to look at.
 
 The work is split into stories in [stories.md](stories.md). Local setup is in [development.md](development.md) and installation in [deployment.md](deployment.md).
 
@@ -12,7 +12,7 @@ The work is split into stories in [stories.md](stories.md). Local setup is in [d
 - Anything that does not need to change while the app runs is an env var. `.env.example` is the full list.
 - One login, set by env vars. There is no users table. Only sessions that were logged out are saved, so that their cookies stop working.
 - Production is opened over HTTPS on its own subdomain, development over `http://localhost`. The login cookie works on both and is marked secure when the request came in over HTTPS.
-- The app is one process. The sync and the Spotify lookups are two background threads inside it, so they can never run twice.
+- The app is one process. The sync and the song lookups are two background threads inside it, so they can never run twice.
 - The image is public, so it must never contain keys, passwords or data.
 
 ## Collecting plays
@@ -54,21 +54,42 @@ The ISRC is the official ID. It identifies a recording, so it is optional and th
 4. Accept the result with the most similar artist and title. From 90% it is accepted. From 85% it also has to be within 15 seconds of the length on the radio: "Be With U" is "Be With You" (88%, 2 seconds apart), but "Jealousy" is not "Jealous Guy" (89%, 31 seconds apart). On 128 real songs, the first wrong match appeared at 65%.
 5. If nothing matches, leave the ISRC empty and retry monthly. The song and its plays still count.
 
-- A different version or length still counts as the same song. There are no version checks, and the length only counts between 85% and 90%.
+- A different version or length still counts as the same song. The usual version is preferred: each sign of another one costs a track 5 points of similarity. The signs are a title like "(Live)" or "(Dub Mix)" that the radio does not mention, a live album, and a length more than 15 seconds below or 60 seconds above that on the radio.
 - Before comparing: lowercase, remove punctuation and accents, convert Cyrillic to Latin, ignore "The" at the start and text in brackets, and split joint artists (`/`, `,`, `&`, `x`, `FT.`, `И`).
 - Unidentified songs can be matched by hand: the app suggests tracks from Spotify and Deezer, and the owner selects one and confirms it. A Spotify link also works. The match applies to all radio spellings of the song.
-- A Deezer track is saved as the Spotify track with the same ISRC. If Spotify does not have it, the song keeps its Deezer ID and counts as identified.
+- A Deezer track is saved as the Spotify track with the same ISRC. If Spotify does not have it or cannot answer, the song keeps its Deezer ID and counts as identified. A missing Spotify ID is added later.
 - A song can be marked as having no match, for jingles and shows. It is not looked up again.
 - A wrong match can be corrected the same way, or removed, for one radio spelling at a time. The app never replaces a match that was set by hand.
 - Artist aliases cover names that similarity cannot match, such as `ЕЛ ЗЕТ` and `LZ`.
 - Two radio spellings are the same song if they resolve to the same ISRC, the same Spotify or Deezer track, or the same artist and title there. The ISRC alone is not enough, because Spotify often lists several for one song.
 - No AI. Automatic matches need no approval.
 - Be gentle with Spotify: one search per second at most, and each song looked up once. Spotify also has a quota for the whole developer account, without published numbers: about 600 to 780 searches in one day led to a wait of 19 hours. Wait as long as `Retry-After` says, also after a restart.
-- The queue is the songs with the status `pending`. They leave it once they are looked up.
+- There is no limit of the app's own on Spotify's quota. It is used until Spotify asks to wait.
+- The queue is the songs with the status `pending`. They leave it once they are identified, or Spotify does not find them.
 - If the key is rejected, show a warning and keep the songs queued. Do not mark them as unmatched.
 - If looking up a song fails for another reason, the next song gets its turn. Try again after an hour and then a day. After the third failure it counts as unmatched. This is only logged.
 
 Measured on 128 songs: the first search matched 109 exactly. About 119 are expected with steps 3 and 4.
+
+### While Spotify cannot be used
+
+Deezer is used if Spotify asks to wait for more than five minutes, does not answer three times in a row, or if its keys are missing or rejected.
+
+- Each new song is looked up on Deezer once, one song per second. It gets its ISRC, Deezer ID and cover, and counts as identified.
+- Besides the usual searches, there is one with the artist in Latin and the title in Cyrillic letters, as in "Grafa - Утре отново". Deezer has many Bulgarian songs that way.
+- A match is weak if its similarity is below 90% or it has a sign of another version.
+- Songs that Deezer does not find keep waiting for Spotify.
+
+When Spotify can be used again, this is the order:
+
+1. Songs the owner opens or plays, at once
+2. New songs and those that Deezer did not find, then the monthly retries
+3. Weak matches, with a full search that may replace the match from Deezer
+4. Songs that only lack the Spotify ID, the most played first, with one search for the ISRC
+
+If Spotify does not have the ISRC, the song keeps its match and is tried again in a month.
+
+Measured on 330 radio spellings that Spotify had matched: Deezer found 321, of which 248 with the same ISRC. 2 were another version, and both were marked as weak. Without the version checks and the extra search, it was 17 of 308. Of the 31 songs that Spotify did not find, Deezer found none.
 
 ## Database
 
@@ -82,11 +103,13 @@ stations
 
 songs
   id,                      -- a GUID (version 7), which sorts by creation time
-  artist, title,           -- Spotify's spelling once matched
+  artist, title,           -- the spelling of Spotify or Deezer once matched
   main_artist,             -- plays with guests count under this artist
   artist_key, title_key,   -- cleaned, for comparing
   isrc UNIQUE NULL, spotify_id NULL, cover_url NULL,
-  deezer_id NULL,          -- only for matches by hand
+  deezer_id NULL,          -- for matches from Deezer
+  weak,                    -- a match from Deezer that may be another version
+  deezer_checked_at NULL,  -- when Deezer did not find it
   match_status,            -- pending | matched | unmatched | manual
   match_score NULL, next_lookup_at NULL,
   failed_lookups,          -- failed attempts in a row
@@ -187,7 +210,7 @@ The right side of the header has the last sync, a star that opens Favourites, an
 
 Page data comes from `/api/...` as JSON. Every page shows the owner a warning when syncing fails or Spotify rejects the keys. The container is unhealthy after two hours without a successful sync.
 
-**Song rows.** The same everywhere: time or rank, star, song, then match, Spotify (or Deezer, or a Spotify search) and YouTube. Each icon has its own column, which stays empty if the icon is missing. The top 10s only have the star and match. Phones hide the links, and give the empty match column to the title.
+**Song rows.** The same everywhere: time or rank, star, song, then match, Spotify and YouTube. Without a Spotify ID, the Spotify link is a search for the ISRC on its site, also for visitors, or a link to Deezer if Spotify does not have the song, or a search for the name. Each icon has its own column, which stays empty if the icon is missing. The top 10s only have the star and match. Phones hide the links, and give the empty match column to the title.
 
 **Station dashboard.** One per station, in the admin order. Shows the last 10 songs with times, linking to the song list with that station and today filled in. An open dashboard refreshes every five minutes and when a new day starts in the configured timezone. Next to each other: top 10 for this calendar month, this calendar year and lifetime, each linking to stats with the station and period filled in.
 
@@ -205,7 +228,7 @@ Lifetime follows the same rule, based on how much data there is.
 
 The bar size can be changed by hand. Weeks start on Monday. Hovering shows the dates, plays, different songs, top song and change from the previous bar. Incomplete weeks or months and data gaps are marked. Below the graph: top songs, top artists, songs heard for the first time (hidden for the first 30 days of data, when everything is new), comparison with the previous period, and an hour-by-weekday heatmap, where hours without plays are empty squares.
 
-**Song page.** Every play with date, time and station, a plays graph, the Spotify player and a favourite button. Also the radio spellings of the song, each with a way to correct its match.
+**Song page.** Every play with date, time and station, a plays graph, the Spotify player and a favourite button. Opening it as the owner looks up a missing Spotify ID in the background. So does playing a song anywhere. If Spotify cannot be used, playing opens the search for the ISRC in a new tab. Also the radio spellings of the song, each with a way to correct its match.
 
 **Favourites.** Saved songs, with when and where each was last played.
 
@@ -215,10 +238,10 @@ The bar size can be changed by hand. Weeks start on Monday. Hovering shows the d
 
 **Footer.** On every page, also the login: "Radio Diary · Built by @nedevski · © 2026 · version 0.1 (29 Dec 2026)", with a link to the owner's GitHub page. The year is always the current one. The version and the day it was built are set by the pipeline. Other builds show "local build".
 
-**Debug.** Why something does not work: graphs of the requests to Spotify and Deezer in the last 24 hours (per half hour) and the last 7 days (per 6 hours), with totals below them, Spotify's blocks, failed syncs and gaps, database and backup sizes, and the latest 200 log lines, at first only the warnings and errors. The log lines are kept in memory, so they start again with the app.
+**Debug.** Why something does not work: graphs of the requests to Spotify and Deezer in the last 24 hours (per half hour) and the last 7 days (per 6 hours), with totals below them, Spotify's blocks, how many songs wait for each step of the lookups, failed syncs and gaps, database and backup sizes, and the latest 200 log lines, at first only the warnings and errors. The log lines are kept in memory, so they start again with the app.
 
 **Match songs.** Unidentified songs by station and play count, one open at a time with its suggestions. Stations can be hidden, and the browser remembers which. After saving, the next song opens.
 
 ## Not planned
 
-Multiple users, a public API, audio recognition, and automatic Deezer, iTunes or MusicBrainz lookups. Deezer is the first one to try if BG Radio's match rate stays low.
+Multiple users, a public API, audio recognition, and automatic iTunes or MusicBrainz lookups.

@@ -73,8 +73,8 @@ def create_app(settings: Settings) -> FastAPI:
     access = Access(settings, auth)
     lock = LoginLock(WRONG_LOGINS, LOCK_SECONDS)
     spotify = SpotifyClient(settings.spotify_client_id, settings.spotify_client_secret, db=db)
-    matcher = Matcher(db, spotify)
     deezer = DeezerClient(db=db)
+    matcher = Matcher(db, spotify, deezer)
     recent = RecentLog()
 
     def fetch_feed(mount: str) -> list[Entry]:

@@ -147,16 +147,22 @@ def test_deezer_song_that_is_not_on_spotify(client, db, use, answer):
     assert (song["spotify_id"], song["deezer_id"]) == (None, DRAGON["id"])
     assert (song["title"], song["isrc"]) == (DRAGON["title"], DRAGON["isrc"])
     assert song["cover_url"]
-    assert client.app.state.matcher.match_next() is None  # it is not looked up again
 
 
 @pytest.mark.parametrize("error", [RateLimited(42), SpotifyError("down")])
-def test_nothing_is_saved_if_spotify_cannot_answer(client, db, use, error):
+def test_a_deezer_song_is_saved_if_spotify_cannot_answer(client, db, use, error):
     add(db, "МЕЙДЪН", "ДРАКОН")
-    before = songs(db)
-    use(FakeSpotify([error]), DRAGON)
-    assert choose(client, deezer_id=DRAGON["id"]).status_code == 503
-    assert songs(db) == before
+    same = track("Bruce Dickinson", "Tears of the Dragon", DRAGON["isrc"], SPOTIFY_ID)
+    spotify = FakeSpotify([error, [same]])
+    use(spotify, DRAGON)
+    assert choose(client, deezer_id=DRAGON["id"]).status_code == 200
+    assert songs(db)[0]["spotify_id"] is None
+    # The link is added later, and it stays a match by hand.
+    client.app.state.matcher.match_next()
+    [song] = songs(db)
+    assert spotify.searches == ["isrc:GBCUF9400020"] * 2
+    assert (song["spotify_id"], song["deezer_id"]) == (SPOTIFY_ID, DRAGON["id"])
+    assert song["match_status"] == "manual"
 
 
 def test_other_names_join_a_deezer_song(client, db, use, numbered_songs):

@@ -4,7 +4,7 @@
 
 Needs Docker and the **Dev Containers** extension in VS Code.
 
-1. Copy `.env.example` to `.env`, and fill in the login. Leave `APP_DOMAIN` empty, so that `localhost` works. Add the Spotify keys if you want songs matched.
+1. Copy `.env.example` to `.env`, and fill in the login. Leave `APP_DOMAIN` empty, so that `localhost` works. Add the Spotify keys if you want to play songs in the app. Without them, songs are only matched with Deezer.
 2. Run **Dev Containers: Reopen in Container** from the command palette. The first build takes a few minutes.
 3. Press **F5** to run the app, then open `http://localhost:8000`.
 

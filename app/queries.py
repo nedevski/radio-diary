@@ -6,7 +6,9 @@ from collections.abc import Collection
 from pathlib import Path
 
 SONG_COLUMNS = """s.id AS song_id, s.artist, s.title, s.isrc, s.spotify_id, s.deezer_id,
-    s.cover_url, s.match_status, s.favorited_at"""
+    s.cover_url, s.match_status, s.favorited_at,
+    s.spotify_id IS NULL AND s.deezer_id IS NOT NULL AND s.next_lookup_at IS NOT NULL
+        AS not_on_spotify"""
 # The stations that have a logo, by mount
 LOGOS = {file.stem for file in (Path(__file__).parent / "static" / "logos").glob("*.svg")}
 
@@ -20,6 +22,7 @@ def song(row: sqlite3.Row) -> dict:
         "spotify_id": row["spotify_id"],
         "deezer_id": row["deezer_id"],
         "cover_url": row["cover_url"],
+        "not_on_spotify": bool(row["not_on_spotify"]),
         "status": row["match_status"],
         "favourite": row["favorited_at"] is not None,
     }

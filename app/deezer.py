@@ -1,4 +1,4 @@
-"""The two Deezer calls for matching by hand. They need no key."""
+"""The two Deezer calls, for matching by hand and while Spotify cannot be used. No key needed."""
 
 import httpx
 
@@ -37,8 +37,8 @@ class DeezerClient:
         self._http = http or httpx.Client(timeout=20)
         self._db = db
 
-    def search(self, text: str) -> list[Track]:
-        data = self._get("/search", {"q": text, "limit": 10}) or {}
+    def search(self, text: str, limit: int = 10) -> list[Track]:
+        data = self._get("/search", {"q": text, "limit": limit}) or {}
         return readable_tracks(data.get("data") or [], parse_track)
 
     def track(self, track_id: int) -> Track | None:
