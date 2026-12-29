@@ -1395,23 +1395,18 @@ summary:hover {
 
 /* Wide screens: two columns, so that a song and its buttons stay close together */
 @media (min-width: 1400px) {
-  .recent:not(.columns *) {
+  :is(.recent, .top):not(.columns *) {
     columns: 2;
     column-gap: 68px;
   }
 
-  .recent:not(.columns *) li {
+  :is(.recent, .top):not(.columns *) li {
     break-inside: avoid;
   }
 
-  .top:not(.columns *),
   .match-card .suggestions {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: 68px;
-  }
-
-  .match-card .suggestions {
     column-gap: 24px;
   }
 
