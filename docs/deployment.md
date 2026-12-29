@@ -26,7 +26,7 @@ Compose needs a plugin such as **Docker Compose Manager** from Community Applica
 1. Copy `docker-compose.yml` to the server, and `.env.example` as `.env` in the same folder.
 2. Fill in the values marked `REQUIRED` in `.env`, and the Spotify keys if you want songs matched.
 3. Check `DATA_PATH` in `.env`. Use your own pool name if it is not `cache`. Avoid network shares, because SQLite can be unreliable there.
-4. Start it. The data folder is created if needed, and given to `PUID:PGID` on every start:
+4. Start it. The data folder is created if needed, and given to user 99 and group 100 on every start. On Unraid these are `nobody:users`. On other systems, such as Ubuntu, they do not need to exist, but you need `sudo` to change the files yourself:
 
    ```sh
    docker compose up -d

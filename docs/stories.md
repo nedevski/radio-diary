@@ -50,7 +50,7 @@ As the owner, I want to open the project in a VS Code dev container, so that I c
 As the owner, I want an empty but working app on my server, so that every later story can be deployed the same way.
 
 - The app starts with `python -m app` on port 8000. The `Dockerfile` gets a final stage without development tools, and includes a health check on `/health`, which needs no login.
-- The app runs as `PUID:PGID` and writes only to `/data`. The container starts as root only to give the data folder to that user, so a folder created by Docker works.
+- The app runs as `99:100` and writes only to `/data`. The container starts as root only to give the data folder to that user, so a folder created by Docker works.
 - The app stops with a clear message if `APP_USERNAME` or `APP_PASSWORD` is missing.
 - Every other page needs the login. The session survives a restart.
 - If `SESSION_SECRET` is empty, one is generated and kept in `/data`.

@@ -14,7 +14,7 @@ services:
       - /tmp:size=64m
     cap_drop:
       - ALL
-    # The image starts as root to give /data to PUID:PGID, then runs the app as that user,
+    # The image starts as root to give /data to 99:100, then runs the app as that user,
     # without any of these.
     cap_add:
       - CHOWN

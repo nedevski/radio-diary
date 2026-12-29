@@ -14,7 +14,7 @@ It uses the same Python, packages and settings as the deployed container, plus l
 |---|---|---|
 | Code | Your working folder | Copied into the image |
 | Data | Its own Docker volume | `DATA_PATH` |
-| User | `dev` | `PUID:PGID` |
+| User | `dev` | `99:100` |
 
 Run **Dev Containers: Rebuild Container** after changing `.env`, `requirements*.txt` or `Dockerfile`. Your data is kept.
 

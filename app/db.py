@@ -76,7 +76,7 @@ class Database:
         except (OSError, sqlite3.Error) as error:
             raise DatabaseError(
                 f"cannot use {self.path}: {error}. Check that the data folder exists and "
-                "belongs to PUID:PGID"
+                "belongs to 99:100"
             ) from error
 
     def backup(self, name: str) -> Path:
