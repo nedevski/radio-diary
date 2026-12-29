@@ -12,6 +12,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 
+from app.admin import create_admin_api
 from app.api import create_api
 from app.auth import COOKIE, SESSION_SECONDS, Auth, safe_next
 from app.config import Settings
@@ -30,6 +31,7 @@ PAGES = {
     "/stats": ("stats", "Stats"),
     "/song": ("song", "Song"),
     "/favourites": ("favourites", "Favourites"),
+    "/admin": ("admin", "Admin"),
 }
 SECURITY_HEADERS = {
     # Song names come from other services, so scripts may only come from this app.
@@ -130,6 +132,7 @@ def create_app(settings: Settings) -> FastAPI:
         return response
 
     app.include_router(create_api(settings, db, matcher))
+    app.include_router(create_admin_api(db, syncer))
     app.add_api_route("/login", page("login.html"))
     for path, (script, title) in PAGES.items():
         app.add_api_route(path, page("page.html", script=script, title=title))

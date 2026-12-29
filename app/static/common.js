@@ -5,6 +5,7 @@ const PAGES = [
   ["plays", "Songs"],
   ["stats", "Stats"],
   ["favourites", "Favourites"],
+  ["admin", "Admin"],
 ];
 
 export const main = document.querySelector("main");
