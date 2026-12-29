@@ -273,7 +273,7 @@ Stats and System update themselves every 10 seconds while the page is visible, w
 - Case, accents and punctuation do not matter, and neither do spaces between short words: `acdc` finds "AC / DC".
 - Cyrillic and Latin letters are the same, in both directions: `графа` and `grafa` find the same songs.
 - Common ways to write Bulgarian in Latin letters also work, such as `lubov`, `shturcite` and `6turcite`, and so do double letters: `мадона` finds "Madonna". In the suggestions, these come after the exact matches.
-- Suggestions are up to 2 artists and 5 songs, the most played first. They do not depend on the filters.
+- Suggestions are up to 2 artists and 6 songs, the most played first. They do not depend on the filters.
 - An artist includes the songs where they are the main artist, as in the top artists. Songs where they are a guest are only found by text.
 - A search is up to 100 characters. Suggestions start at two.
 

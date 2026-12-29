@@ -15,7 +15,7 @@ from typing import NamedTuple
 from app.queries import one_song
 from app.text import clean, loose, main_artist
 
-SONGS = 5
+SONGS = 6
 ARTISTS = 2
 JOINED = 6  # words that may be written as one, as in "B.T.R." and "AC/DC"
 EXACT, LOOSE = 0, 1  # how well a name matches; the best comes first

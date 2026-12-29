@@ -559,7 +559,7 @@ h1 + .filters {
   right: auto;
   left: 0;
   width: min(560px, 100%);
-  max-height: min(520px, 60vh);
+  max-height: min(520px, 70vh);
   overflow-y: auto;
 }
 

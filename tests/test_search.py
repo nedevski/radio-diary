@@ -82,7 +82,7 @@ def test_suggestions(client, songs):
 def test_number_of_suggestions(client, db, settings):
     fill(db, settings, [(1, START + i, f"Same {i}", str(i) * 9) for i in range(9)])
     found = client.get("/api/search?q=same").json()
-    assert (len(found["artists"]), len(found["songs"])) == (2, 5)
+    assert (len(found["artists"]), len(found["songs"])) == (2, 6)
 
 
 def test_search_in_the_song_list(client, songs):

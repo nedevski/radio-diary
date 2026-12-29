@@ -561,7 +561,7 @@ As the owner, I want to see why a song is waiting, and filters that look the sam
 As the owner or a visitor, I want to find an artist or song by typing a part of its name in Cyrillic or Latin letters, so that I can see when it was played.
 
 - The search field is above the filters on Songs, and works together with station, day and status. The rules are in [requirements.md](requirements.md#searching).
-- From two characters, a list below the field suggests up to 2 artists and 5 songs. It can be used with the mouse and the keyboard.
+- From two characters, a list below the field suggests up to 2 artists and 6 songs. It can be used with the mouse and the keyboard.
 - Choosing an artist or a song shows its plays in the song list. **Enter** without choosing shows the plays of everything that matches the text.
 - The search is in the address, so it can be bookmarked and shared.
 - The browser waits 250 ms after the last letter, cancels requests that are no longer needed, and remembers the answers until the page is closed.
