@@ -10,6 +10,8 @@ from dataclasses import dataclass
 
 import httpx
 
+from app.db import Database
+
 log = logging.getLogger(__name__)
 
 TOKEN_URL = "https://accounts.spotify.com/api/token"  # noqa: S105 - an address, not a secret
@@ -99,9 +101,18 @@ def parse_track_link(link: str) -> str | None:
 
 
 class SpotifyClient:
-    """Makes one call at a time, at most one per second."""
+    """Makes one call at a time, at most one per second.
 
-    def __init__(self, client_id: str, client_secret: str, http: httpx.Client | None = None):
+    With a database, it also remembers after a restart how long Spotify asked to wait.
+    """
+
+    def __init__(
+        self,
+        client_id: str,
+        client_secret: str,
+        http: httpx.Client | None = None,
+        db: Database | None = None,
+    ):
         self._login = (client_id, client_secret)
         self.configured = bool(client_id and client_secret)
         self._http = http or httpx.Client(timeout=20)
@@ -109,7 +120,28 @@ class SpotifyClient:
         self._token = ""
         self._token_expires = 0.0
         self._last_call = 0.0
-        self._blocked_until = 0.0
+        self._db = db
+        self._blocked_until = self._load_wait()
+
+    def _load_wait(self) -> float:
+        if self._db is None:
+            return 0.0
+        with self._db.connect() as conn:
+            conn.execute("DELETE FROM spotify_wait WHERE ends_at <= ?", (time.time(),))
+            row = conn.execute(
+                "SELECT ends_at FROM spotify_wait WHERE client_id = ?", (self._login[0],)
+            ).fetchone()
+        return row["ends_at"] if row else 0.0
+
+    def _wait(self, seconds: int) -> None:
+        self._blocked_until = time.time() + seconds
+        if self._db is None:
+            return
+        with self._db.connect() as conn:
+            conn.execute(
+                "INSERT OR REPLACE INTO spotify_wait (client_id, ends_at) VALUES (?, ?)",
+                (self._login[0], math.ceil(self._blocked_until)),
+            )
 
     def search(self, text: str) -> list[Track]:
         params = {"q": text, "type": "track", "limit": 10, "market": MARKET}
@@ -156,7 +188,7 @@ class SpotifyClient:
 
     def _call(self, method: str, url: str, **options) -> httpx.Response:
         # A lookup by hand must not call either while Spotify asked to wait.
-        blocked = self._blocked_until - time.monotonic()
+        blocked = self._blocked_until - time.time()
         if blocked > 0:
             raise RateLimited(math.ceil(blocked))
         time.sleep(max(0.0, self._last_call + SECONDS_BETWEEN_CALLS - time.monotonic()))
@@ -169,7 +201,7 @@ class SpotifyClient:
         if response.status_code == 429:
             wait = response.headers.get("retry-after", "")
             seconds = max(1, int(wait)) if wait.isdecimal() else 60
-            self._blocked_until = time.monotonic() + seconds
+            self._wait(seconds)
             raise RateLimited(seconds)
         if response.status_code >= 500:
             raise SpotifyError(f"Spotify answered with error {response.status_code}")

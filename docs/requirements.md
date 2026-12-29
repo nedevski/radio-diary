@@ -63,7 +63,9 @@ The ISRC is the official ID. It identifies a recording, so it is optional and th
 - Artist aliases cover names that similarity cannot match, such as `ЕЛ ЗЕТ` and `LZ`.
 - Two radio spellings are the same song if they resolve to the same ISRC, the same Spotify or Deezer track, or the same artist and title there. The ISRC alone is not enough, because Spotify often lists several for one song.
 - No AI. Automatic matches need no approval.
-- Be gentle with Spotify: one search per second at most, each song looked up once, and wait as long as `Retry-After` says. If the key is rejected, show a warning and keep the songs queued. Do not mark them as unmatched.
+- Be gentle with Spotify: one search every 5 seconds in the background, at most one per second by hand, and each song looked up once. Spotify also limits the total: many repeated lookups in one day led to a wait of 19 hours. Wait as long as `Retry-After` says, also after a restart.
+- The queue is the songs with the status `pending`. They leave it once they are looked up.
+- If the key is rejected, show a warning and keep the songs queued. Do not mark them as unmatched.
 - If looking up a song fails for another reason, the next song gets its turn. Try again after an hour and then a day. After the third failure it counts as unmatched. This is only logged.
 
 Measured on 128 songs: the first search matched 109 exactly. About 119 are expected with steps 3 and 4.
@@ -113,6 +115,9 @@ artist_aliases
 sync_runs
   id, station_id -> stations, ran_at, ok, new_plays,
   gap_from NULL, gap_to NULL, error NULL
+
+spotify_wait               -- when Spotify may be called again
+  client_id PRIMARY KEY, ends_at   -- UTC, seconds; removed on startup once over
 
 ended_sessions             -- logged out, so a copied cookie stops working
   id PRIMARY KEY, expires_at   -- UTC, seconds; removed on startup once expired

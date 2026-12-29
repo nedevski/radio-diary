@@ -1,5 +1,6 @@
 import pytest
 
+from app import matching
 from app.spotify import RateLimited, Track
 from app.sync import HOUR, now_ms
 from tests.test_matching import FakeSpotify, add, songs, track
@@ -173,7 +174,7 @@ def test_aliases(client, db, matcher):
         "aliases": [{"artist_key": "elzet", "radio_artist": "ЕЛ ЗЕТ", "search_artist": "LZ"}]
     }
     matcher.spotify = FakeSpotify([[track("LZ", "Късно е")], [track("LZ, Guest", "Друга")]])
-    assert matcher.match_next() == matcher.match_next() == 0
+    assert matcher.match_next() == matcher.match_next() == matching.SECONDS_BETWEEN_SEARCHES
     assert matcher.match_next() is None
     assert matcher.spotify.searches == ["LZ КЪСНО Е", "LZ ДРУГА"]
 

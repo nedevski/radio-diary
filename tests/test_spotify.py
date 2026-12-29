@@ -97,8 +97,8 @@ def test_no_calls_while_spotify_asked_to_wait(monkeypatch):
         api.track("x")
     assert caught.value.seconds == 42
     assert len(requests) == 2  # the token and the first search
-    now = spotify.time.monotonic()
-    monkeypatch.setattr(spotify.time, "monotonic", lambda: now + 43)
+    now = spotify.time.time()
+    monkeypatch.setattr(spotify.time, "time", lambda: now + 43)
     assert api.track("x").title == "Numb"
 
 
@@ -166,3 +166,35 @@ def test_unreadable_tracks_are_left_out():
     assert [track.title for track in api.search("x")] == ["Numb"]
     assert api.search("x") == []
     assert api.track("x") is None
+
+
+def test_the_wait_is_remembered_after_a_restart(db, monkeypatch):
+    now = 1000.0
+    monkeypatch.setattr(spotify.time, "time", lambda: now)
+    calls = []
+
+    def handle(request):
+        calls.append(request)
+        if request.url.host == "accounts.spotify.com":
+            return httpx.Response(200, json={"access_token": "t"})
+        if len(calls) == 2:
+            return httpx.Response(429, headers={"retry-after": "68967"})
+        return httpx.Response(200, json={"tracks": {"items": [TRACK]}})
+
+    def start(client_id="id"):
+        return SpotifyClient(
+            client_id, "secret", httpx.Client(transport=httpx.MockTransport(handle)), db
+        )
+
+    with pytest.raises(RateLimited):
+        start().search("x")
+    now += 68966
+    with pytest.raises(RateLimited) as waiting:
+        start().search("x")
+    assert waiting.value.seconds == 1
+    assert len(calls) == 2  # Spotify was not called again
+    assert start("other keys").search("x")  # they have their own limit
+    now += 1
+    assert start().search("x")
+    with db.connect() as conn:
+        assert conn.execute("SELECT count(*) FROM spotify_wait").fetchone()[0] == 0

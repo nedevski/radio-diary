@@ -68,7 +68,7 @@ def create_app(settings: Settings) -> FastAPI:
     auth = Auth(settings, db)
     access = Access(settings, auth)
     lock = LoginLock(WRONG_LOGINS, LOCK_SECONDS)
-    spotify = SpotifyClient(settings.spotify_client_id, settings.spotify_client_secret)
+    spotify = SpotifyClient(settings.spotify_client_id, settings.spotify_client_secret, db=db)
     matcher = Matcher(db, spotify)
     deezer = DeezerClient()
     syncer = Syncer(settings, db, on_new_plays=matcher.notify)
