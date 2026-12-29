@@ -8,6 +8,7 @@ from fastapi import APIRouter, HTTPException, Query
 from app import queries
 from app.config import Settings
 from app.db import Database
+from app.matching import Matcher
 
 Cursor = Annotated[str | None, Query(pattern=r"^[0-9]{1,15}_[0-9]{1,15}$")]
 Limit = Annotated[int, Query(ge=1, le=100)]
@@ -20,7 +21,7 @@ def parse_cursor(cursor: str | None) -> tuple[int, int] | None:
     return int(started_at), int(play_id)
 
 
-def create_api(settings: Settings, db: Database) -> APIRouter:
+def create_api(settings: Settings, db: Database, matcher: Matcher) -> APIRouter:
     api = APIRouter(prefix="/api")
 
     def today() -> date:
@@ -42,6 +43,11 @@ def create_api(settings: Settings, db: Database) -> APIRouter:
                 "stations": queries.stations(conn),
                 "last_sync": queries.last_sync(conn),
                 "sync_problems": queries.sync_problems(conn),
+                "spotify": {
+                    "configured": matcher.spotify.configured,
+                    "error": matcher.error,
+                    "pending": queries.pending_songs(conn),
+                },
             }
 
     @api.get("/plays")

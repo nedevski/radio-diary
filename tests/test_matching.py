@@ -1,0 +1,214 @@
+import json
+
+import pytest
+
+from app import matching
+from app.feed import Entry
+from app.matching import Matcher, apply_track, best_track, search_texts
+from app.names import resolve
+from app.spotify import KeysRejected, RateLimited, SpotifyError, Track, parse_track
+from tests.conftest import FIXTURES
+
+SAMPLES = json.loads((FIXTURES / "spotify_search.json").read_text(encoding="utf-8"))
+
+
+class FakeSpotify:
+    configured = True
+
+    def __init__(self, answers=()):
+        self.answers = list(answers)
+        self.searches = []
+
+    def search(self, text):
+        self.searches.append(text)
+        answer = self.answers.pop(0) if self.answers else []
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+
+def track(artist, title, isrc=None, id=None):
+    return Track(id or f"{artist}-{title}", tuple(artist.split(", ")), title, isrc)
+
+
+def add(db, artist, title, station=1):
+    with db.transaction() as conn:
+        conn.execute(
+            "INSERT OR IGNORE INTO stations (id, mount, name, sort_order) VALUES (?, ?, ?, 1)",
+            (station, str(station), str(station)),
+        )
+        return resolve(conn, station, Entry(1, artist, title), 1)["song_id"]
+
+
+def songs(db):
+    with db.connect() as conn:
+        rows = conn.execute("SELECT * FROM songs ORDER BY id").fetchall()
+    return [dict(row) for row in rows]
+
+
+def test_real_samples():
+    """The first search for 128 songs that were on air on 2026-12-29, checked by hand."""
+    found, different, missing = 0, [], []
+    for sample in SAMPLES:
+        tracks = [parse_track(item) for item in sample["tracks"]]
+        match = best_track(sample["artist"], sample["title"], tracks)
+        name = f"{sample['artist']} - {sample['title']}"
+        if match is None:
+            missing.append(name)
+        else:
+            found += 1
+            if match[1] < 1:
+                different.append((name, f"{match[0].artists[0]} - {match[0].title}"))
+    assert len(SAMPLES) == 128
+    assert found == 112
+    assert different == [
+        (
+            "GREEN DAY - WAKE UP WHEN SEPTEMBER ENDS",
+            "Green Day - Wake Me up When September Ends",
+        ),
+        (
+            "ДОНИ И МОМЧИЛ - ШАПКА НА ЦВЕТНИ ПЕТНА",
+            "Doni i Momchil - Shapka na cvetni petna",
+        ),
+        ("МАРИЯ ИЛИЕВА - СУПЕР ЖЕНА", "Maria Ilieva - СуперЖена"),
+    ]
+    assert "ВАСИЛ НАЙДЕНОВ - КАЗАХ ЛИ ТИ КОЛКО СИ КРАСИВА." in missing
+    assert "IRON MAIDEN / BRUCE DICKINSON - TEARS OF THE DRAGON" in missing
+
+
+def test_search_texts():
+    assert search_texts("ГРАФА", "УТРЕ ОТНОВО") == ["ГРАФА УТРЕ ОТНОВО", "grafa utre otnovo"]
+    assert search_texts("QUEEN", "INNUENDO") == ["QUEEN INNUENDO"]
+    assert search_texts("INNA & SEAN PAUL", "Up (Remix)") == ["INNA SEAN PAUL Up Remix", "inna up"]
+
+
+def test_covers_are_not_accepted():
+    cover = track("Rock Heroes", "Touch Too Much (as made famous by AC/DC)")
+    real = track("AC/DC", "Touch Too Much")
+    assert best_track("AC / DC", "TOUCH TOO MUCH", [cover]) is None
+    assert best_track("AC / DC", "TOUCH TOO MUCH", [cover, real])[0] == real
+
+
+def test_match_on_the_second_search(db):
+    add(db, "ГРАФА", "УТРЕ ОТНОВО")
+    spotify = FakeSpotify([[], [track("Grafa", "Утре отново", "BGA0P2200001")]])
+    matcher = Matcher(db, spotify)
+    assert matcher.match_next() == 0
+    assert matcher.match_next() is None
+    [song] = songs(db)
+    assert (song["artist"], song["title"], song["isrc"]) == ("Grafa", "Утре отново", "BGA0P2200001")
+    assert song["match_status"] == "matched"
+    assert len(spotify.searches) == 2
+
+
+def test_unmatched_is_retried_after_a_month(db, monkeypatch):
+    add(db, "КИОРА", "ВЯРВАМ В ТЕБ")
+    spotify = FakeSpotify()
+    matcher = Matcher(db, spotify)
+    assert matcher.match_next() == 0
+    assert songs(db)[0]["match_status"] == "unmatched"
+    assert matcher.match_next() is None
+    later = matching.now_ms() + 31 * 24 * matching.HOUR
+    monkeypatch.setattr(matching, "now_ms", lambda: later)
+    assert matcher.match_next() == 0
+    assert len(spotify.searches) == 4
+
+
+@pytest.mark.parametrize(
+    ("error", "wait"),
+    [
+        (RateLimited(42), 42),
+        (KeysRejected("wrong keys"), matching.RETRY_KEYS_SECONDS),
+        (SpotifyError("down"), matching.RETRY_ERROR_SECONDS),
+    ],
+)
+def test_errors_keep_the_song_in_the_queue(db, error, wait):
+    add(db, "QUEEN", "INNUENDO")
+    matcher = Matcher(db, FakeSpotify([error, [track("Queen", "Innuendo")]]))
+    assert matcher.match_next() == wait
+    assert songs(db)[0]["match_status"] == "pending"
+    assert (matcher.error == "wrong keys") == isinstance(error, KeysRejected)
+    assert matcher.match_next() == 0
+    assert matcher.error is None
+    assert songs(db)[0]["match_status"] == "matched"
+
+
+@pytest.mark.parametrize(
+    "second",
+    [
+        track("Robi", "Two Children", "ISRC1"),  # the same ISRC
+        track("Other", "Name", "ISRC2", id="T1"),  # the same track
+        track("Robi, Guest", "Две Деца - Remastered", "ISRC2"),  # the same artist and title
+    ],
+)
+def test_spellings_are_merged(db, second):
+    first_id, second_id = add(db, "РОБИ", "ДВЕ ДЕЦА"), add(db, "ROBI", "DVETE DECA")
+    with db.connect() as conn:
+        conn.execute("UPDATE songs SET favorited_at = 5 WHERE id = ?", (second_id,))
+    with db.transaction() as conn:
+        apply_track(conn, first_id, track("Robi", "Две Деца", "ISRC1", id="T1"), "matched", 1)
+        assert apply_track(conn, second_id, second, "matched", 1) == first_id
+    [song] = songs(db)
+    assert song["title"] == "Две Деца"
+    assert song["favorited_at"] == 5
+    with db.connect() as conn:
+        names = conn.execute("SELECT song_id FROM radio_names").fetchall()
+    assert [row[0] for row in names] == [first_id, first_id]
+
+
+def test_different_songs_are_not_merged(db):
+    first, second = add(db, "QUEEN", "INNUENDO"), add(db, "QUEEN", "RADIO GA GA")
+    with db.transaction() as conn:
+        apply_track(conn, first, track("Queen", "Innuendo"), "matched")
+        apply_track(conn, second, track("Queen", "Radio Ga Ga"), "matched")
+    assert len(songs(db)) == 2  # both without an ISRC
+
+
+def test_a_manual_link_is_never_overwritten(db):
+    song_id = add(db, "QUEEN", "INNUENDO")
+
+    class Slow(FakeSpotify):
+        def search(self, text):
+            with db.transaction() as conn:
+                apply_track(conn, song_id, track("Right", "Song"), "manual")
+            return [track("Queen", "Innuendo")]
+
+    assert Matcher(db, Slow()).match_next() == 0
+    assert songs(db)[0]["artist"] == "Right"
+    assert Matcher(db, FakeSpotify()).match_next() is None
+
+
+def test_alias(db):
+    add(db, "ЕЛ ЗЕТ", "КЪСНО Е")
+    with db.connect() as conn:
+        conn.execute("INSERT INTO artist_aliases VALUES ('elzet', 'ЕЛ ЗЕТ', 'LZ')")
+    spotify = FakeSpotify([[track("LZ", "Късно е", "BGA262028403")]])
+    Matcher(db, spotify).match_next()
+    assert spotify.searches == ["LZ КЪСНО Е"]
+    assert songs(db)[0]["isrc"] == "BGA262028403"
+
+
+def test_thread(db):
+    import time
+
+    spotify = FakeSpotify([[track("Queen", "Innuendo")]])
+    matcher = Matcher(db, spotify)
+    matcher.start()
+    add(db, "QUEEN", "INNUENDO")
+    matcher.notify()
+    for _ in range(100):
+        if songs(db)[0]["match_status"] == "matched":
+            break
+        time.sleep(0.05)
+    matcher.stop()
+    assert not matcher._thread.is_alive()
+    assert songs(db)[0]["match_status"] == "matched"
+
+
+def test_status_without_keys(client, db):
+    add(db, "QUEEN", "INNUENDO")
+    assert client.get("/api/status").json()["spotify"] == {
+        "configured": False,
+        "error": None,
+        "pending": 1,
+    }

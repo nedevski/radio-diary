@@ -16,6 +16,8 @@ from app.api import create_api
 from app.auth import COOKIE, SESSION_SECONDS, Auth, safe_next
 from app.config import Settings
 from app.db import Database
+from app.matching import Matcher
+from app.spotify import SpotifyClient
 from app.sync import Syncer, seed_stations
 
 log = logging.getLogger(__name__)
@@ -50,13 +52,17 @@ def create_app(settings: Settings) -> FastAPI:
     db.migrate()
     seed_stations(db, settings.stations)
     auth = Auth(settings)
-    syncer = Syncer(settings, db)
+    spotify = SpotifyClient(settings.spotify_client_id, settings.spotify_client_secret)
+    matcher = Matcher(db, spotify)
+    syncer = Syncer(settings, db, on_new_plays=matcher.notify)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         syncer.start()
+        matcher.start()
         yield
         await asyncio.to_thread(syncer.stop)
+        await asyncio.to_thread(matcher.stop)
 
     app = FastAPI(
         title="Radio song listener",
@@ -120,7 +126,7 @@ def create_app(settings: Settings) -> FastAPI:
         response.delete_cookie(COOKIE)
         return response
 
-    app.include_router(create_api(settings, db))
+    app.include_router(create_api(settings, db, matcher))
     app.add_api_route("/login", page("login.html"))
     for path, (script, title) in PAGES.items():
         app.add_api_route(path, page("page.html", script=script, title=title))

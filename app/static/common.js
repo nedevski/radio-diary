@@ -150,11 +150,13 @@ export const plural = (count, one, many = `${one}s`) =>
   `${formatNumber(count)} ${count === 1 ? one : many}`;
 
 function warnings() {
-  return status.sync_problems.map(
+  const syncing = status.sync_problems.map(
     ({ station, error, last_ok }) =>
       `${station} is not syncing: ${error}. ` +
       (last_ok ? `Last success: ${formatMoment(last_ok)}.` : "It has never worked."),
   );
+  const { error } = status.spotify;
+  return error ? [...syncing, `Songs are not being matched: ${error}`] : syncing;
 }
 
 document.querySelector(".last-sync").textContent = status.last_sync

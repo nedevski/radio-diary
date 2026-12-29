@@ -1,0 +1,141 @@
+import httpx
+import pytest
+
+from app import spotify
+from app.spotify import (
+    KeysRejected,
+    RateLimited,
+    SpotifyClient,
+    SpotifyError,
+    Track,
+    parse_track_link,
+)
+
+TRACK = {
+    "id": "2nLtzopw4rPReszdYBJU6h",
+    "name": "Numb",
+    "artists": [{"name": "Linkin Park"}],
+    "external_ids": {"isrc": "uswb10300474"},
+    "album": {"images": [{"url": "big", "width": 640}, {"url": "small", "width": 64}]},
+}
+
+
+@pytest.fixture(autouse=True)
+def no_waiting(monkeypatch):
+    monkeypatch.setattr(spotify, "SECONDS_BETWEEN_CALLS", 0)
+
+
+def client(*answers):
+    """A client that gets a token and then these answers."""
+    requests, answers = [], list(answers)
+
+    def handle(request):
+        requests.append(request)
+        if request.url.host == "accounts.spotify.com":
+            return httpx.Response(200, json={"access_token": f"t{len(requests)}"})
+        return answers.pop(0)
+
+    http = httpx.Client(transport=httpx.MockTransport(handle))
+    return SpotifyClient("id", "secret", http), requests
+
+
+def test_search():
+    api, requests = client(
+        httpx.Response(200, json={"tracks": {"items": [TRACK, None]}}),
+        httpx.Response(200, json={"tracks": {"items": []}}),
+    )
+    assert api.search("Linkin Park & Numb") == [
+        Track(TRACK["id"], ("Linkin Park",), "Numb", "USWB10300474", "small")
+    ]
+    assert api.search("x") == []
+    assert len(requests) == 3  # one token for both searches
+    assert requests[1].url.params["q"] == "Linkin Park & Numb"
+    assert requests[1].headers["authorization"] == "Bearer t1"
+
+
+def test_track():
+    api, _ = client(httpx.Response(200, json=TRACK), httpx.Response(404))
+    assert api.track("x").title == "Numb"
+    assert api.track("x") is None
+
+
+def test_expired_token_is_replaced_once():
+    api, requests = client(httpx.Response(401), httpx.Response(200, json=TRACK))
+    assert api.track("x")
+    assert requests[-1].headers["authorization"] == "Bearer t3"
+    api, _ = client(httpx.Response(401), httpx.Response(401))
+    with pytest.raises(KeysRejected):
+        api.track("x")
+
+
+@pytest.mark.parametrize(
+    ("answer", "error"),
+    [
+        (httpx.Response(429, headers={"retry-after": "42"}), RateLimited),
+        (httpx.Response(429), RateLimited),
+        (httpx.Response(403), KeysRejected),
+        (httpx.Response(500), SpotifyError),
+        (httpx.Response(200, text="<html>"), SpotifyError),
+        (httpx.Response(418), SpotifyError),
+    ],
+)
+def test_errors(answer, error):
+    with pytest.raises(error) as caught:
+        client(answer)[0].search("x")
+    assert type(caught.value) is error
+    if answer.headers.get("retry-after"):
+        assert caught.value.seconds == 42
+
+
+def test_rejected_keys():
+    http = httpx.Client(transport=httpx.MockTransport(lambda request: httpx.Response(400)))
+    with pytest.raises(KeysRejected, match="SPOTIFY_CLIENT_SECRET"):
+        SpotifyClient("id", "wrong", http).search("x")
+    with pytest.raises(KeysRejected, match="not set"):
+        SpotifyClient("", "", http).search("x")
+
+
+def test_unreachable():
+    def fail(request):
+        raise httpx.ConnectError("no network")
+
+    http = httpx.Client(transport=httpx.MockTransport(fail))
+    with pytest.raises(SpotifyError, match="cannot be reached"):
+        SpotifyClient("id", "secret", http).search("x")
+
+
+def test_calls_are_spaced_out(monkeypatch):
+    waits = []
+    monkeypatch.setattr(spotify, "SECONDS_BETWEEN_CALLS", 1.0)
+    monkeypatch.setattr(spotify.time, "sleep", waits.append)
+    api, _ = client(httpx.Response(200, json=TRACK), httpx.Response(200, json=TRACK))
+    api.track("x")
+    api.track("x")
+    assert len(waits) == 3
+    assert all(0.9 < wait <= 1 for wait in waits[1:])
+
+
+@pytest.mark.parametrize(
+    "link",
+    [
+        "https://open.spotify.com/track/2nLtzopw4rPReszdYBJU6h",
+        " https://open.spotify.com/intl-de/track/2nLtzopw4rPReszdYBJU6h?si=abc ",
+        "spotify:track:2nLtzopw4rPReszdYBJU6h",
+        "2nLtzopw4rPReszdYBJU6h",
+    ],
+)
+def test_track_links(link):
+    assert parse_track_link(link) == "2nLtzopw4rPReszdYBJU6h"
+
+
+@pytest.mark.parametrize(
+    "link",
+    [
+        "",
+        "https://open.spotify.com/album/2nLtzopw4rPReszdYBJU6h",
+        "https://evil.example/track/2nLtzopw4rPReszdYBJU6h",
+        "https://open.spotify.com/track/short",
+    ],
+)
+def test_other_links(link):
+    assert parse_track_link(link) is None

@@ -33,12 +33,14 @@ def _key(text: str) -> str:
     return clean(text).replace(" ", "") or text.strip().lower()
 
 
+def short_title(title: str) -> str:
+    """The title without bracketed text and " - Remastered" endings."""
+    short = re.sub(r"\s+-\s.*", "", re.sub(r"[(\[/].*", "", title)).strip()
+    return short if clean(short) else title.strip()
+
+
 def title_key(title: str) -> str:
-    """The title without "The", bracketed text and " - Remastered" endings."""
-    short = re.sub(r"[(\[/].*", "", title)
-    short = re.sub(r"\s+-\s.*", "", short)
-    short = re.sub(r"^\s*the\s+(?=\S)", "", short, flags=re.I)
-    return _key(short) if clean(short) else _key(title)
+    return _key(re.sub(r"^the\s+(?=\S)", "", short_title(title), flags=re.I))
 
 
 def artist_key(artist: str) -> str:

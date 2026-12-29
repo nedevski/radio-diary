@@ -16,7 +16,7 @@ In order of implementation. Each story ends with something that runs. It is comm
 | 1 | Container, login and pipeline | Done, not yet run on GitHub |
 | 2 | Collect plays | Done |
 | 3 | Song list | Done |
-| 4 | Match songs with Spotify | To do |
+| 4 | Match songs with Spotify | Done, needs a check with real keys |
 | 5 | Station dashboard | To do |
 | 6 | Stats page and graph | To do |
 | 7 | Stats insights | To do |

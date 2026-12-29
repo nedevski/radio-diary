@@ -44,6 +44,10 @@ def sync_problems(conn: sqlite3.Connection) -> list[dict]:
     return [dict(row) for row in rows]
 
 
+def pending_songs(conn: sqlite3.Connection) -> int:
+    return conn.execute("SELECT count(*) FROM songs WHERE match_status = 'pending'").fetchone()[0]
+
+
 def plays(
     conn: sqlite3.Connection,
     *,
