@@ -3,7 +3,7 @@ from dataclasses import replace
 
 import pytest
 
-from app.auth import COOKIE, Auth, safe_next
+from app.auth import COOKIE, Auth, load_secret, safe_next
 
 GOOD = {"username": "me", "password": "pässword"}
 
@@ -16,13 +16,13 @@ def test_everything_else_needs_the_login(anonymous):
     response = anonymous.get("/?station=1&x=2")
     assert response.status_code == 303
     assert response.headers["location"] == "login?next=%3Fstation%3D1%26x%3D2"
-    assert anonymous.get("/api/anything").status_code == 401
-    assert anonymous.get("/unknown").status_code == 303
+    assert anonymous.get("/api/favourites").status_code == 401
+    assert anonymous.get("/admin").status_code == 303
 
 
 def test_login_and_logout(anonymous):
     bad = anonymous.post("/login", data=GOOD | {"password": "x"})
-    assert bad.headers["location"].startswith("login?failed=1")
+    assert bad.headers["location"].startswith("login?failed=password")
     assert COOKIE not in anonymous.cookies
 
     good = anonymous.post("/login", data=GOOD | {"next": "?station=1"})
@@ -73,3 +73,12 @@ def test_next_pages(target):
 
 def test_pages_take_no_parameters(client):
     assert client.get("/?name=login").text == client.get("/").text
+
+
+def test_an_empty_secret_is_replaced(settings):
+    path = settings.data_dir / "session.secret"
+    path.touch()
+    secret = load_secret(settings)
+    assert len(secret) == 64
+    assert load_secret(settings) == path.read_text() == secret
+    assert [file.name for file in settings.data_dir.iterdir()] == [path.name]

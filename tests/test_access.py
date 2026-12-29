@@ -1,11 +1,16 @@
+import asyncio
 import json
 import re
+import threading
 from dataclasses import replace
+from urllib.parse import urljoin
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 
 from app import access, limits
+from app.api import create_api
 from app.limits import Limiter, visitor
 from app.main import create_app
 from tests.test_stats import START
@@ -188,23 +193,142 @@ def test_large_requests_are_refused(client):
     assert client.post("/login", content=iter([b"x"])).status_code == 411
 
 
-def test_wrong_passwords_are_limited_per_visitor(public_app, monkeypatch):
-    async def no_wait(_):
-        pass
+WRONG = LOGIN | {"password": "x"}
 
-    monkeypatch.setattr("app.main.asyncio.sleep", no_wait)
-    http = client_of(public_app)
-    stranger, owner = {"x-forwarded-for": "9.9.9.9"}, {"x-forwarded-for": "8.8.8.8"}
-    wrong = LOGIN | {"password": "x"}
+
+def login(http, data, address="9.9.9.9"):
+    response = http.post("/login", data=data, headers={"x-forwarded-for": address})
+    return response.headers["location"]
+
+
+def test_wrong_logins_lock_the_login_for_everyone(public_app, monkeypatch, caplog):
+    now = 1000.0
+    monkeypatch.setattr(limits.time, "monotonic", lambda: now)
+    http, inside = client_of(public_app), client_of(public_app)
+    assert login(inside, LOGIN) == "./"
+    for number in range(4):
+        assert "failed=password" in login(http, WRONG, f"9.9.9.{number}")
+    assert "failed=locked" in login(http, WRONG, "9.9.9.4")
+    assert "locked for 30 minutes, after 9.9.9.4" in caplog.text
+
+    # The right password does not help, and trying does not make it longer.
+    now += 30 * 60 - 1
     for _ in range(10):
-        response = http.post("/login", data=wrong, headers=stranger)
-        assert "failed=1" in response.headers["location"]
-    # The right password does not help either, and a made up address makes no difference.
-    made_up = {"x-forwarded-for": "8.8.8.8, 9.9.9.9"}
-    for headers in (stranger, made_up):
-        response = http.post("/login", data=LOGIN, headers=headers)
-        assert "failed=wait" in response.headers["location"]
-    assert http.post("/login", data=LOGIN, headers=owner).headers["location"] == "./"
+        assert "failed=locked" in login(http, LOGIN, "8.8.8.8")
+    assert inside.get("/admin").status_code == 200
+    assert http.get("/").status_code == 200
+    now += 2
+    assert "failed=password" in login(http, WRONG)
+    assert login(http, LOGIN) == "./"
+
+
+def test_a_right_login_resets_the_count(client):
+    for _ in range(3):
+        for _ in range(4):
+            assert "failed=password" in login(client, WRONG)
+        assert login(client, LOGIN) == "./"
+
+
+@pytest.mark.parametrize("path", ["/foo", "/foo/bar", "/plays/", "/robots.txt", "/a/b/c.php?x=1"])
+def test_unknown_addresses(visiting, client, path):
+    for http in (visiting, client):
+        response = http.get(path)
+        assert response.status_code == 404
+        assert "Page not found" in response.text
+        style = re.search(r'href="([^"]*app.css)"', response.text)[1]
+        assert http.get(urljoin(path, style)).status_code == 200
+        assert http.get(f"/api{path}").json() == {"detail": "This address does not exist"}
+
+
+def test_public_parameters_match_the_api(public_app):
+    """A parameter that is missing in the list would give visitors the wrong answer."""
+    routes = create_api(public_app.state.settings, public_app.state.db, public_app.state.matcher)
+    found = {
+        route.path: {parameter.alias for parameter in route.dependant.query_params}
+        for route in routes.routes
+        if route.path in access.PUBLIC_API
+    }
+    assert found == {path: set(names) for path, names in access.PUBLIC_API.items()}
+
+
+class SlowStats:
+    """Stats that wait until they may continue."""
+
+    def __init__(self, monkeypatch):
+        self.go_on = threading.Event()
+        self.calls = 0
+        monkeypatch.setattr("app.api.stats.buckets", self.buckets)
+
+    def buckets(self, *_):
+        self.calls += 1
+        assert self.go_on.wait(10)
+        return []
+
+
+def requests_from(app, address):
+    return httpx.AsyncClient(
+        transport=httpx.ASGITransport(app, client=("172.18.0.2", 1)),
+        base_url=f"http://{DOMAIN}",
+        headers={"x-forwarded-for": address},
+    )
+
+
+def test_a_busy_visitor_does_not_slow_down_others(public_app, monkeypatch):
+    slow = SlowStats(monkeypatch)
+
+    async def run():
+        busy, other = requests_from(public_app, "9.9.9.9"), requests_from(public_app, "8.8.8.8")
+        assert (await other.get("/api/status")).status_code == 200
+        flood = [
+            asyncio.create_task(busy.get(f"/api/stats?from=2026-01-{day:02}"))
+            for day in range(1, 21)
+        ]
+        await asyncio.sleep(0.2)
+        assert slow.calls == 1  # the others wait for it
+        async with asyncio.timeout(2):
+            assert (await other.get("/api/status")).status_code == 200  # cached
+            assert (await other.get("/api/stats/songs")).status_code == 200  # new
+        slow.go_on.set()
+        assert {response.status_code for response in await asyncio.gather(*flood)} == {200}
+
+    asyncio.run(run())
+
+
+def test_the_same_answer_is_only_made_once(public_app, monkeypatch):
+    slow = SlowStats(monkeypatch)
+
+    async def run():
+        waiting = [
+            asyncio.create_task(
+                requests_from(public_app, f"9.9.9.{number}").get(f"/api/stats?x={number}")
+            )
+            for number in range(8)
+        ]
+        await asyncio.sleep(0.2)
+        waiting[0].cancel()  # a visitor who leaves does not stop the others
+        await asyncio.sleep(0.1)
+        slow.go_on.set()
+        answers = await asyncio.gather(*waiting[1:])
+        assert {response.status_code for response in answers} == {200}
+
+    asyncio.run(run())
+    assert slow.calls <= 2
+
+
+def test_waiting_ends(public_app, monkeypatch):
+    slow = SlowStats(monkeypatch)
+    monkeypatch.setattr(access, "MAX_WAIT_SECONDS", 0.2)
+
+    async def run():
+        http = requests_from(public_app, "9.9.9.9")
+        first = asyncio.create_task(http.get("/api/stats"))
+        await asyncio.sleep(0.1)
+        assert (await http.get("/api/plays")).status_code == 503
+        slow.go_on.set()
+        assert (await first).status_code == 200  # only waiting has a limit
+        assert (await http.get("/api/plays")).status_code == 200
+
+    asyncio.run(run())
 
 
 def test_requests_are_limited_for_visitors_only(public_app):

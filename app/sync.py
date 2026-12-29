@@ -16,7 +16,6 @@ from app.names import resolve
 log = logging.getLogger(__name__)
 
 HOUR = 3600 * 1000
-FUTURE_TOLERANCE = 10 * 60 * 1000  # clocks may differ a little
 KEEP_RUNS = 30 * 24 * HOUR
 
 
@@ -42,9 +41,11 @@ def save_entries(
 
     The feed repeats entries: the same play appears again with a newer time. So a song that is
     the same as the station's latest play is never a new play.
+
+    Entries dated in the future wait for the next sync. Saving them would skip the ones before.
     """
     entries = sorted(
-        (entry for entry in entries if entry.started_at <= now + FUTURE_TOLERANCE),
+        (entry for entry in entries if entry.started_at <= now),
         key=lambda entry: entry.started_at,
     )
     last_entry_at = conn.execute(

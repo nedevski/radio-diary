@@ -2,7 +2,7 @@
 
 import httpx
 
-from app.spotify import Track, clean_isrc, release_year
+from app.spotify import Track, clean_isrc, readable_tracks, release_year
 
 API_URL = "https://api.deezer.com"
 NO_DATA = 800
@@ -36,11 +36,11 @@ class DeezerClient:
 
     def search(self, text: str) -> list[Track]:
         data = self._get("/search", {"q": text, "limit": 10}) or {}
-        return [parse_track(item) for item in data.get("data", [])]
+        return readable_tracks(data.get("data") or [], parse_track)
 
     def track(self, track_id: int) -> Track | None:
         data = self._get(f"/track/{track_id}", {})
-        return parse_track(data) if data else None
+        return next(iter(readable_tracks([data] if data else [], parse_track)), None)
 
     def _get(self, path: str, params: dict) -> dict | None:
         try:

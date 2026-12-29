@@ -21,6 +21,9 @@ HEALTH_DAYS = 30
 UNMATCHED_SONGS = 25
 TEST_SONGS = 5
 
+# Larger numbers do not fit in the database.
+Id = Annotated[int, Field(ge=1, le=999_999_999_999_999)]
+
 
 class Mount(BaseModel):
     mount: str
@@ -42,7 +45,7 @@ class TrackChoice(BaseModel):
     """A song on Spotify or on Deezer."""
 
     spotify_id: Annotated[str | None, Field(pattern=r"^[A-Za-z0-9]{22}$")] = None
-    deezer_id: Annotated[int | None, Field(gt=0)] = None
+    deezer_id: Id | None = None
 
     @model_validator(mode="after")
     def one_service(self) -> Self:
@@ -129,7 +132,7 @@ def create_admin_api(
         return {}
 
     @api.put("/stations/{station_id}")
-    def edit_station(station_id: int, station: Station) -> dict:
+    def edit_station(station_id: Id, station: Station) -> dict:
         name, mount = check_name(station.name), check_mount(station.mount)
         with db.transaction() as conn:
             existing = find_mount(conn, mount)
@@ -152,7 +155,7 @@ def create_admin_api(
         return {}
 
     @api.delete("/stations/{station_id}")
-    def delete_station(station_id: int) -> dict:
+    def delete_station(station_id: Id) -> dict:
         """Hide a station and stop syncing it. Its history is kept."""
         with db.transaction() as conn:
             deleted = conn.execute(
@@ -196,7 +199,7 @@ def create_admin_api(
         return name
 
     @api.get("/names/{name_id}/suggestions")
-    def suggest(name_id: int, q: Annotated[str, Query(max_length=300)] = "") -> dict:
+    def suggest(name_id: Id, q: Annotated[str, Query(max_length=300)] = "") -> dict:
         """Tracks that a radio name could be. "q" is another text to search for, or a link."""
         text = q.strip()
         with db.connect() as conn:
@@ -223,7 +226,7 @@ def create_admin_api(
         }
 
     @api.put("/names/{name_id}/track")
-    def link_name(name_id: int, choice: TrackChoice) -> dict:
+    def link_name(name_id: Id, choice: TrackChoice) -> dict:
         """Set the right track for a radio name."""
         with db.connect() as conn:
             radio_name(conn, name_id)
@@ -240,7 +243,7 @@ def create_admin_api(
             return {"song_id": matching.link_by_hand(conn, name_id, track)}
 
     @api.delete("/names/{name_id}/track")
-    def unlink_name(name_id: int) -> dict:
+    def unlink_name(name_id: Id) -> dict:
         with db.transaction() as conn:
             radio_name(conn, name_id)
             return {"song_id": matching.unlink(conn, name_id)}

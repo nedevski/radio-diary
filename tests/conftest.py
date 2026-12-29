@@ -1,3 +1,4 @@
+from itertools import count
 from pathlib import Path
 
 import pytest
@@ -33,3 +34,10 @@ def client(anonymous):
     response = anonymous.post("/login", data={"username": "me", "password": "pässword"})
     assert response.status_code == 303
     return anonymous
+
+
+@pytest.fixture
+def numbered_songs(monkeypatch):
+    """New songs get the IDs "1", "2" and so on, which are easier to read than GUIDs."""
+    numbers = count(1)
+    monkeypatch.setattr("app.names.uuid.uuid7", lambda: next(numbers))

@@ -12,7 +12,7 @@ CREATE TABLE stations (
 );
 
 CREATE TABLE songs (
-    id INTEGER PRIMARY KEY,
+    id TEXT NOT NULL PRIMARY KEY,  -- a GUID that sorts by creation time
     artist TEXT NOT NULL,
     title TEXT NOT NULL,
     main_artist TEXT NOT NULL,
@@ -20,11 +20,13 @@ CREATE TABLE songs (
     title_key TEXT NOT NULL,
     isrc TEXT UNIQUE,
     spotify_id TEXT,
+    deezer_id INTEGER,  -- for songs that were matched by hand and are not on Spotify
     cover_url TEXT,
     match_status TEXT NOT NULL DEFAULT 'pending'
         CHECK (match_status IN ('pending', 'matched', 'unmatched', 'manual')),
     match_score REAL,
     next_lookup_at INTEGER,
+    failed_lookups INTEGER NOT NULL DEFAULT 0,  -- in a row, without an answer
     favorited_at INTEGER,
     created_at INTEGER NOT NULL
 );
@@ -34,7 +36,7 @@ CREATE INDEX songs_status ON songs (match_status, next_lookup_at);
 
 CREATE TABLE radio_names (
     id INTEGER PRIMARY KEY,
-    song_id INTEGER NOT NULL REFERENCES songs (id),
+    song_id TEXT NOT NULL REFERENCES songs (id),
     artist_raw TEXT NOT NULL,
     title_raw TEXT NOT NULL,
     match_key TEXT NOT NULL UNIQUE
@@ -81,3 +83,9 @@ CREATE TABLE sync_runs (
     error TEXT
 );
 CREATE INDEX sync_runs_station ON sync_runs (station_id, ran_at);
+
+-- Sessions that were logged out before they expired. Their cookies no longer work.
+CREATE TABLE ended_sessions (
+    id TEXT PRIMARY KEY,
+    expires_at INTEGER NOT NULL  -- UTC, seconds
+);

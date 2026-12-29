@@ -24,6 +24,8 @@ from app.text import (
 log = logging.getLogger(__name__)
 
 RETRY_UNMATCHED = 30 * 24 * HOUR
+# After the first and second failed attempt. After the third, the song counts as unmatched.
+RETRY_FAILED = (HOUR, 24 * HOUR)
 RETRY_KEYS_SECONDS = 10 * 60
 RETRY_ERROR_SECONDS = 60
 
@@ -53,8 +55,8 @@ def find_track(spotify: SpotifyClient, artist: str, title: str) -> tuple[Track, 
 
 
 def apply_track(
-    conn: sqlite3.Connection, song_id: int, track: Track, status: str, score: float | None = None
-) -> int:
+    conn: sqlite3.Connection, song_id: str, track: Track, status: str, score: float | None = None
+) -> str:
     """Save a match. If another song already is this track, merge into it and return its ID."""
     artist, title = track.artists[0], title_key(track.title)
     existing = conn.execute(
@@ -86,8 +88,7 @@ def apply_track(
     conn.execute(
         """UPDATE songs SET artist = ?, title = ?, main_artist = ?, artist_key = ?, title_key = ?,
             isrc = ?, spotify_id = ?, deezer_id = ?, cover_url = ?, match_status = ?,
-            match_score = ?,
-            next_lookup_at = NULL
+            match_score = ?, next_lookup_at = NULL, failed_lookups = 0
         WHERE id = ?""",
         (
             ", ".join(track.artists),
@@ -107,7 +108,7 @@ def apply_track(
     return song_id
 
 
-def merge(conn: sqlite3.Connection, song_id: int, into_id: int) -> None:
+def merge(conn: sqlite3.Connection, song_id: str, into_id: str) -> None:
     """Move all radio names, and with them all plays, to another song."""
     conn.execute("UPDATE radio_names SET song_id = ? WHERE song_id = ?", (into_id, song_id))
     conn.execute(
@@ -118,7 +119,7 @@ def merge(conn: sqlite3.Connection, song_id: int, into_id: int) -> None:
     conn.execute("DELETE FROM songs WHERE id = ?", (song_id,))
 
 
-def link_by_hand(conn: sqlite3.Connection, name_id: int, track: Track) -> int:
+def link_by_hand(conn: sqlite3.Connection, name_id: int, track: Track) -> str:
     """Say which track a radio name is. Returns the ID of its song.
 
     A song that is not identified yet gets the track with all its names. If it already has
@@ -129,7 +130,7 @@ def link_by_hand(conn: sqlite3.Connection, name_id: int, track: Track) -> int:
     return apply_track(conn, song_id, track, "manual")
 
 
-def unlink(conn: sqlite3.Connection, name_id: int) -> int:
+def unlink(conn: sqlite3.Connection, name_id: int) -> str:
     """Say that a radio name has no right track, for good. Returns the ID of its song.
 
     As with links, this is about the whole song if it is not identified yet.
@@ -169,7 +170,7 @@ def _radio_name(conn: sqlite3.Connection, name_id: int) -> sqlite3.Row:
     ).fetchone()
 
 
-def _separate(conn: sqlite3.Connection, name: sqlite3.Row) -> int:
+def _separate(conn: sqlite3.Connection, name: sqlite3.Row) -> str:
     """Give a radio name a song of its own, unless it already has one."""
     others = conn.execute(
         "SELECT 1 FROM radio_names WHERE song_id = ? AND id != ?", (name["song_id"], name["id"])
@@ -209,7 +210,11 @@ def save_alias(conn: sqlite3.Connection, radio_artist: str, search_artist: str) 
         for song in unmatched
         if key in (song["artist_key"], artist_key(song["artist"]))
     ]
-    conn.executemany("UPDATE songs SET match_status = 'pending' WHERE id = ?", again)
+    conn.executemany(
+        """UPDATE songs SET match_status = 'pending', next_lookup_at = NULL, failed_lookups = 0
+        WHERE id = ?""",
+        again,
+    )
     return len(again)
 
 
@@ -260,15 +265,57 @@ class Matcher:
         with self.db.connect() as conn:
             song = conn.execute(
                 """SELECT id, artist, title FROM songs
-                WHERE match_status = 'pending'
-                    OR (match_status = 'unmatched' AND next_lookup_at <= ?)
+                WHERE match_status IN ('pending', 'unmatched')
+                    AND coalesce(next_lookup_at, 0) <= ?
                 ORDER BY match_status = 'pending' DESC, id LIMIT 1""",
                 (now_ms(),),
             ).fetchone()
             if song is None:
                 return None
             artist = alias_for(conn, song["artist"]) or song["artist"]
+        try:
+            return self._look_up(song, artist)
+        except sqlite3.OperationalError:
+            raise  # about the database, not about this song
+        except Exception as error:
+            log.warning(
+                "%s - %s: failed (%s: %s)",
+                song["artist"],
+                song["title"],
+                type(error).__name__,
+                error,
+            )
+            self._failed(song["id"])
+            return 0
 
+    def _failed(self, song_id: str) -> None:
+        """Try a song again later, so that the others get their turn."""
+        with self.db.transaction() as conn:
+            failed = conn.execute(
+                """UPDATE songs SET failed_lookups = failed_lookups + 1
+                WHERE id = ? AND match_status IN ('pending', 'unmatched')
+                RETURNING failed_lookups""",
+                (song_id,),
+            ).fetchone()
+            if failed is None:
+                return  # linked by hand or merged in the meantime
+            if failed[0] <= len(RETRY_FAILED):
+                conn.execute(
+                    "UPDATE songs SET next_lookup_at = ? WHERE id = ?",
+                    (now_ms() + RETRY_FAILED[failed[0] - 1], song_id),
+                )
+            else:
+                self._unmatched(conn, song_id)
+
+    @staticmethod
+    def _unmatched(conn: sqlite3.Connection, song_id: str) -> None:
+        conn.execute(
+            """UPDATE songs SET match_status = 'unmatched', next_lookup_at = ?, failed_lookups = 0
+            WHERE id = ?""",
+            (now_ms() + RETRY_UNMATCHED, song_id),
+        )
+
+    def _look_up(self, song: sqlite3.Row, artist: str) -> float:
         # A song only counts as unmatched after a real answer. Otherwise it stays in the queue.
         try:
             found = find_track(self.spotify, artist, song["title"])
@@ -296,10 +343,7 @@ class Matcher:
             if found:
                 apply_track(conn, song["id"], found[0], "matched", found[1])
             else:
-                conn.execute(
-                    "UPDATE songs SET match_status = 'unmatched', next_lookup_at = ? WHERE id = ?",
-                    (now_ms() + RETRY_UNMATCHED, song["id"]),
-                )
+                self._unmatched(conn, song["id"])
         log.info(
             "%s - %s: %s",
             song["artist"],

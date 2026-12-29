@@ -56,7 +56,7 @@ def plays(
     *,
     station_id: int | None = None,
     day: str | None = None,
-    song_id: int | None = None,
+    song_id: str | None = None,
     before: tuple[int, int] | None = None,
     limit: int = 100,
 ) -> dict:
@@ -104,7 +104,7 @@ def plays(
     }
 
 
-def one_song(conn: sqlite3.Connection, song_id: int) -> dict | None:
+def one_song(conn: sqlite3.Connection, song_id: str) -> dict | None:
     row = conn.execute(
         f"SELECT {SONG_COLUMNS} FROM songs s WHERE s.id = ?",  # noqa: S608 - only fixed text
         (song_id,),
@@ -112,7 +112,7 @@ def one_song(conn: sqlite3.Connection, song_id: int) -> dict | None:
     return song(row) if row else None
 
 
-def song_details(conn: sqlite3.Connection, song_id: int) -> dict | None:
+def song_details(conn: sqlite3.Connection, song_id: str) -> dict | None:
     """A song with its plays per station and the names the radio uses for it."""
     found = one_song(conn, song_id)
     if found is None:
@@ -168,7 +168,7 @@ def favourites(conn: sqlite3.Connection) -> list[dict]:
     ]
 
 
-def set_favourite(conn: sqlite3.Connection, song_id: int, now: int | None) -> bool:
+def set_favourite(conn: sqlite3.Connection, song_id: str, now: int | None) -> bool:
     """Save when the song became a favourite, or None. Returns False if there is no such song."""
     return bool(
         conn.execute("UPDATE songs SET favorited_at = ? WHERE id = ?", (now, song_id)).rowcount

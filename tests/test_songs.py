@@ -1,10 +1,12 @@
+import uuid
+
 import pytest
 
 from tests.test_plays import DAY, START, fill
 
 
 @pytest.fixture
-def played(client, db, settings):
+def played(client, db, settings, numbered_songs):
     fill(
         db,
         settings,
@@ -90,3 +92,33 @@ def test_changes_need_the_login(anonymous):
 def test_pages(client):
     assert 'src="static/song.js"' in client.get("/song?id=1").text
     assert 'src="static/favourites.js"' in client.get("/favourites").text
+
+
+def test_song_ids(client, db, settings):
+    fill(db, settings, [(1, START + i, "A", f"{i}") for i in range(3)])
+    plays = client.get("/api/plays").json()["plays"]
+    ids = [play["song"]["id"] for play in reversed(plays)]
+    assert all(uuid.UUID(song).version == 7 for song in ids)
+    assert ids == sorted(ids)  # in the order they were added
+    assert client.get(f"/api/songs/{ids[1]}").json()["song"]["title"] == "1"
+
+
+@pytest.mark.parametrize("bad", ["1", "9" * 30, "x", "%00", "ж"])
+def test_bad_song_ids(client, bad):
+    for path in (f"songs/{bad}", f"plays?song={bad}", f"stats?range=lifetime&song={bad}"):
+        response = client.get(f"/api/{path}")
+        assert response.status_code == 404
+        assert "does not exist" in response.json()["detail"]
+
+
+def test_numbers_that_are_too_large(client):
+    huge = "9" * 30
+    assert client.get(f"/api/plays?station={huge}").status_code == 404
+    for method, path in (
+        ("GET", f"names/{huge}/suggestions"),
+        ("DELETE", f"names/{huge}/track"),
+        ("DELETE", f"stations/{huge}"),
+    ):
+        response = client.request(method, f"/api/admin/{path}")
+        assert response.status_code == 422
+        assert response.json() == {"detail": "Something in this request is not valid"}

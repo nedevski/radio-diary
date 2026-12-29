@@ -1,0 +1,33 @@
+# For pull requests, and used by docker.yml before it publishes an image.
+name: Checks
+
+on:
+  workflow_call:
+  pull_request:
+    paths:
+      - Dockerfile
+      - .dockerignore
+      - requirements*.txt
+      - pyproject.toml
+      - biome.json
+      - scripts/**
+      - app/**
+      - tests/**
+      # The tests check that these match the app
+      - .env.example
+      - docker-compose.yml
+      - .github/workflows/**
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # The same image and script as the dev container
+      - run: docker build --target dev -t dev .
+      - run: docker run --rm --user "$(id -u)" -v "$PWD:/workspace" dev sh scripts/check.sh
+      # The deployed image
+      - run: docker build .

@@ -45,6 +45,10 @@ def create_api(settings: Settings, db: Database, matcher: Matcher) -> APIRouter:
         ):
             raise HTTPException(404, "This station does not exist")
 
+    def check_song(conn, song_id: str | None) -> None:
+        if song_id is not None and queries.one_song(conn, song_id) is None:
+            raise HTTPException(404, NO_SONG)
+
     @api.get("/status")
     def status(request: Request) -> dict:
         """What every page needs. Visitors have no user and do not see problems."""
@@ -72,12 +76,13 @@ def create_api(settings: Settings, db: Database, matcher: Matcher) -> APIRouter:
     def plays(
         station: int | None = None,
         day: date | None = None,
-        song: int | None = None,
+        song: str | None = None,
         before: Cursor = None,
         limit: Limit = 100,
     ) -> dict:
         with db.connect() as conn:
             check_station(conn, station)
+            check_song(conn, song)
             return queries.plays(
                 conn,
                 station_id=station,
@@ -125,11 +130,12 @@ def create_api(settings: Settings, db: Database, matcher: Matcher) -> APIRouter:
         start: Start = None,
         end: End = None,
         bucket: BucketSize | None = None,
-        song: int | None = None,
+        song: str | None = None,
     ) -> dict:
         """The bars and, unless it is about one song, the totals."""
         with db.connect() as conn:
             check_station(conn, station)
+            check_song(conn, song)
             period = resolve_period(conn, station, range, start, end)
             allowed = stats.allowed_buckets(period)
             size = bucket if bucket in allowed else stats.default_bucket(period)
@@ -179,7 +185,7 @@ def create_api(settings: Settings, db: Database, matcher: Matcher) -> APIRouter:
             }
 
     @api.get("/songs/{song_id}")
-    def song_details(song_id: int) -> dict:
+    def song_details(song_id: str) -> dict:
         with db.connect() as conn:
             details = queries.song_details(conn, song_id)
         if details is None:
@@ -187,7 +193,7 @@ def create_api(settings: Settings, db: Database, matcher: Matcher) -> APIRouter:
         return details
 
     @api.put("/songs/{song_id}/favourite")
-    def set_favourite(song_id: int, choice: Favourite) -> dict:
+    def set_favourite(song_id: str, choice: Favourite) -> dict:
         with db.connect() as conn:
             if not queries.set_favourite(conn, song_id, now_ms() if choice.favourite else None):
                 raise HTTPException(404, NO_SONG)

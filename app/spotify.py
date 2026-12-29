@@ -1,12 +1,16 @@
 """The few Spotify calls the app needs. They only read the public catalogue."""
 
+import logging
 import math
 import re
 import threading
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 
 import httpx
+
+log = logging.getLogger(__name__)
 
 TOKEN_URL = "https://accounts.spotify.com/api/token"  # noqa: S105 - an address, not a secret
 API_URL = "https://api.spotify.com/v1"
@@ -46,6 +50,10 @@ class Track:
     duration_s: int | None = None
     deezer_id: int | None = None
 
+    def __post_init__(self) -> None:
+        if not self.title or not self.artists or not all(self.artists):
+            raise ValueError("a track without a title or artist")
+
 
 def clean_isrc(isrc: str | None) -> str | None:
     return (isrc or "").replace("-", "").strip().upper() or None
@@ -73,6 +81,17 @@ def parse_track(data: dict) -> Track:
     )
 
 
+def readable_tracks(items: list, parse: Callable[[dict], Track]) -> list[Track]:
+    """The tracks in an answer, without the ones that are not as expected."""
+    tracks = []
+    for item in items:
+        try:
+            tracks.append(parse(item))
+        except (AttributeError, KeyError, TypeError, ValueError) as error:
+            log.warning("Left out an unreadable track (%s: %s)", type(error).__name__, error)
+    return tracks
+
+
 def parse_track_link(link: str) -> str | None:
     """The track ID in a Spotify link."""
     match = TRACK_LINK.fullmatch(link.strip())
@@ -95,12 +114,11 @@ class SpotifyClient:
     def search(self, text: str) -> list[Track]:
         params = {"q": text, "type": "track", "limit": 10, "market": MARKET}
         data = self._get("/search", params) or {}
-        items = data.get("tracks", {}).get("items", [])
-        return [parse_track(item) for item in items if item and item.get("artists")]
+        return readable_tracks((data.get("tracks") or {}).get("items") or [], parse_track)
 
     def track(self, track_id: str) -> Track | None:
         data = self._get(f"/tracks/{track_id}", {"market": MARKET})
-        return parse_track(data) if data else None
+        return next(iter(readable_tracks([data] if data else [], parse_track)), None)
 
     def _get(self, path: str, params: dict) -> dict | None:
         if not self.configured:

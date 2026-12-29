@@ -240,19 +240,36 @@ function lastSync(moment) {
   return `Synced ${isToday ? formatTime(moment) : formatMoment(moment)}`;
 }
 
-const problems = warnings();
-const syncText = document.querySelector(".last-sync");
-syncText.textContent = lastSync(status.last_sync);
-syncText.classList.toggle("problem", problems.length > 0 || !status.last_sync);
-if (problems.length) {
+function showSync() {
+  const problems = warnings();
+  const text = document.querySelector(".last-sync");
+  text.textContent = lastSync(status.last_sync);
+  text.classList.toggle("problem", problems.length > 0 || !status.last_sync);
+  document.querySelector(".warnings")?.remove();
+  if (!problems.length) return;
   main.before(
     el(
       "ul",
       { class: "warnings", role: "status" },
-      problems.map((text) => el("li", {}, text)),
+      problems.map((problem) => el("li", {}, problem)),
     ),
   );
 }
+showSync();
+
+/** For pages that stay open: the current day, last sync and problems. */
+export async function refreshStatus() {
+  const latest = await api("status");
+  if (Boolean(latest.user) !== isOwner) {
+    location.reload(); // the login ended, or started in another tab
+    return new Promise(() => {});
+  }
+  status = latest;
+  showSync();
+}
+
+/** Today in the app's timezone, by the clock of this computer: "2026-12-29". */
+export const todayNow = () => new Intl.DateTimeFormat("en-CA", { timeZone }).format();
 
 export function stationSelect(selected, onchange) {
   return el(

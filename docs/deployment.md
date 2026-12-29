@@ -3,7 +3,7 @@
 GitHub Actions builds the image and pushes it to Docker Hub. The server only needs `docker-compose.yml` and `.env`.
 
 - **Pull request:** runs the tests and builds the image. Nothing is pushed.
-- **Push to `main`:** the same, then pushes `latest` and a tag with the commit ID.
+- **Push to `main`:** the same, then pushes the image as `latest` and as the next version: `0.1`, `0.2`, `0.3` and so on. A build that fails skips a number.
 - Changes to documentation alone do not start the pipeline.
 
 ## Connect Docker Hub (once)
@@ -48,21 +48,21 @@ By default, everything needs the login. With public access, anyone can see the s
 
 1. Use a long, random `APP_PASSWORD` that you use nowhere else.
 2. In Nginx Proxy Manager, add a proxy host for your subdomain that points to the server and `HOST_PORT`. Request a certificate, and turn on **Force SSL** and **HSTS Enabled**. Leave **Cache Assets** off, because it can mix old and new files after an update.
-3. Set both of these in `.env`, then run `docker compose up -d`:
+3. Set these in `.env`, then run `docker compose up -d`:
 
    ```sh
    APP_DOMAIN=radio.example.com
    PUBLIC_ACCESS=true
    ```
 
-   Use your own domain name. The app then refuses every other address, also the server's IP address. If it refuses yours, `docker logs radio-song-listener` shows the name it received.
+   `APP_DOMAIN` is optional but recommended. Use your own domain name. The app then refuses every other address, also the server's IP address. If it refuses yours, `docker logs radio-song-listener` shows the name it received.
 
-4. Check it from outside your network, such as on mobile data. Enter a wrong password once. The log should show your phone's address, not the proxy's. An IPv6 address is shown as a network ending in `/64`.
+4. Check it from outside your network, such as on mobile data. Enter a wrong password once, not more, as five lock the login. The log should show your phone's address, not the proxy's. An IPv6 address is shown as a network ending in `/64`.
 5. Only forward ports 80 and 443 to Nginx Proxy Manager. Never forward `HOST_PORT` in your router. `APP_DOMAIN` does not replace this: a program that reaches the port directly can claim to use any domain name.
 
-Nginx Proxy Manager must be on the same server or home network. If the site is behind Cloudflare's proxy, the app sees Cloudflare's addresses instead of the visitors', so many visitors share the same limits, also for logging in.
+Nginx Proxy Manager must be on the same server or home network. If the site is behind Cloudflare's proxy, the app sees Cloudflare's addresses instead of the visitors', so many visitors share the same limits.
 
-After 10 login attempts from one address, that address has to wait 15 minutes. Restarting the app clears this. Changing the password logs out every browser.
+After 5 wrong logins in a row, from any address, nobody can log in for 30 minutes. Browsers that are already logged in keep working. `docker restart radio-song-listener` ends it earlier. Changing the password logs out every browser.
 
 ## Backups
 
@@ -84,6 +84,8 @@ Then start the app again with `docker compose up -d` from the folder with `docke
 docker compose pull && docker compose up -d
 ```
 
-To go back to an older version, replace `latest` in `docker-compose.yml` with a commit ID from Docker Hub and run the same command. If the app then says the database is newer than the app, restore the `before-upgrade` copy from that day. Plays saved since the upgrade are lost.
+The commit that a version was made from is in the image's `org.opencontainers.image.revision` label.
+
+To go back to an older version, replace `latest` in `docker-compose.yml` with a version from Docker Hub, such as `0.12`, and run the same command. If the app then says the database is newer than the app, restore the `before-upgrade` copy from that day. Plays saved since the upgrade are lost.
 
 After changing `.env`, run `docker compose up -d`. A plain `restart` does not read the new values.

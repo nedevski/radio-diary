@@ -212,3 +212,43 @@ def test_status_without_keys(client, db):
         "error": None,
         "pending": 1,
     }
+
+
+def test_a_failing_song_does_not_block_the_others(db, monkeypatch, caplog):
+    add(db, "BROKEN", "ONE")
+    add(db, "QUEEN", "INNUENDO")
+
+    class Broken(FakeSpotify):
+        def search(self, text):
+            self.searches.append(text)
+            if "BROKEN" in text:
+                raise TypeError("odd answer")
+            return [track("Queen", "Innuendo")]
+
+    matcher = Matcher(db, Broken())
+    now = matching.now_ms()
+    monkeypatch.setattr(matching, "now_ms", lambda: now)
+    assert matcher.match_next() == 0
+    assert matcher.match_next() == 0
+    assert matcher.match_next() is None
+    broken, queen = songs(db)
+    assert (broken["match_status"], queen["match_status"]) == ("pending", "matched")
+    assert matcher.error is None
+    assert len(caplog.records) == 1
+
+    for wait, status in ((matching.HOUR, "pending"), (24 * matching.HOUR, "unmatched")):
+        now += wait - 1
+        assert matcher.match_next() is None
+        now += 1
+        assert matcher.match_next() == 0
+        assert songs(db)[0]["match_status"] == status
+    assert songs(db)[0]["next_lookup_at"] == now + matching.RETRY_UNMATCHED
+    assert matcher.match_next() is None
+
+
+def test_outages_are_not_failed_attempts(db):
+    add(db, "QUEEN", "INNUENDO")
+    matcher = Matcher(db, FakeSpotify([SpotifyError("down")] * 5 + [KeysRejected("no")] * 5))
+    for _ in range(10):
+        matcher.match_next()
+    assert (songs(db)[0]["match_status"], songs(db)[0]["failed_lookups"]) == ("pending", 0)

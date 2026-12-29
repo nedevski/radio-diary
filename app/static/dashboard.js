@@ -8,15 +8,18 @@ import {
   params,
   query,
   rankedList,
+  refreshStatus,
   show,
   songLinks,
   songName,
   status,
+  todayNow,
 } from "./common.js";
 
 const REFRESH = 5 * 60 * 1000;
+const CHECK = 60 * 1000;
 
-const { stations, today } = status;
+const { stations } = status;
 const wanted = Number(params.get("station"));
 const station = stations.find(({ id }) => id === wanted) ?? stations[0];
 
@@ -28,7 +31,11 @@ function recent(plays) {
       "div",
       { class: "section-title" },
       el("h2", {}, "Last played"),
-      el("a", { href: `plays${query({ station: station.id, day: today })}` }, "All songs today"),
+      el(
+        "a",
+        { href: `plays${query({ station: station.id, day: status.today })}` },
+        "All songs today",
+      ),
     ),
     plays.length
       ? el(
@@ -95,8 +102,12 @@ function onlyOne(lists) {
 
 const content = el("div", { class: "dashboard" });
 
+let loadedAt;
+
 async function load() {
+  loadedAt = Date.now();
   const data = await api(`dashboard${query({ station: station.id })}`);
+  const { today } = status;
   const month = new Date(today).toLocaleDateString("en-GB", { month: "long", timeZone: "UTC" });
   const year = today.slice(0, 4);
   content.replaceChildren(
@@ -126,8 +137,20 @@ if (station) {
   );
   document.querySelector(".tabs [aria-current]").scrollIntoView({ block: "nearest" });
   show(content, load);
-  // Keeps an open dashboard current. A failed refresh leaves the old data in place.
-  setInterval(() => document.hidden || load().catch(console.error), REFRESH);
+  // Keeps an open dashboard current, also when a new day starts or the tab was in the
+  // background. A failed refresh leaves the old data in place.
+  const refresh = async () => {
+    if (document.hidden) return;
+    if (Date.now() - loadedAt < REFRESH && todayNow() <= status.today) return;
+    try {
+      await refreshStatus();
+      await load();
+    } catch (error) {
+      console.error(error);
+    }
+  };
+  setInterval(refresh, CHECK);
+  document.addEventListener("visibilitychange", refresh);
 } else {
   main.append(el("h1", {}, "Stations"), el("p", { class: "muted" }, "There are no stations yet."));
 }

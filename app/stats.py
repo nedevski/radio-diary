@@ -118,7 +118,7 @@ def buckets(
     size: str,
     today: date,
     timezone: ZoneInfo,
-    song_id: int | None = None,
+    song_id: str | None = None,
 ) -> list[dict]:
     """One entry per bar, including empty ones."""
     where, values = period_filter(station_id, period.start, period.end)

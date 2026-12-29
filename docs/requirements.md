@@ -42,7 +42,7 @@ Rules:
 - Compare songs, not radio IDs. A new ID for a known song is saved next to the old one.
 - If the oldest entry in the feed is newer than `last_entry_at`, songs may have been missed. Log a gap.
 - One failing station must not stop the others.
-- Ignore entries without an artist or title, and entries dated in the future.
+- Ignore entries without an artist or title. Leave entries dated in the future for the next sync, because saving them would skip the songs before them.
 
 ## Identifying songs
 
@@ -64,6 +64,7 @@ The ISRC is the official ID. It identifies a recording, so it is optional and th
 - Two radio spellings are the same song if they resolve to the same ISRC, the same Spotify or Deezer track, or the same artist and title there. The ISRC alone is not enough, because Spotify often lists several for one song.
 - No AI. Automatic matches need no approval.
 - Be gentle with Spotify: one search per second at most, each song looked up once, and wait as long as `Retry-After` says. If the key is rejected, show a warning and keep the songs queued. Do not mark them as unmatched.
+- If looking up a song fails for another reason, the next song gets its turn. Try again after an hour and then a day. After the third failure it counts as unmatched. This is only logged.
 
 Measured on 128 songs: the first search matched 109 exactly. About 119 are expected with steps 3 and 4.
 
@@ -78,13 +79,15 @@ stations
   last_entry_at NULL       -- last processed feed timestamp
 
 songs
-  id, artist, title,       -- Spotify's spelling once matched
+  id,                      -- a GUID (version 7), which sorts by creation time
+  artist, title,           -- Spotify's spelling once matched
   main_artist,             -- plays with guests count under this artist
   artist_key, title_key,   -- cleaned, for comparing
   isrc UNIQUE NULL, spotify_id NULL, cover_url NULL,
   deezer_id NULL,          -- only for matches by hand
   match_status,            -- pending | matched | unmatched | manual
   match_score NULL, next_lookup_at NULL,
+  failed_lookups,          -- failed attempts in a row
   favorited_at NULL, created_at
 
 radio_names                -- each spelling a station uses
@@ -110,6 +113,9 @@ artist_aliases
 sync_runs
   id, station_id -> stations, ran_at, ok, new_plays,
   gap_from NULL, gap_to NULL, error NULL
+
+ended_sessions             -- logged out, so a copied cookie stops working
+  id PRIMARY KEY, expires_at   -- UTC, seconds; removed on startup once expired
 ```
 
 Expect about 650,000 plays a year with five stations.
@@ -129,8 +135,10 @@ Expect about 650,000 plays a year with five stations.
 - Every address needs the login unless it is on the list in `app/access.py`. The server decides this before a request reaches the app. The pages also leave out what a visitor cannot use.
 - With `PUBLIC_ACCESS=true`, visitors can read Stations, Songs, Stats and the song page, and follow links to other sites. Matching, favourites, playing in the app and the admin page stay with the owner.
 - Answers to visitors leave out the username, favourites, station mounts, and sync and Spotify problems. They are cached for a minute.
-- Limits per address: 10 login attempts in 15 minutes, and 120 requests a minute for visitors. The owner has no limit once logged in. At most four visitor requests use the database at a time.
-- With `APP_DOMAIN`, the app only answers requests for that domain name, except for Docker's own health check. Public access requires it.
+- After 5 wrong logins in a row, from any address, nobody can log in for 30 minutes. Browsers that are already logged in and the public pages keep working. A successful login resets the count.
+- Visitors can make 120 requests a minute per address. Each address gets one new answer at a time, and at most four visitors use the database at once. Cached answers never wait. The owner has no limits once logged in.
+- With `APP_DOMAIN`, the app only answers requests for that domain name, except for Docker's own health check. It is optional.
+- Addresses that do not exist give a "not found" page, with and without the login.
 - `X-Forwarded-For` only counts if it comes from a private address, where the reverse proxy is.
 - Changes sent by a page of another site are refused, and so are requests over 64 KB.
 - Search engines are asked not to list the site.
@@ -142,7 +150,7 @@ Expect about 650,000 plays a year with five stations.
 | Station dashboard | `/`, `/?station=1` |
 | Song list | `/plays?station=1&day=2026-12-29` |
 | Stats | `/stats?station=1&range=month` or `&from=…&to=…` |
-| Song | `/song?id=1` |
+| Song | `/song?id=<GUID>` |
 | Favourites, login only | `/favourites` |
 | Match songs, login only | `/match` |
 | Admin, login only | `/admin` |
@@ -155,7 +163,7 @@ The right side of the header has the last sync, a star that opens Favourites, an
 
 Page data comes from `/api/...` as JSON. Every page shows the owner a warning when syncing fails or Spotify rejects the keys. The container is unhealthy after two hours without a successful sync.
 
-**Station dashboard.** One per station, in the admin order. Shows the last 10 songs with times, linking to the song list with that station and today filled in. Next to each other: top 10 for this calendar month, this calendar year and lifetime, each linking to stats with the station and period filled in.
+**Station dashboard.** One per station, in the admin order. Shows the last 10 songs with times, linking to the song list with that station and today filled in. An open dashboard refreshes every five minutes and when a new day starts in the configured timezone. Next to each other: top 10 for this calendar month, this calendar year and lifetime, each linking to stats with the station and period filled in.
 
 **Song list.** Optional station and day filters. Shows 100 plays, newest first, with a **Load more** button for the next 100. If a day is set, it only loads from that day. Each row shows time, station, song, play links, radio ID, ISRC and Spotify ID (IDs if present). Unidentified songs get Spotify and YouTube search links, and a button to match them, as in all other lists.
 

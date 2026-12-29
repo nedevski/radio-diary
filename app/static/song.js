@@ -195,8 +195,8 @@ function names(song, entries) {
 }
 
 show(main, async () => {
-  if (!/^\d{1,15}$/.test(id)) throw new Error("This address has no song.");
-  const { song, stations, names: radioNames } = await api(`songs/${id}`);
+  if (!id) throw new Error("This address has no song.");
+  const { song, stations, names: radioNames } = await api(`songs/${encodeURIComponent(id)}`);
   document.title = `${song.title} · Radio songs`;
   main.replaceChildren(title(song));
   if (stations.length) main.append(totals(stations), graph());

@@ -126,12 +126,12 @@ def test_one_service_fails(client, db, use):
     assert client.get("/api/admin/names/99/suggestions").status_code == 404
 
 
-def test_deezer_song_that_is_on_spotify(client, db, use):
+def test_deezer_song_that_is_on_spotify(client, db, use, numbered_songs):
     add(db, "МЕЙДЪН", "ДРАКОН")
     same = track("Bruce Dickinson", "Tears of the Dragon", DRAGON["isrc"], SPOTIFY_ID)
     spotify = FakeSpotify([[track("Wrong", "Song", "OTHER"), same]])
     use(spotify, DRAGON)
-    assert choose(client, deezer_id=DRAGON["id"]).json() == {"song_id": 1}
+    assert choose(client, deezer_id=DRAGON["id"]).json() == {"song_id": "1"}
     assert spotify.searches == ["isrc:GBCUF9400020"]
     [song] = songs(db)
     assert (song["spotify_id"], song["deezer_id"]) == (SPOTIFY_ID, DRAGON["id"])
@@ -159,7 +159,7 @@ def test_nothing_is_saved_if_spotify_cannot_answer(client, db, use, error):
     assert songs(db) == before
 
 
-def test_other_names_join_a_deezer_song(client, db, use):
+def test_other_names_join_a_deezer_song(client, db, use, numbered_songs):
     """A song that is only on Deezer counts as identified."""
     add(db, "МЕЙДЪН", "ДРАКОН")
     use(FakeSpotify(), DRAGON)
@@ -169,8 +169,8 @@ def test_other_names_join_a_deezer_song(client, db, use):
     with db.transaction() as conn:
         # The second is the same song on Spotify, with another ISRC. The first gets its link.
         spotify = Track(SPOTIFY_ID, ("Bruce Dickinson",), "Tears of the Dragon", "OTHER")
-        assert apply_track(conn, second, spotify, "matched") == 1
-        assert apply_track(conn, third, spotify, "matched") == 1
+        assert apply_track(conn, second, spotify, "matched") == "1"
+        assert apply_track(conn, third, spotify, "matched") == "1"
     [song] = songs(db)
     assert (song["spotify_id"], song["deezer_id"]) == (SPOTIFY_ID, DRAGON["id"])
     assert (song["isrc"], song["match_status"]) == (DRAGON["isrc"], "manual")

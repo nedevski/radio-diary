@@ -37,7 +37,6 @@ def test_stations():
         {"SYNC_INTERVAL_MINUTES": "soon"},
         {"TZ": "Europe/Nowhere"},
         {"PUBLIC_ACCESS": "yes", "APP_DOMAIN": "radio.example.com"},
-        {"PUBLIC_ACCESS": "true"},
         {"APP_DOMAIN": "https://radio.example.com"},
         {"APP_DOMAIN": "radio.example.com:8080"},
         {"APP_DOMAIN": "*"},
@@ -54,6 +53,8 @@ def test_public_access():
     settings = load_settings(LOGIN | {"PUBLIC_ACCESS": "true", "APP_DOMAIN": "Radio.Example.com"})
     assert settings.public_access
     assert settings.domain == "radio.example.com"
+    # The domain name is optional.
+    assert load_settings(LOGIN | {"PUBLIC_ACCESS": "true"}).public_access
 
 
 def test_secrets_are_not_printed():
@@ -71,4 +72,6 @@ def test_env_example_matches_the_app():
     compose = set(re.findall(r"\$\{([A-Z_]+)", (root / "docker-compose.yml").read_text()))
     used = set(re.findall(r'"([A-Z]+(?:_[A-Z]+)*)"', (root / "app/config.py").read_text()))
     assert set(listed) == compose | used
-    assert len(load_settings(listed | LOGIN).stations) == 5
+    settings = load_settings(listed | LOGIN)
+    assert len(settings.stations) == 5
+    assert settings.domain == ""  # so that a copy works at any address

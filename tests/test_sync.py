@@ -235,3 +235,14 @@ def test_old_runs_are_removed_but_gaps_stay(settings, db):
     Syncer(settings, db)._maintain()
     with db.connect() as conn:
         assert conn.execute("SELECT count(*) FROM sync_runs").fetchone()[0] == 2
+
+
+def test_an_entry_in_the_future_waits_for_the_next_sync(db):
+    minute = 60_000
+    station = add_station(db)
+    early = Entry(NOW + 9 * minute, "A", "early")
+    normal = [Entry(NOW + minute, "B", "b"), Entry(NOW + 4 * minute, "C", "c")]
+    assert save(db, station, [Entry(NOW, "Z", "z"), early]) == (1, None)
+    assert save(db, station, [Entry(NOW, "Z", "z"), *normal, early], NOW + 5 * minute)[0] == 2
+    assert save(db, station, [Entry(NOW, "Z", "z"), *normal, early], NOW + 9 * minute)[0] == 1
+    assert [play[1] for play in plays(db)] == ["Z", "B", "C", "A"]

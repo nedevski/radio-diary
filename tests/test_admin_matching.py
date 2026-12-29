@@ -23,7 +23,7 @@ class Catalogue(FakeSpotify):
 
 
 @pytest.fixture
-def matcher(client, db, settings):
+def matcher(client, db, settings, numbered_songs):
     """Three songs: one with two names and a wrong match, and two unmatched ones."""
     fill(
         db,
@@ -99,16 +99,16 @@ def test_no_match_is_about_the_whole_song(client, db, matcher):
     with db.connect() as conn:
         conn.execute("UPDATE radio_names SET song_id = 3 WHERE id = 4")
         conn.execute("DELETE FROM songs WHERE id = 4")
-    assert client.delete("/api/admin/names/4/track").json() == {"song_id": 3}
-    assert names(db) == {1: 1, 2: 1, 3: 3, 4: 3}
+    assert client.delete("/api/admin/names/4/track").json() == {"song_id": "3"}
+    assert names(db) == {1: "1", 2: "1", 3: "3", 4: "3"}
     assert unmatched(client) == ([], 0)
     assert matcher.match_next() is None
-    assert link(client, 4).json() == {"song_id": 3}  # but it can still be matched
+    assert link(client, 4).json() == {"song_id": "3"}  # but it can still be matched
 
 
 def test_link_an_unmatched_song(client, db, matcher):
-    assert link(client, 3).json() == {"song_id": 3}
-    song = next(song for song in songs(db) if song["id"] == 3)
+    assert link(client, 3).json() == {"song_id": "3"}
+    song = next(song for song in songs(db) if song["id"] == "3")
     assert (song["artist"], song["title"], song["isrc"]) == ("Linkin Park", "Numb", RIGHT.isrc)
     assert (song["match_status"], song["cover_url"]) == ("manual", "cover")
     assert unmatched(client)[1] == 1
@@ -116,8 +116,8 @@ def test_link_an_unmatched_song(client, db, matcher):
 
 def test_correct_one_name_of_a_matched_song(client, db, matcher):
     song_id = link(client, 2).json()["song_id"]
-    assert names(db) == {1: 1, 2: song_id, 3: 3, 4: 4}
-    assert song_id not in (1, 3, 4)
+    assert names(db) == {1: "1", 2: song_id, 3: "3", 4: "4"}
+    assert song_id not in ("1", "3", "4")
     details = client.get(f"/api/songs/{song_id}").json()
     assert details["song"]["title"] == "Numb"
     assert details["stations"][0]["plays"] == 1
@@ -133,10 +133,10 @@ def test_correct_one_name_of_a_matched_song(client, db, matcher):
 
 def test_remove_a_match(client, db, matcher):
     song_id = client.delete("/api/admin/names/2/track").json()["song_id"]
-    assert song_id != 1
+    assert song_id != "1"
     # Alone in its song, so the song itself gets the radio's spelling back.
-    assert client.delete("/api/admin/names/1/track").json() == {"song_id": 1}
-    for wanted, artist in ((1, "ONE"), (song_id, "TWO")):
+    assert client.delete("/api/admin/names/1/track").json() == {"song_id": "1"}
+    for wanted, artist in (("1", "ONE"), (song_id, "TWO")):
         song = next(song for song in songs(db) if song["id"] == wanted)
         assert (song["artist"], song["title"]) == (artist, "WRONG")
         assert (song["spotify_id"], song["isrc"], song["match_status"]) == (None, None, "manual")

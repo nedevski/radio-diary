@@ -1,6 +1,7 @@
 """Finding the song behind the name and ID a radio station sends."""
 
 import sqlite3
+import uuid
 
 from app.feed import Entry
 from app.text import (
@@ -14,14 +15,16 @@ from app.text import (
 )
 
 
-def create_song(conn: sqlite3.Connection, artist: str, title: str, now: int) -> int:
+def create_song(conn: sqlite3.Connection, artist: str, title: str, now: int) -> str:
     """Add a song that still has to be looked up."""
     main = main_artist(artist)
-    return conn.execute(
-        """INSERT INTO songs (artist, title, main_artist, artist_key, title_key, created_at)
-        VALUES (?, ?, ?, ?, ?, ?)""",
-        (artist, title, main, artist_key(main), title_key(title), now),
-    ).lastrowid
+    song_id = str(uuid.uuid7())  # sorts by the time it was made
+    conn.execute(
+        """INSERT INTO songs (id, artist, title, main_artist, artist_key, title_key, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?)""",
+        (song_id, artist, title, main, artist_key(main), title_key(title), now),
+    )
+    return song_id
 
 
 def resolve(conn: sqlite3.Connection, station_id: int, entry: Entry, now: int) -> sqlite3.Row:
@@ -48,7 +51,7 @@ def resolve(conn: sqlite3.Connection, station_id: int, entry: Entry, now: int) -
     return name
 
 
-def _song_by_radio_id(conn: sqlite3.Connection, station_id: int, entry: Entry) -> int | None:
+def _song_by_radio_id(conn: sqlite3.Connection, station_id: int, entry: Entry) -> str | None:
     """A known ID with a new spelling. Something must still be similar, as IDs may be reused."""
     known = conn.execute(
         """SELECT n.song_id, n.artist_raw, n.title_raw

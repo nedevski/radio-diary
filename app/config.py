@@ -68,8 +68,6 @@ def load_settings(env: Mapping[str, str] = os.environ) -> Settings:
         raise ConfigError(
             f'APP_DOMAIN: "{domain}" should look like radio.example.com, without https:// or a port'
         )
-    if public_access == "true" and not domain:
-        raise ConfigError("PUBLIC_ACCESS needs APP_DOMAIN, the domain name of the app")
 
     return Settings(
         username=get("APP_USERNAME"),

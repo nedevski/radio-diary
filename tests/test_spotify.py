@@ -154,3 +154,15 @@ def test_track_links(link):
 )
 def test_other_links(link):
     assert parse_track_link(link) is None
+
+
+def test_unreadable_tracks_are_left_out():
+    bad = [TRACK | {"name": None}, TRACK | {"artists": []}, {"id": "x"}, "text"]
+    api, _ = client(
+        httpx.Response(200, json={"tracks": {"items": [*bad, TRACK]}}),
+        httpx.Response(200, json={"tracks": None}),
+        httpx.Response(200, json=bad[0]),
+    )
+    assert [track.title for track in api.search("x")] == ["Numb"]
+    assert api.search("x") == []
+    assert api.track("x") is None

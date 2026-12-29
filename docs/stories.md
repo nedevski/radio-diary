@@ -26,6 +26,7 @@ In order of implementation. Each story ends with something that runs. It is comm
 | 11 | Save album art locally | Optional, planned (to do) |
 | 12 | Match songs by hand | Done |
 | 13 | Public read-only access | Done, needs a check behind the real proxy |
+| 14 | Polish before going public | Done, the pipeline has not run on GitHub yet |
 
 Deploy story 2 as soon as it works. The feeds only go back about two hours, so history starts on that day.
 
@@ -316,3 +317,100 @@ As the owner, I want to open the app to the internet, so that anyone can look at
 - The login page is reachable from the internet, with strict limits. The owner did not choose between this and a VPN.
 - The reverse proxy is Nginx Proxy Manager. The owner chose one setting with the domain name instead of the proxy's address. With Cloudflare in front, visitors would share limits.
 - Showing the data publicly is fine for the owner. The terms of Spotify, Deezer and the radio feed have not been checked.
+
+## 14. Polish before going public
+
+From the code review of 2026-12-29. Where it differs from an earlier story, this one is newer.
+
+As the owner, I want the problems from the review fixed and the images numbered, so that I can open the app to the internet and know which version is running.
+
+**Login lock**
+
+- After 5 wrong logins in a row, nobody can log in for 30 minutes. The attempts are counted together, whatever address they come from. This replaces the limit of 10 attempts per address.
+- A successful login sets the count back to zero. So does the end of a lock.
+- A wrong login says "Wrong username or password", without how many attempts are left.
+- From the fifth wrong attempt until the lock ends, every attempt, also with the right password, says that logging in is locked and to try again later.
+- Attempts during a lock are refused without checking the password, and do not make the lock longer.
+- The server log says when a lock starts, and which address caused it.
+- Browsers that are already logged in keep working, and so do the public pages.
+- Any password is accepted, also a short one.
+- Known and accepted: a stranger can keep the login locked with 5 wrong attempts every 30 minutes. Restarting the app ends a lock.
+
+**Visitors cannot slow each other down**
+
+- Cached answers are sent at once. They never wait for a slow request.
+- Unknown parameters, such as `?x=1`, do not get around the cache.
+- Several visitors asking for the same thing at once cause one calculation.
+- One visitor can have one calculation running at a time, so the other places stay free for others.
+- Test: while one address sends as many different stats requests as it may, another visitor gets a cached answer without waiting.
+
+**Unknown addresses**
+
+- An address that does not exist gives a short "not found" page with status 404, or JSON under `/api/`. This is the same with and without a login.
+- An address that exists and needs the login still redirects to it, or returns 401. A new address is still protected until it is on the public list.
+- `/foo/bar` no longer redirects forever. The page also looks right there, although the app uses relative links.
+
+**GUIDs for songs**
+
+- `songs.id` is a GUID, such as `01a2c29b-57f0-70e7-a45e-52fc643c25c9`, in the database, the API and the addresses (`/song?id=…`). Version 7 is used, which sorts by creation time, so songs are still looked up in the order they arrived.
+- Something that is not a GUID gets a normal "not found" message instead of error 500.
+- Stations, plays and radio names keep numbers. Numbers over 15 digits are refused with a normal message.
+- Measured with 650,000 plays: lifetime stats take 1.2 seconds instead of 1.0. That is within the limit of 2 seconds.
+
+**One clean database schema**
+
+- The app is not deployed yet, so the three migration files become one, with the GUIDs and the number of failed matching attempts. Later changes get new migration files again.
+- The data on the owner's computer was moved over once: 5 stations, 319 songs and 340 plays on 2026-12-29, with their matches, spellings and sync history. The app container is stopped for this, which the owner has approved.
+- The rows are copied straight from the old database to the new one. There is no CSV file, and no script is added to the project.
+- Before the app starts again, the number of rows in each table and the plays per song are compared.
+- The old database and its backups are set aside in `data/before-guids`, as the new app cannot read them. They are deleted only after the owner has checked the result.
+- The dev container has no database yet, so there is nothing to move.
+
+**Matching attempts**
+
+- If looking up a song fails unexpectedly, the next song gets its turn.
+- The song is tried again after an hour and then after a day. After 3 failed attempts it counts as unmatched: it is listed on the matching page and retried monthly.
+- Nothing is shown on the pages. The log gets one line per failure.
+- One unreadable track in Spotify's answer is left out, and the other results are still used.
+- Rate limits, rejected keys and Spotify being down do not count as failed attempts, as they are not about the song. Otherwise one outage would mark every new song as unmatched.
+
+**Entries dated in the future**
+
+- Entries dated later than the server's time are left for the next sync, without the current tolerance of 10 minutes. A radio clock that runs ahead then no longer causes later songs to be skipped.
+- Test: an entry 9 minutes ahead, followed by two normal plays. All three are saved once, in the right order.
+
+**Dashboard after midnight**
+
+- An open dashboard moves to the new day by itself: the month and year titles, the lists and the links. Midnight is that of the app's timezone, `TZ` in `.env`, also in a browser elsewhere.
+- The sync time and the warnings in the header are also updated with every refresh.
+- A tab that was asleep at midnight catches up when it is opened again.
+
+**`APP_DOMAIN` is optional**
+
+- If it is set, the app only answers at that name. If it is empty, everything works at any address, including `PUBLIC_ACCESS=true`, which currently refuses to start without it.
+- It is empty in `.env.example`, so copying the file gives a working app.
+
+**Image versions**
+
+- Every push to `main` that publishes an image gives it two tags: the next version (`0.1`, `0.2`, `0.3` and so on) and `latest`. Both are the same image.
+- The number is GitHub's own count of publishing runs, so nothing has to be kept or edited by hand. A build that fails uses up its number.
+- Pull requests move to their own workflow, so they do not use up numbers. Both use the same checks.
+- The commit is saved in the image as a label, instead of as a tag.
+- Renaming the publishing workflow file starts the count again and would replace old versions. Say so in the file.
+- `deployment.md`: go back to an older version by its number.
+
+**Session key**
+
+- An empty `session.secret` counts as missing, and a new one is made. The file is written completely before it gets its name, so a crash cannot leave it empty.
+
+**Container limits**
+
+- `docker-compose.yml` removes all extra privileges, makes the file system read-only except `/data` and a temporary folder, and sets a maximum for memory and for the size of the logs.
+- Checked with the real container: syncing, matching, the daily backup and the health check still work.
+
+**Left as it is**
+
+- Correcting a match to another version with the same artist and title does not change the track if the song has several radio spellings.
+- The image name is in both `docker-compose.yml` and the pipeline.
+- The speed of the stats. With generated data, lifetime stats took 1 second for one year and 3 seconds for three years.
+- The GitHub Actions stay at their major version, such as `v4`. The owner decided against pinning them to exact commits.

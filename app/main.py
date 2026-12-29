@@ -9,6 +9,7 @@ from string import Template
 from urllib.parse import parse_qs, quote
 
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 
@@ -19,7 +20,7 @@ from app.auth import COOKIE, SESSION_SECONDS, Auth, safe_next
 from app.config import Settings
 from app.db import Database
 from app.deezer import DeezerClient
-from app.limits import Limiter
+from app.limits import LoginLock
 from app.matching import Matcher
 from app.spotify import SpotifyClient
 from app.sync import Syncer, seed_stations
@@ -48,9 +49,9 @@ SECURITY_HEADERS = {
     "Referrer-Policy": "strict-origin-when-cross-origin",
     "X-Robots-Tag": "noindex, nofollow",
 }
-# Wrong passwords per visitor. Others, and an owner who is logged in, are not affected.
-LOGIN_ATTEMPTS = 10
-LOGIN_PERIOD = 15 * 60
+# Wrong logins in a row, from anyone, and how long nobody can log in after that.
+WRONG_LOGINS = 5
+LOCK_SECONDS = 30 * 60
 
 
 def page(file: str, **values: str) -> Callable[[], HTMLResponse]:
@@ -66,7 +67,7 @@ def create_app(settings: Settings) -> FastAPI:
     seed_stations(db, settings.stations)
     auth = Auth(settings, db)
     access = Access(settings, auth)
-    attempts = Limiter(LOGIN_ATTEMPTS, LOGIN_PERIOD)
+    lock = LoginLock(WRONG_LOGINS, LOCK_SECONDS)
     spotify = SpotifyClient(settings.spotify_client_id, settings.spotify_client_secret)
     matcher = Matcher(db, spotify)
     deezer = DeezerClient()
@@ -103,6 +104,10 @@ def create_app(settings: Settings) -> FastAPI:
         response.headers.setdefault("Cache-Control", "no-cache" if static else "private, no-cache")
         return response
 
+    @app.exception_handler(RequestValidationError)
+    async def not_valid(_: Request, __: RequestValidationError) -> Response:
+        return JSONResponse({"detail": "Something in this request is not valid"}, 422)
+
     @app.get("/health")
     def health() -> JSONResponse:
         healthy = syncer.is_healthy()
@@ -115,16 +120,21 @@ def create_app(settings: Settings) -> FastAPI:
         username, password, target = (
             form.get(name, [""])[0] for name in ("username", "password", "next")
         )
-        who = access.visitor(request)
-        # Counted before the answer is known, so many attempts at once do not help.
-        if not attempts.allow(who):
-            log.warning("Too many failed logins from %s", who)
-            return RedirectResponse(f"login?failed=wait&next={quote(target, safe='')}", 303)
+
+        def failed(reason: str) -> Response:
+            return RedirectResponse(f"login?failed={reason}&next={quote(target, safe='')}", 303)
+
+        # Nothing below waits, so many attempts at once are still counted one by one.
+        if lock.is_locked():
+            return failed("locked")
         if not auth.check_login(username, password):
+            who = access.visitor(request)
             log.warning("Failed login from %s", who)
-            await asyncio.sleep(1)  # slows down guessing
-            return RedirectResponse(f"login?failed=1&next={quote(target, safe='')}", 303)
-        attempts.forget(who)
+            if not lock.wrong():
+                return failed("password")
+            log.warning("Logging in is locked for %s minutes, after %s", LOCK_SECONDS // 60, who)
+            return failed("locked")
+        lock.right()
         response = RedirectResponse(safe_next(target), 303)
         proto = request.headers.get("x-forwarded-proto", request.url.scheme)
         response.set_cookie(
@@ -144,11 +154,13 @@ def create_app(settings: Settings) -> FastAPI:
         response.delete_cookie(COOKIE)
         return response
 
-    app.include_router(create_api(settings, db, matcher))
-    app.include_router(create_admin_api(db, syncer, matcher, deezer))
+    routers = create_api(settings, db, matcher), create_admin_api(db, syncer, matcher, deezer)
+    for router in routers:
+        app.include_router(router)
     app.add_api_route("/login", page("login.html"))
     for path, (script, title) in PAGES.items():
         app.add_api_route(path, page("page.html", script=script, title=title))
 
+    access.set_routes([*app.routes, *(route for router in routers for route in router.routes)])
     app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
     return app

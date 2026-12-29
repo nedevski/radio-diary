@@ -5,6 +5,7 @@ Only sessions that were logged out are saved, so that a copied cookie stops work
 
 import hashlib
 import hmac
+import os
 import re
 import secrets
 import time
@@ -25,10 +26,16 @@ def load_secret(settings: Settings) -> str:
     if settings.session_secret:
         return settings.session_secret
     path: Path = settings.data_dir / "session.secret"
-    if not path.exists():
-        path.touch(mode=0o600)
-        path.write_text(secrets.token_hex(32), encoding="ascii")
-    return path.read_text(encoding="ascii")
+    if path.exists() and (secret := path.read_text(encoding="ascii")).strip():
+        return secret
+    # Written under another name first, so a crash never leaves a file that is not complete.
+    secret = secrets.token_hex(32)
+    partial = path.with_suffix(".partial")
+    partial.unlink(missing_ok=True)
+    partial.touch(mode=0o600)
+    partial.write_text(secret, encoding="ascii")
+    os.replace(partial, path)
+    return secret
 
 
 class Auth:
