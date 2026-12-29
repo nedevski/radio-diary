@@ -1161,6 +1161,18 @@ h2 + :is(.boxes, .graphs, .panel) {
 }
 
 /* Debug */
+/* The uptime is longer than the other values, but as high */
+.boxes .tile strong:has(.unit) {
+  font-size: 24px;
+  line-height: 37.5px;
+}
+
+.boxes .tile .unit {
+  margin-left: 1px;
+  color: var(--muted);
+  font-size: 15px;
+}
+
 .panel {
   min-width: 0;
   padding: 14px 18px;
@@ -1921,6 +1933,10 @@ summary:hover {
 
   .boxes .tile {
     padding: 12px 14px;
+  }
+
+  .boxes .tile strong:has(.unit) {
+    font-size: 21px;
   }
 
   .song-tiles {

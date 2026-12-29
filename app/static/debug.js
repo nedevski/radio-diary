@@ -284,13 +284,34 @@ const syncs = (runs) =>
     ),
   );
 
+/** Such as "3d 4h 12m", without the days or hours if there are none yet. */
+function uptime(since) {
+  const minutes = Math.max(0, Math.floor((Date.now() - since) / 60_000));
+  const parts = [
+    [Math.floor(minutes / 1440), "d"],
+    [Math.floor(minutes / 60) % 24, "h"],
+    [minutes % 60, "m"],
+  ];
+  const first = parts.findIndex(([count]) => count > 0);
+  return parts
+    .slice(first)
+    .map(([count, unit], index) => [
+      `${index ? " " : ""}${count}`,
+      el("span", { class: "unit" }, unit),
+    ]);
+}
+
 const system = ({ started_at, python, sqlite, schema, database_bytes, backups }) =>
   section(
     "System",
     el(
       "div",
       { class: "tiles boxes" },
-      tile("Started", formatTime(started_at), formatDate(started_at)),
+      tile(
+        "Uptime",
+        uptime(started_at),
+        `Since ${formatTime(started_at)}, ${formatDate(started_at)}`,
+      ),
       tile("Database", size(database_bytes), "All songs and plays"),
       tile("Backups", backups.length, size(backups.reduce((sum, { bytes }) => sum + bytes, 0))),
       tile("Schema", schema, "Database version"),

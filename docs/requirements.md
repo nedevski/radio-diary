@@ -241,7 +241,7 @@ The bar size can be changed by hand. Weeks start on Monday. Hovering shows the d
 **Debug.** Numbers are in boxes, graphs and tables in frames. It has two tabs, and the address remembers which one is open:
 
 - **Stats**: the number of songs: all, matched (on Spotify or Deezer), with a Spotify link, waiting to be matched, to be matched by hand, and marked as having no match. Then how many wait for each step of the lookups on Spotify, the status of Spotify with the requests to Spotify and Deezer in the last 24 hours, and graphs of these requests in the last 24 hours (per half hour) and the last 7 days (per 6 hours), with totals below them.
-- **System**: when the app started, database and backup sizes, and versions. Then Spotify's blocks, failed syncs and gaps, and the latest 200 log lines, at first only the warnings and errors. The log lines are kept in memory, so they start again with the app.
+- **System**: how long the app has been running and since when, database and backup sizes, and versions. Then Spotify's blocks, failed syncs and gaps, and the latest 200 log lines, at first only the warnings and errors. The log lines are kept in memory, so they start again with the app.
 
 The page updates itself every 10 seconds while it is visible, without reloading: the tab, scroll position, open details and the log filter stay as they are. If an update fails, the old data stays, with the time of the last update.
 
