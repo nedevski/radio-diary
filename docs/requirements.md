@@ -1,6 +1,6 @@
 # Requirements
 
-A private app that records what Bulgarian radio stations play, links the songs to Spotify (or Deezer, if matched by hand) and shows play statistics. It is a personal project: one user, not exposed to the internet.
+An app that records what Bulgarian radio stations play, links the songs to Spotify (or Deezer, if matched by hand) and shows play statistics. It is a personal project: one user. It is private by default, and can be opened to the internet for anyone to look at.
 
 The work is split into stories in [stories.md](stories.md). Local setup is in [development.md](development.md) and installation in [deployment.md](deployment.md).
 
@@ -10,7 +10,7 @@ The work is split into stories in [stories.md](stories.md). Local setup is in [d
 - One Docker container on Unraid, with one HTTP port and one `/data` volume.
 - The app stays out of the reverse proxy's way: plain HTTP, relative links and redirects, no knowledge of domains or certificates. It must also work directly by IP.
 - Anything that does not need to change while the app runs is an env var. `.env.example` is the full list.
-- One login, set by env vars. There is no users table.
+- One login, set by env vars. There is no users table. Only sessions that were logged out are saved, so that their cookies stop working.
 - Production is opened over HTTPS on its own subdomain, development over `http://localhost`. The login cookie works on both and is marked secure when the request came in over HTTPS.
 - The app is one process. The sync and the Spotify lookups are two background threads inside it, so they can never run twice.
 - The image is public, so it must never contain keys, passwords or data.
@@ -124,6 +124,16 @@ Expect about 650,000 plays a year with five stations.
 - Deleting a station stops the sync and hides it but keeps its history. Adding the same mount again restores it.
 - "All stations" includes paused stations but not deleted ones.
 
+## Access
+
+- Every address needs the login unless it is on the list in `app/access.py`. The server decides this before a request reaches the app. The pages also leave out what a visitor cannot use.
+- With `PUBLIC_ACCESS=true`, visitors can read Stations, Songs, Stats and the song page, and follow links to other sites. Matching, favourites, playing in the app and the admin page stay with the owner.
+- Answers to visitors leave out the username, favourites, station mounts, and sync and Spotify problems. They are cached for a minute.
+- Limits per address: 10 login attempts in 15 minutes, and 120 requests a minute for visitors. The owner has no limit once logged in. At most four visitor requests use the database at a time.
+- `X-Forwarded-For` only counts if it comes from `TRUSTED_PROXIES`.
+- Changes sent by a page of another site are refused, and so are requests over 64 KB.
+- Search engines are asked not to list the site.
+
 ## Pages
 
 | Page | Address |
@@ -132,17 +142,17 @@ Expect about 650,000 plays a year with five stations.
 | Song list | `/plays?station=1&day=2026-12-29` |
 | Stats | `/stats?station=1&range=month` or `&from=…&to=…` |
 | Song | `/song?id=1` |
-| Favourites | `/favourites` |
-| Match songs | `/match` |
-| Admin | `/admin` |
+| Favourites, login only | `/favourites` |
+| Match songs, login only | `/match` |
+| Admin, login only | `/admin` |
 | Login | `/login` |
 | Health check, no login | `/health` |
 
 On phones, the pages are in a bar at the bottom, the dashboard shows one top 10 at a time, and IDs are hidden. Everything else stays available. Tablets also leave the IDs out of the song list.
 
-The menu under the username, on the right of the header, has Match songs, Admin and Log out.
+The right side of the header has the last sync, a star that opens Favourites, and a menu under the username with Match songs, Admin and Log out. Visitors only see the last sync and **Log in**.
 
-Page data comes from `/api/...` as JSON. Every page shows a warning when syncing fails or Spotify rejects the keys. The container is unhealthy after two hours without a successful sync.
+Page data comes from `/api/...` as JSON. Every page shows the owner a warning when syncing fails or Spotify rejects the keys. The container is unhealthy after two hours without a successful sync.
 
 **Station dashboard.** One per station, in the admin order. Shows the last 10 songs with times, linking to the song list with that station and today filled in. Next to each other: top 10 for this calendar month, this calendar year and lifetime, each linking to stats with the station and period filled in.
 

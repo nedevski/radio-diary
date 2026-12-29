@@ -12,12 +12,14 @@ from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 
+from app.access import Access
 from app.admin import create_admin_api
 from app.api import create_api
 from app.auth import COOKIE, SESSION_SECONDS, Auth, safe_next
 from app.config import Settings
 from app.db import Database
 from app.deezer import DeezerClient
+from app.limits import Limiter
 from app.matching import Matcher
 from app.spotify import SpotifyClient
 from app.sync import Syncer, seed_stations
@@ -44,7 +46,11 @@ SECURITY_HEADERS = {
     ),
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "strict-origin-when-cross-origin",
+    "X-Robots-Tag": "noindex, nofollow",
 }
+# Wrong passwords per visitor. Others, and an owner who is logged in, are not affected.
+LOGIN_ATTEMPTS = 10
+LOGIN_PERIOD = 15 * 60
 
 
 def page(file: str, **values: str) -> Callable[[], HTMLResponse]:
@@ -58,7 +64,9 @@ def create_app(settings: Settings) -> FastAPI:
     db = Database(settings.data_dir)
     db.migrate()
     seed_stations(db, settings.stations)
-    auth = Auth(settings)
+    auth = Auth(settings, db)
+    access = Access(settings, auth)
+    attempts = Limiter(LOGIN_ATTEMPTS, LOGIN_PERIOD)
     spotify = SpotifyClient(settings.spotify_client_id, settings.spotify_client_secret)
     matcher = Matcher(db, spotify)
     deezer = DeezerClient()
@@ -86,20 +94,13 @@ def create_app(settings: Settings) -> FastAPI:
     app.state.deezer = deezer
 
     @app.middleware("http")
-    async def require_login(request: Request, call_next) -> Response:
-        path = request.url.path
-        public = path in ("/health", "/login") or path.startswith("/static/")
-        if public or auth.check_session(request.cookies.get(COOKIE)):
-            response = await call_next(request)
-        elif path.startswith("/api/"):
-            response = JSONResponse({"detail": "Please log in"}, status_code=401)
-        else:
-            query = f"?{request.url.query}" if request.url.query else ""
-            target = quote(path.lstrip("/") + query, safe="")
-            response = RedirectResponse(f"login?next={target}" if target else "login", 303)
+    async def control_access(request: Request, call_next) -> Response:
+        response = await access.handle(request, call_next)
         response.headers.update(SECURITY_HEADERS)
         # Always check for a newer version, so an update never mixes old and new files.
-        response.headers.setdefault("Cache-Control", "no-cache")
+        # Answers depend on the login, so a proxy or CDN may only keep the static files.
+        static = request.scope["path"].startswith("/static/")
+        response.headers.setdefault("Cache-Control", "no-cache" if static else "private, no-cache")
         return response
 
     @app.get("/health")
@@ -114,10 +115,16 @@ def create_app(settings: Settings) -> FastAPI:
         username, password, target = (
             form.get(name, [""])[0] for name in ("username", "password", "next")
         )
+        who = access.visitor(request)
+        # Counted before the answer is known, so many attempts at once do not help.
+        if not attempts.allow(who):
+            log.warning("Too many failed logins from %s", who)
+            return RedirectResponse(f"login?failed=wait&next={quote(target, safe='')}", 303)
         if not auth.check_login(username, password):
-            log.warning("Failed login")
+            log.warning("Failed login from %s", who)
             await asyncio.sleep(1)  # slows down guessing
             return RedirectResponse(f"login?failed=1&next={quote(target, safe='')}", 303)
+        attempts.forget(who)
         response = RedirectResponse(safe_next(target), 303)
         proto = request.headers.get("x-forwarded-proto", request.url.scheme)
         response.set_cookie(
@@ -131,8 +138,9 @@ def create_app(settings: Settings) -> FastAPI:
         return response
 
     @app.post("/logout")
-    def logout() -> Response:
-        response = RedirectResponse("login", 303)
+    def logout(request: Request) -> Response:
+        auth.end_session(request.cookies.get(COOKIE))
+        response = RedirectResponse("./" if settings.public_access else "login", 303)
         response.delete_cookie(COOKIE)
         return response
 

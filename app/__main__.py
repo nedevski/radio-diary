@@ -19,7 +19,15 @@ def main() -> int:
         print(f"Cannot start: {error}", file=sys.stderr)
         return 1
     # One process only: the background threads must not run twice.
-    uvicorn.run(app, host="0.0.0.0", port=8000, access_log=False)  # noqa: S104
+    # app/limits.py reads the headers of the reverse proxy, so uvicorn must not change them.
+    uvicorn.run(
+        app,
+        host="0.0.0.0",  # noqa: S104
+        port=8000,
+        access_log=False,
+        proxy_headers=False,
+        server_header=False,
+    )
     return 0
 
 

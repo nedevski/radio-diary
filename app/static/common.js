@@ -4,7 +4,6 @@ const PAGES = [
   ["./", "Stations", "radio"],
   ["plays", "Songs", "music"],
   ["stats", "Stats", "chart"],
-  ["favourites", "Favourites", "star"],
 ];
 
 export const main = document.querySelector("main");
@@ -23,6 +22,12 @@ export function el(tag, props = {}, ...children) {
   return node;
 }
 
+/** The login, which returns to this page. */
+function loginAddress() {
+  const page = location.pathname.split("/").pop() + location.search;
+  return `login?next=${encodeURIComponent(page)}`;
+}
+
 /** Call the API. A body makes it a POST, unless another method is given. */
 export async function api(path, { body, method = body ? "POST" : "GET" } = {}) {
   let response;
@@ -36,8 +41,7 @@ export async function api(path, { body, method = body ? "POST" : "GET" } = {}) {
     throw new Error("The app cannot be reached.");
   }
   if (response.status === 401) {
-    const page = location.pathname.split("/").pop() + location.search;
-    location.href = `login?next=${encodeURIComponent(page)}`;
+    location.href = loginAddress();
     return new Promise(() => {}); // the page is being left
   }
   const data = await response.json().catch(() => null);
@@ -97,7 +101,7 @@ export function actionButton(label, action, props = {}) {
 
 const icon = (name) => el("span", { class: `icon icon-${name}`, "aria-hidden": "true" });
 
-function userMenu(current) {
+function userMenu() {
   const menu = el(
     "details",
     { class: "user-menu" },
@@ -105,7 +109,7 @@ function userMenu(current) {
       "summary",
       {},
       el("span", { class: "avatar" }, icon("user")),
-      el("span", { class: "user-name" }),
+      el("span", { class: "user-name" }, status.user),
       icon("chevron-down"),
     ),
     el(
@@ -127,8 +131,9 @@ function userMenu(current) {
   return menu;
 }
 
+const current = location.pathname.split("/").pop() || "./";
+
 function header() {
-  const current = location.pathname.split("/").pop() || "./";
   return el(
     "header",
     { class: "site-header" },
@@ -146,8 +151,25 @@ function header() {
       ),
     ),
     el("span", { class: "muted last-sync" }),
-    userMenu(current),
   );
+}
+
+/** The right side of the header, which depends on the login. */
+function account() {
+  if (!isOwner) return [el("a", { class: "log-in", href: loginAddress() }, "Log in")];
+  const here = current === "favourites";
+  const favourites = el(
+    "a",
+    {
+      class: "icon-button favourites-link",
+      href: "favourites",
+      title: "Favourites",
+      "aria-label": "Favourites",
+      "aria-current": here && "page",
+    },
+    icon(here ? "star-filled" : "star"),
+  );
+  return [favourites, userMenu()];
 }
 
 document.body.prepend(header());
@@ -158,6 +180,10 @@ await show(main, async () => {
   status = await api("status");
 });
 if (!status) throw new Error("The page cannot be shown without the app's status.");
+
+/** False for visitors. The server refuses what they may not do; this only leaves it out. */
+export const isOwner = Boolean(status.user);
+document.querySelector(".site-header").append(...account());
 
 const timeZone = status.timezone;
 const formats = {
@@ -198,6 +224,7 @@ export const percent = (change, base) => {
 };
 
 function warnings() {
+  if (!isOwner) return [];
   const syncing = status.sync_problems.map(
     ({ station, error, last_ok }) =>
       `${station} is not syncing: ${error}. ` +
@@ -213,7 +240,6 @@ function lastSync(moment) {
   return `Synced ${isToday ? formatTime(moment) : formatMoment(moment)}`;
 }
 
-document.querySelector(".user-name").textContent = status.user;
 const problems = warnings();
 const syncText = document.querySelector(".last-sync");
 syncText.textContent = lastSync(status.last_sync);
@@ -303,7 +329,7 @@ export async function openPicker(options) {
 
 /** Finds the right song for an unidentified one. Nothing for other songs. */
 export function matchButton(song, { withText = false } = {}) {
-  if (!isUnidentified(song)) return false;
+  if (!isOwner || !isUnidentified(song)) return false;
   return songElement(song, (current) => {
     if (current !== song) return false;
     const button = iconButton("match", "Find the right song", () =>
@@ -325,7 +351,7 @@ export function matchButton(song, { withText = false } = {}) {
 }
 
 /** A star that is filled for favourites. All stars of the same song change together. */
-export const favouriteButton = (song) => songElement(song, star);
+export const favouriteButton = (song) => isOwner && songElement(song, star);
 
 function star(song) {
   const update = (button, on) => {
@@ -382,6 +408,7 @@ function links(song, { withText = false } = {}) {
 }
 
 export function playButton(song) {
+  if (!isOwner) return false;
   return el(
     "button",
     { type: "button", class: "primary", onclick: () => play(song) },
@@ -393,9 +420,10 @@ export function playButton(song) {
 export const coverImage = ({ cover_url: src }) =>
   src && el("img", { src, alt: "", loading: "lazy" });
 
-/** The album cover, which plays the song. */
+/** The album cover, which plays the song for the owner. */
 function cover(song) {
-  if (!song.spotify_id) return el("span", { class: "cover" }, coverImage(song) || icon("music"));
+  if (!isOwner || !song.spotify_id)
+    return el("span", { class: "cover" }, coverImage(song) || icon("music"));
   const label = `Play ${song.title}`;
   return el(
     "button",

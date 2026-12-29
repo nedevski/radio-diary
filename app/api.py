@@ -3,7 +3,7 @@
 from datetime import date, datetime, timedelta
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel
 
 from app import queries, stats
@@ -46,15 +46,20 @@ def create_api(settings: Settings, db: Database, matcher: Matcher) -> APIRouter:
             raise HTTPException(404, "This station does not exist")
 
     @api.get("/status")
-    def status() -> dict:
-        """What every page needs."""
+    def status(request: Request) -> dict:
+        """What every page needs. Visitors have no user and do not see problems."""
         with db.connect() as conn:
-            return {
+            shared = {
                 "today": today().isoformat(),
                 "timezone": settings.timezone.key,
-                "user": settings.username,
+                "user": None,
                 "stations": queries.stations(conn),
                 "last_sync": queries.last_sync(conn),
+            }
+            if not request.state.owner:
+                return shared
+            return shared | {
+                "user": settings.username,
                 "sync_problems": queries.sync_problems(conn),
                 "spotify": {
                     "configured": matcher.spotify.configured,

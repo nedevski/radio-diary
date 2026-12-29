@@ -25,7 +25,7 @@ In order of implementation. Each story ends with something that runs. It is comm
 | 10 | Manage matches and sync health | Done, needs a check with real keys |
 | 11 | Save album art locally | Optional, planned (to do) |
 | 12 | Match songs by hand | Done |
-| 13 | Public read-only access | Draft, details to decide |
+| 13 | Public read-only access | Done, needs a check behind the real proxy |
 
 Deploy story 2 as soon as it works. The feeds only go back about two hours, so history starts on that day.
 
@@ -256,60 +256,62 @@ As the owner, I want to pick the right song from a list of suggestions, so that 
 
 ## 13. Public read-only access
 
-> **Draft: do not implement yet.** The owner still has to answer the questions at the end. Until then, [requirements.md](requirements.md) describes the app as it is.
-
-As the owner, I want to open the app to the internet, so that anyone can look at the songs and stats while only I can change anything.
-
-**Today.** Every page and API address needs the login, except `/login`, `/health` and `/static/`. The one user comes from `APP_USERNAME` and `APP_PASSWORD` in `.env`, not from the database.
+As the owner, I want to open the app to the internet, so that anyone can look at the stations, songs and stats while only I can change anything.
 
 **Who can do what**
 
 | | Visitor | Owner, logged in |
 |---|---|---|
-| Stations, songs, stats and song pages | Yes | Yes |
-| Play and search links, Spotify player | Yes | Yes |
+| Stations (`/`), Songs (`/plays`), Stats (`/stats`) and the song page (`/song`) | Yes | Yes |
+| Links to Spotify, Deezer and YouTube | Yes | Yes |
+| Play in the app | No | Yes |
 | Match, **Wrong song?**, `/match` and suggestions | No | Yes |
-| Favourites: page, stars and changes | No (question 2) | Yes |
+| Favourites: page, stars and changes | No | Yes |
 | Admin page, stations, aliases and sync health | No | Yes |
+
+**Public pages, when not logged in**
+
+- There are no match buttons, **Wrong song?** buttons, stars or play buttons. Covers are plain images.
+- Everything else works as usual: links to the song page and to other sites, filters, periods and **Load more**.
+- **Log in** replaces the user menu.
+
+**Header, when logged in**
+
+- **Favourites** moves out of the page menu to the right side, between the sync status and the user menu. It is only a star icon, with "Favourites" as its tooltip and accessible name, and it is marked when that page is open.
 
 **Access**
 
 - The server decides on every request. Without a valid session, a protected API address returns 401 and changes nothing, and a protected page redirects to the login.
 - Everything needs the login unless it is on a short list of public addresses, which only allow reading. A new address is therefore protected until someone adds it to the list.
 - Controls that need the login are not added to the page for visitors. They are not hidden with CSS. This is only for clarity: the protection is on the server.
-- Visitors see **Log in** instead of the user menu, and return to the same page after logging in.
+- After logging in, the owner returns to the same page.
 - If the session ends while a page is open, the next protected action asks for the login.
 - Public answers leave out what visitors do not need: the username, which songs are favourites, station mounts, and the details of sync and Spotify errors.
 - Public access is a setting that is off by default, so existing installations stay private after an update.
 
 **Protection for the internet**
 
-- Login attempts are limited, also when many arrive at once. Today each failed attempt only waits one second. The limit must not let a stranger lock the owner out.
+- Login attempts are limited, also when many arrive at once. The limit must not let a stranger lock the owner out.
 - Public addresses have a request limit, and expensive stats are cached for a short time, so that visitors cannot slow down the app or the sync.
 - Limits per visitor need the real IP address. The app only believes forwarded headers from the configured reverse proxy.
 - Visitors can never cause a call to Spotify, Deezer or the radio feeds.
 - Requests that change something are refused if they come from another site, in addition to the current `SameSite=Lax` cookie.
-- Logging out ends the session on the server. Today it only deletes the cookie, so a copied cookie works for up to 90 days.
+- Logging out ends the session on the server, so a copied cookie stops working too.
 - Answers that depend on the login are never stored by a shared cache, such as a CDN.
 - Request bodies have a size limit, and errors never show internal details.
 - Public access is only offered over HTTPS through the reverse proxy. The app's own port is not opened to the internet.
 
 **Technical notes**
 
-- `require_login` in `app/main.py` already protects everything in one place. Extend it with the public list instead of adding a check to each address.
-- `api/status` is needed by every page, so it must work without a login. It also tells the page whether the owner is logged in.
-- `matchButton` and `favouriteButton` in `app/static/common.js` cover most controls. **Wrong song?** is in `app/static/song.js`.
-- Tests go through all of the app's addresses without a login and fail if one outside the public list answers. They also cover expired and changed cookies, requests from another site, the limits, and that private fields are missing from public answers.
-- Run a security review of the whole app before it is opened to the internet.
-- Update in the same change: `requirements.md` ("not exposed to the internet", the login and the pages), `.env.example`, `docker-compose.yml`, and `deployment.md` with the reverse proxy, HTTPS and a strong password.
+- `app/access.py` decides about every request and has the list of public addresses. `app/limits.py` counts requests and finds the visitor's address.
+- Tests go through all of the app's addresses without a login, and fail if one outside the list answers.
+- Sessions got an ID, so everyone has to log in once after this update.
+- The player is Spotify's own embedded player and does not use the app's Spotify keys. It is for the owner only by choice, so only the button is left out.
 - If story 11 is done, its covers must be readable by visitors.
 
-**Decide before starting**
+**Decided**
 
-1. Does "separate for public use" mean one app with a public view, or a second, read-only app on its own address? This story assumes one app. A second one keeps the login off the internet, but is more to run.
-2. Should visitors see the favourites? This story assumes not.
-3. Does the login stay in `.env`? This story assumes one owner, so no users table. The password is readable in `.env`; storing a hash instead is possible.
-4. Should the login page be reachable from the internet, or only from the home network or a VPN? The second is safer, but nothing can be matched from elsewhere without the VPN.
-5. Which reverse proxy or tunnel is used? It decides how the visitor's IP address arrives, and it may handle some of the limits.
-6. Should search engines list the site? This story would ask them not to.
-7. Do the terms of Spotify, Deezer and the radio feed allow showing their data and covers publicly? Not checked. So far the app was private.
+- One app with a public view, not a second app. The login stays in `.env`.
+- The login page is reachable from the internet, with strict limits. The owner did not choose between this and a VPN.
+- The reverse proxy is Nginx Proxy Manager. `TRUSTED_PROXIES` also covers a setup with Cloudflare in front.
+- Showing the data publicly is fine for the owner. The terms of Spotify, Deezer and the radio feed have not been checked.

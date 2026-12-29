@@ -41,18 +41,18 @@ def test_cookie_is_secure_behind_an_https_proxy(anonymous):
 
 
 def test_session_survives_a_restart_but_not_a_new_password(settings, db):
-    session = Auth(settings).create_session()
-    assert Auth(settings).check_session(session)
-    assert not Auth(replace(settings, password="new")).check_session(session)
+    session = Auth(settings, db).create_session()
+    assert Auth(settings, db).check_session(session)
+    assert not Auth(replace(settings, password="new"), db).check_session(session)
 
 
 @pytest.mark.parametrize("cookie", [None, "", ".", "x", "99999999999.x", "é.é", "9" * 5000])
 def test_bad_sessions(settings, db, cookie):
-    assert not Auth(settings).check_session(cookie)
+    assert not Auth(settings, db).check_session(cookie)
 
 
 def test_expired_session(settings, db, monkeypatch):
-    auth = Auth(settings)
+    auth = Auth(settings, db)
     session = auth.create_session()
     later = time.time() + 91 * 24 * 3600
     monkeypatch.setattr(time, "time", lambda: later)
@@ -64,7 +64,9 @@ def test_next_stays_in_the_app(target):
     assert safe_next(target) == "./"
 
 
-@pytest.mark.parametrize("target", ["plays?station=1&day=2026-12-29", "?station=2", "admin"])
+@pytest.mark.parametrize(
+    "target", ["plays?station=1&day=2026-12-29", "?station=2", "admin", "match"]
+)
 def test_next_pages(target):
     assert safe_next(target) == f"./{target}"
 
