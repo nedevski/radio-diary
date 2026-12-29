@@ -13,7 +13,7 @@ from fastapi.responses import JSONResponse, PlainTextResponse, RedirectResponse,
 
 from app.auth import COOKIE, Auth
 from app.config import Settings
-from app.limits import Limiter, is_trusted, parse_address, visitor
+from app.limits import Limiter, parse_address, visitor
 
 log = logging.getLogger(__name__)
 
@@ -60,10 +60,18 @@ def from_another_site(request: Request) -> bool:
     if origin is None:
         return False
     try:
-        host = urlsplit(f"//{request.headers.get('host', '')}").hostname
-        return host is None or urlsplit(origin).hostname != host
+        host = host_name(request)
+        return not host or urlsplit(origin).hostname != host
     except ValueError:
         return True
+
+
+def host_name(request: Request) -> str:
+    """The domain name or address in the browser, without the port."""
+    try:
+        return urlsplit(f"//{request.headers.get('host', '')}").hostname or ""
+    except ValueError:
+        return ""
 
 
 def refuse(request: Request, status: int, text: str) -> Response:
@@ -75,7 +83,7 @@ def refuse(request: Request, status: int, text: str) -> Response:
 class Access:
     def __init__(self, settings: Settings, auth: Auth):
         self._public = settings.public_access
-        self._proxies = settings.trusted_proxies
+        self._domain = settings.domain
         self._auth = auth
         self._requests = Limiter(REQUESTS_PER_MINUTE, 60)
         self._slots = asyncio.Semaphore(VISITORS_AT_ONCE)
@@ -84,19 +92,25 @@ class Access:
 
     def visitor(self, request: Request) -> str:
         peer = request.client.host if request.client else ""
-        forwarded = ",".join(request.headers.getlist("x-forwarded-for"))
-        if forwarded and not self._warned and not is_trusted(parse_address(peer), self._proxies):
+        return visitor(peer, ",".join(request.headers.getlist("x-forwarded-for")))
+
+    def _right_domain(self, request: Request) -> bool:
+        if not self._domain or (host := host_name(request)) == self._domain:
+            return True
+        # Docker checks the health from inside the container.
+        peer = parse_address(request.client.host) if request.client else None
+        if request.scope["path"] == "/health" and peer is not None and peer.is_loopback:
+            return True
+        if not self._warned:
             self._warned = True
-            log.warning(
-                "Requests are forwarded by %s, which is not in TRUSTED_PROXIES. "
-                "If it is your reverse proxy, all visitors share the same limits",
-                peer,
-            )
-        return visitor(peer, forwarded, self._proxies)
+            log.warning("Refused a request for %r, because APP_DOMAIN is %s", host, self._domain)
+        return False
 
     async def handle(self, request: Request, call_next: Next) -> Response:
         # Not request.url, which depends on the Host header that the visitor sends.
         path, method = request.scope["path"], request.method
+        if not self._right_domain(request):
+            return refuse(request, 403, "The app is not available at this address")
         length = request.headers.get("content-length", "0")
         if "transfer-encoding" in request.headers or not length.isdecimal():
             return refuse(request, 411, "The size of the request is missing")

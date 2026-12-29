@@ -4,13 +4,11 @@ import os
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-from ipaddress import ip_network
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from app.limits import Network
-
 MOUNT_PATTERN = re.compile(r"[A-Za-z0-9_-]{1,100}")
+DOMAIN_PATTERN = re.compile(r"(?=.{1,253}$)[a-z0-9-]{1,63}(\.[a-z0-9-]{1,63})+")
 
 
 class ConfigError(Exception):
@@ -23,7 +21,7 @@ class Settings:
     password: str = field(repr=False)
     session_secret: str = field(default="", repr=False)
     public_access: bool = False
-    trusted_proxies: tuple[Network, ...] = ()
+    domain: str = ""  # empty: any address
     spotify_client_id: str = ""
     spotify_client_secret: str = field(default="", repr=False)
     sync_interval_minutes: int = 30
@@ -43,22 +41,6 @@ def parse_stations(value: str) -> tuple[tuple[str, str], ...]:
             raise ConfigError(f"STATIONS: {mount} is listed twice")
         stations.append((name, mount))
     return tuple(stations)
-
-
-def parse_proxies(value: str) -> tuple[Network, ...]:
-    """Parse "192.168.1.10, 172.18.0.0/16"."""
-    proxies = []
-    for item in filter(None, (part.strip() for part in value.split(","))):
-        try:
-            proxy = ip_network(item)
-        except ValueError as error:
-            raise ConfigError(
-                f'TRUSTED_PROXIES: "{item}" should look like 192.168.1.10 or 172.18.0.0/16'
-            ) from error
-        if proxy.prefixlen == 0:
-            raise ConfigError(f"TRUSTED_PROXIES: {item} would trust everyone")
-        proxies.append(proxy)
-    return tuple(proxies)
 
 
 def load_settings(env: Mapping[str, str] = os.environ) -> Settings:
@@ -81,19 +63,20 @@ def load_settings(env: Mapping[str, str] = os.environ) -> Settings:
     public_access = get("PUBLIC_ACCESS", "false").lower()
     if public_access not in ("true", "false"):
         raise ConfigError("PUBLIC_ACCESS should be true or false")
-    trusted_proxies = parse_proxies(get("TRUSTED_PROXIES"))
-    if public_access == "true" and not trusted_proxies:
+    domain = get("APP_DOMAIN").lower()
+    if domain and not DOMAIN_PATTERN.fullmatch(domain):
         raise ConfigError(
-            "PUBLIC_ACCESS needs TRUSTED_PROXIES, the address of your reverse proxy, "
-            "to tell visitors apart"
+            f'APP_DOMAIN: "{domain}" should look like radio.example.com, without https:// or a port'
         )
+    if public_access == "true" and not domain:
+        raise ConfigError("PUBLIC_ACCESS needs APP_DOMAIN, the domain name of the app")
 
     return Settings(
         username=get("APP_USERNAME"),
         password=get("APP_PASSWORD"),
         session_secret=get("SESSION_SECRET"),
         public_access=public_access == "true",
-        trusted_proxies=trusted_proxies,
+        domain=domain,
         spotify_client_id=get("SPOTIFY_CLIENT_ID"),
         spotify_client_secret=get("SPOTIFY_CLIENT_SECRET"),
         sync_interval_minutes=int(interval),

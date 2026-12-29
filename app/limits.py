@@ -1,10 +1,22 @@
 """Who a request comes from, and how often they may do something."""
 
 import time
-from collections.abc import Iterable
 from ipaddress import IPv4Address, IPv4Network, IPv6Address, IPv6Network, ip_address, ip_network
 
 type Network = IPv4Network | IPv6Network
+
+# Where a reverse proxy can be: this computer, Docker's networks or the home network.
+PROXIES: tuple[Network, ...] = tuple(
+    ip_network(network)
+    for network in (
+        "127.0.0.0/8",
+        "10.0.0.0/8",
+        "172.16.0.0/12",
+        "192.168.0.0/16",
+        "::1/128",
+        "fc00::/7",
+    )
+)
 
 MAX_ENTRIES = 10_000
 
@@ -17,21 +29,21 @@ def parse_address(text: str) -> IPv4Address | IPv6Address | None:
     return getattr(address, "ipv4_mapped", None) or address
 
 
-def is_trusted(address: IPv4Address | IPv6Address | None, proxies: Iterable[Network]) -> bool:
-    return address is not None and any(address in proxy for proxy in proxies)
+def may_be_proxy(address: IPv4Address | IPv6Address) -> bool:
+    return any(address in network for network in PROXIES)
 
 
-def visitor(peer: str, forwarded_for: str, proxies: Iterable[Network]) -> str:
+def visitor(peer: str, forwarded_for: str) -> str:
     """The address a request comes from. An IPv6 network counts as one visitor.
 
     Each proxy adds the address it was called from to the end of X-Forwarded-For. Anything
-    before the first address that is not a trusted proxy could be made up by the visitor.
+    before the first address on the internet could be made up by the visitor.
     """
     address = parse_address(peer)
     if address is None:
         return peer
     for hop in reversed(forwarded_for.split(",")):
-        if not is_trusted(address, proxies) or (earlier := parse_address(hop)) is None:
+        if not may_be_proxy(address) or (earlier := parse_address(hop)) is None:
             break
         address = earlier
     if isinstance(address, IPv6Address):

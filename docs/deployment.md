@@ -40,7 +40,7 @@ Compose needs a plugin such as **Docker Compose Manager** from Community Applica
    docker compose up -d
    ```
 
-5. Open `http://<server-ip>:8080`, or point your reverse proxy to that address.
+5. Open the app. With `APP_DOMAIN` set, that is only possible through your reverse proxy, at `https://<your domain>`. To use `http://<server-ip>:8080`, leave `APP_DOMAIN` empty.
 
 ## Open it to the internet
 
@@ -51,16 +51,16 @@ By default, everything needs the login. With public access, anyone can see the s
 3. Set both of these in `.env`, then run `docker compose up -d`:
 
    ```sh
+   APP_DOMAIN=radio.example.com
    PUBLIC_ACCESS=true
-   TRUSTED_PROXIES=<address of Nginx Proxy Manager>
    ```
 
-   `TRUSTED_PROXIES` is the address as this app sees it. To find it, open the site through the proxy and run `docker logs radio-song-listener`. If the setting is missing or wrong, the log says which address forwards the requests. `PUBLIC_ACCESS` does not start without a value, so begin with `TRUSTED_PROXIES=127.0.0.1` if you do not know it yet. If the address changes when containers restart, use its network, such as `172.18.0.0/16`.
+   Use your own domain name. The app then refuses every other address, also the server's IP address. If it refuses yours, `docker logs radio-song-listener` shows the name it received.
 
 4. Check it from outside your network, such as on mobile data. Enter a wrong password once. The log should show your phone's address, not the proxy's. An IPv6 address is shown as a network ending in `/64`.
-5. Only forward ports 80 and 443 to Nginx Proxy Manager. Never forward `HOST_PORT` in your router.
+5. Only forward ports 80 and 443 to Nginx Proxy Manager. Never forward `HOST_PORT` in your router. `APP_DOMAIN` does not replace this: a program that reaches the port directly can claim to use any domain name.
 
-If the site is behind Cloudflare's proxy, also add [Cloudflare's addresses](https://www.cloudflare.com/ips/) to `TRUSTED_PROXIES`. Otherwise many visitors share the same limits.
+Nginx Proxy Manager must be on the same server or home network. If the site is behind Cloudflare's proxy, the app sees Cloudflare's addresses instead of the visitors', so many visitors share the same limits, also for logging in.
 
 After 10 login attempts from one address, that address has to wait 15 minutes. Restarting the app clears this. Changing the password logs out every browser.
 

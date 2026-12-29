@@ -36,10 +36,11 @@ def test_stations():
         {"SYNC_INTERVAL_MINUTES": "0"},
         {"SYNC_INTERVAL_MINUTES": "soon"},
         {"TZ": "Europe/Nowhere"},
-        {"PUBLIC_ACCESS": "yes", "TRUSTED_PROXIES": "172.18.0.2"},
+        {"PUBLIC_ACCESS": "yes", "APP_DOMAIN": "radio.example.com"},
         {"PUBLIC_ACCESS": "true"},
-        {"TRUSTED_PROXIES": "nginx"},
-        {"TRUSTED_PROXIES": "0.0.0.0/0"},
+        {"APP_DOMAIN": "https://radio.example.com"},
+        {"APP_DOMAIN": "radio.example.com:8080"},
+        {"APP_DOMAIN": "*"},
         {"TZ": "../etc/passwd"},
     ],
 )
@@ -50,10 +51,9 @@ def test_bad_values_are_explained(bad):
 
 def test_public_access():
     assert not load_settings(LOGIN).public_access
-    proxies = {"PUBLIC_ACCESS": "true", "TRUSTED_PROXIES": "172.18.0.2, 10.0.0.0/8"}
-    settings = load_settings(LOGIN | proxies)
+    settings = load_settings(LOGIN | {"PUBLIC_ACCESS": "true", "APP_DOMAIN": "Radio.Example.com"})
     assert settings.public_access
-    assert [str(proxy) for proxy in settings.trusted_proxies] == ["172.18.0.2/32", "10.0.0.0/8"]
+    assert settings.domain == "radio.example.com"
 
 
 def test_secrets_are_not_printed():

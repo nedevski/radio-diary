@@ -8,7 +8,7 @@ The work is split into stories in [stories.md](stories.md). Local setup is in [d
 
 - Python + FastAPI, SQLite, plain HTML/CSS/JS and Chart.js. No React, no front-end build step. Chart.js is served by the app, not from a CDN.
 - One Docker container on Unraid, with one HTTP port and one `/data` volume.
-- The app stays out of the reverse proxy's way: plain HTTP, relative links and redirects, no knowledge of domains or certificates. It must also work directly by IP.
+- The app stays out of the reverse proxy's way: plain HTTP, relative links and redirects, no knowledge of certificates. It only knows its domain name to refuse others (`APP_DOMAIN`), and works at any address without it.
 - Anything that does not need to change while the app runs is an env var. `.env.example` is the full list.
 - One login, set by env vars. There is no users table. Only sessions that were logged out are saved, so that their cookies stop working.
 - Production is opened over HTTPS on its own subdomain, development over `http://localhost`. The login cookie works on both and is marked secure when the request came in over HTTPS.
@@ -130,7 +130,8 @@ Expect about 650,000 plays a year with five stations.
 - With `PUBLIC_ACCESS=true`, visitors can read Stations, Songs, Stats and the song page, and follow links to other sites. Matching, favourites, playing in the app and the admin page stay with the owner.
 - Answers to visitors leave out the username, favourites, station mounts, and sync and Spotify problems. They are cached for a minute.
 - Limits per address: 10 login attempts in 15 minutes, and 120 requests a minute for visitors. The owner has no limit once logged in. At most four visitor requests use the database at a time.
-- `X-Forwarded-For` only counts if it comes from `TRUSTED_PROXIES`.
+- With `APP_DOMAIN`, the app only answers requests for that domain name, except for Docker's own health check. Public access requires it.
+- `X-Forwarded-For` only counts if it comes from a private address, where the reverse proxy is.
 - Changes sent by a page of another site are refused, and so are requests over 64 KB.
 - Search engines are asked not to list the site.
 

@@ -293,7 +293,8 @@ As the owner, I want to open the app to the internet, so that anyone can look at
 
 - Login attempts are limited, also when many arrive at once. The limit must not let a stranger lock the owner out.
 - Public addresses have a request limit, and expensive stats are cached for a short time, so that visitors cannot slow down the app or the sync.
-- Limits per visitor need the real IP address. The app only believes forwarded headers from the configured reverse proxy.
+- Limits per visitor need the real IP address. The app only believes forwarded headers from a private address, where the reverse proxy is.
+- The app only answers at its own domain name, set by `APP_DOMAIN`.
 - Visitors can never cause a call to Spotify, Deezer or the radio feeds.
 - Requests that change something are refused if they come from another site, in addition to the current `SameSite=Lax` cookie.
 - Logging out ends the session on the server, so a copied cookie stops working too.
@@ -313,5 +314,5 @@ As the owner, I want to open the app to the internet, so that anyone can look at
 
 - One app with a public view, not a second app. The login stays in `.env`.
 - The login page is reachable from the internet, with strict limits. The owner did not choose between this and a VPN.
-- The reverse proxy is Nginx Proxy Manager. `TRUSTED_PROXIES` also covers a setup with Cloudflare in front.
+- The reverse proxy is Nginx Proxy Manager. The owner chose one setting with the domain name instead of the proxy's address. With Cloudflare in front, visitors would share limits.
 - Showing the data publicly is fine for the owner. The terms of Spotify, Deezer and the radio feed have not been checked.

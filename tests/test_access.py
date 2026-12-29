@@ -1,7 +1,6 @@
 import json
 import re
 from dataclasses import replace
-from ipaddress import ip_network
 
 import pytest
 from fastapi.testclient import TestClient
@@ -12,7 +11,7 @@ from app.main import create_app
 from tests.test_stats import START
 
 LOGIN = {"username": "me", "password": "pässword"}
-PROXIES = (ip_network("172.18.0.0/16"),)
+DOMAIN = "radio.example.com"
 PUBLIC = {
     "/",
     "/plays",
@@ -43,13 +42,13 @@ def public_app(settings, db):
             INSERT INTO sync_runs (station_id, ran_at, ok, error)
                 VALUES (1, 1, 0, 'inner detail');"""
         )
-    app = create_app(replace(settings, public_access=True, trusted_proxies=PROXIES))
+    app = create_app(replace(settings, public_access=True, domain=DOMAIN))
     app.state.matcher.error = "rejected key"
     return app
 
 
-def client_of(app, address="172.18.0.2"):
-    return TestClient(app, follow_redirects=False, client=(address, 1))
+def client_of(app, address="172.18.0.2", host=DOMAIN):
+    return TestClient(app, f"http://{host}", follow_redirects=False, client=(address, 1))
 
 
 @pytest.fixture
@@ -74,7 +73,7 @@ def every_route(app):
 def test_every_address_needs_the_login_unless_listed(settings, db, public_app, monkeypatch, public):
     monkeypatch.setattr(access, "REQUESTS_PER_MINUTE", 1000)
     if public:
-        app = create_app(replace(settings, public_access=True, trusted_proxies=PROXIES))
+        app = create_app(replace(settings, public_access=True, domain=DOMAIN))
     else:
         app = create_app(settings)
     routes = every_route(app)
@@ -130,11 +129,32 @@ def test_visitors_cannot_change_anything(visiting, db):
         assert conn.execute("SELECT deleted_at FROM stations").fetchone()[0] is None
 
 
-def test_the_host_header_does_not_open_addresses(visiting):
+def test_the_host_header_does_not_open_addresses(visiting, settings):
+    private = client_of(create_app(settings))  # allows any host
     for host in ("x/static/", "x/static/?", "x/health?", "x/api/status#"):
-        assert visiting.get("/api/favourites", headers={"host": host}).status_code == 401
+        assert visiting.get("/api/favourites", headers={"host": host}).status_code == 403
+        assert private.get("/api/favourites", headers={"host": host}).status_code == 401
     for path in ("/static/../api/favourites", "/static/%2e%2e/api/favourites", "/api/favourites/"):
         assert visiting.get(path).status_code in (401, 404)
+
+
+def test_only_the_domain_serves_the_app(public_app):
+    paths = ("/", "/login", "/health", "/static/app.css", "/api/status")
+    for host in ("192.168.1.5:8080", "localhost", f"x.{DOMAIN}", f"{DOMAIN}.evil.example"):
+        http = client_of(public_app, host=host)
+        assert [http.get(path).status_code for path in paths] == [403] * len(paths)
+        assert http.post("/login", data=LOGIN).status_code == 403
+        # The proxy's other headers do not help
+        assert http.get("/", headers={"x-forwarded-host": DOMAIN}).status_code == 403
+    for host in (DOMAIN, DOMAIN.upper(), f"{DOMAIN}:8443"):
+        http = client_of(public_app)
+        assert http.get("/api/status", headers={"host": host}).status_code == 200
+
+
+def test_docker_can_check_the_health(public_app):
+    inside = client_of(public_app, "127.0.0.1", "127.0.0.1:8000")
+    assert inside.get("/health").status_code == 200
+    assert inside.get("/").status_code == 403
 
 
 def test_logging_out_ends_copies_of_the_cookie(settings, db):
@@ -199,7 +219,7 @@ def test_requests_are_limited_for_visitors_only(public_app):
 @pytest.mark.parametrize(
     ("peer", "forwarded", "expected"),
     [
-        ("9.9.9.9", "1.1.1.1", "9.9.9.9"),  # not a proxy, so the header means nothing
+        ("9.9.9.9", "1.1.1.1", "9.9.9.9"),  # not from a proxy, so the header means nothing
         ("172.18.0.2", "1.1.1.1, 9.9.9.9", "9.9.9.9"),
         ("172.18.0.2", "1.1.1.1, 9.9.9.9, 172.18.0.3", "9.9.9.9"),
         ("::ffff:172.18.0.2", "9.9.9.9", "9.9.9.9"),
@@ -210,7 +230,7 @@ def test_requests_are_limited_for_visitors_only(public_app):
     ],
 )
 def test_visitor_address(peer, forwarded, expected):
-    assert visitor(peer, forwarded, PROXIES) == expected
+    assert visitor(peer, forwarded) == expected
 
 
 def test_limiter_starts_again_and_stays_small(monkeypatch):
