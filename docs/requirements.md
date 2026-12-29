@@ -1,0 +1,161 @@
+# Requirements
+
+A private app that records what Bulgarian radio stations play, links the songs to Spotify and shows play statistics. It is a personal project: one user, not exposed to the internet.
+
+The work is split into stories in [stories.md](stories.md). Local setup is in [development.md](development.md) and installation in [deployment.md](deployment.md).
+
+## Stack and hosting
+
+- Python + FastAPI, SQLite, plain HTML/CSS/JS and Chart.js. No React, no front-end build step. Chart.js is served by the app, not from a CDN.
+- One Docker container on Unraid, with one HTTP port and one `/data` volume.
+- The app stays out of the reverse proxy's way: plain HTTP, relative links and redirects, no knowledge of domains or certificates. It must also work directly by IP.
+- Anything that does not need to change while the app runs is an env var. `.env.example` is the full list.
+- One login, set by env vars. There is no users table.
+- Production is opened over HTTPS on its own subdomain, development over `http://localhost`. The login cookie works on both and is marked secure when the request came in over HTTPS.
+- The app is one process. The sync and the Spotify lookups are two background threads inside it, so they can never run twice.
+- The image is public, so it must never contain keys, passwords or data.
+
+## Collecting plays
+
+Source: one request per station, no key needed.
+
+```
+https://np.tritondigital.com/public/nowplaying?mountName=<MOUNT>&numberToFetch=50&eventType=track
+```
+
+What we know about the feed (checked 2026-12-29):
+
+- It returns at most 50 entries, which covered 83 to 133 minutes depending on the station. Paging and start-time parameters had no effect.
+- Each entry has artist, title, duration and start time in milliseconds (`cue_time_start`). The radio's song ID (`program_id`) is often missing: 24 of 26 songs on Radio City had none.
+- Most plays appear twice or more, with a newer timestamp each time.
+- Text is UTF-8 and often Cyrillic.
+- We found no public documentation for it, so it can change without notice.
+
+Rules:
+
+- Sync on startup, then every 30 minutes (configurable). Hourly is too risky: one missed run would lose songs.
+- Process entries oldest first, in one database transaction per station:
+  1. Skip entries at or before the station's `last_entry_at`.
+  2. If the song is the same as the station's latest play, it is the same play. Keep the original start time. This applies however far apart the entries are.
+  3. Otherwise save a new play.
+  4. Move `last_entry_at` forward, also for repeats.
+- Compare songs, not radio IDs. A new ID for a known song is saved next to the old one.
+- If the oldest entry in the feed is newer than `last_entry_at`, songs may have been missed. Log a gap.
+- One failing station must not stop the others.
+- Ignore entries without an artist or title, and entries dated in the future.
+
+## Identifying songs
+
+The ISRC is the official ID. It identifies a recording, so it is optional and the app uses its own song ID internally.
+
+1. Reuse a known artist + title, then a known radio ID for that station. A radio ID only counts if the artist or title is also similar, in case the station reuses IDs.
+2. Otherwise search Spotify with the radio's spelling.
+3. If that fails, search again with only the main artist, in Latin letters.
+4. Accept the first result where both artist and title are similar enough. The limit is 85%. On 128 real songs, the first wrong match appeared at 65%.
+5. If nothing matches, leave the ISRC empty and retry monthly. The song and its plays still count.
+
+- A different version or length still counts as the same song. There are no length or version checks.
+- Before comparing: lowercase, remove punctuation and accents, convert Cyrillic to Latin, ignore text in brackets, and split joint artists (`/`, `,`, `&`, `x`, `FT.`, `И`).
+- Artist aliases cover names that similarity cannot match, such as `ЕЛ ЗЕТ` and `LZ`.
+- Two radio spellings are the same song if they resolve to the same ISRC, the same Spotify track, or the same Spotify artist and title. The ISRC alone is not enough, because Spotify often lists several for one song.
+- No AI. No manual approval step.
+- Be gentle with Spotify: one search per second at most, each song looked up once, and wait as long as `Retry-After` says. If the key is rejected, show a warning and keep the songs queued. Do not mark them as unmatched.
+
+Measured on 128 songs: the first search matched 109 exactly. About 119 are expected with steps 3 and 4.
+
+## Database
+
+`plays → radio_names → songs` separates what the radio called a song from the song itself. Fixing a wrong match means repointing one name. Play history is never edited.
+
+```sql
+stations
+  id, mount UNIQUE, name, sort_order, active,
+  deleted_at NULL,
+  last_entry_at NULL       -- last processed feed timestamp
+
+songs
+  id, artist, title,       -- Spotify's spelling once matched
+  main_artist,             -- plays with guests count under this artist
+  artist_key, title_key,   -- cleaned, for comparing
+  isrc UNIQUE NULL, spotify_id NULL, cover_url NULL,
+  match_status,            -- pending | matched | unmatched | manual
+  match_score NULL, next_lookup_at NULL,
+  favorited_at NULL, created_at
+
+radio_names                -- each spelling a station uses
+  id, song_id -> songs, artist_raw, title_raw,
+  match_key UNIQUE         -- cleaned artist + title, in Latin letters
+
+station_song_ids           -- the radio's own IDs, e.g. D336
+  station_id -> stations, radio_id, radio_name_id -> radio_names
+  PRIMARY KEY (station_id, radio_id)
+
+plays
+  id, station_id -> stations, radio_name_id -> radio_names,
+  radio_id NULL,           -- the ID this play came with
+  started_at,              -- UTC, milliseconds
+  local_date, local_hour,  -- in the configured timezone
+  duration_s
+  UNIQUE (station_id, started_at)
+  INDEX (station_id, local_date), INDEX (radio_name_id, started_at)
+
+artist_aliases
+  artist_key PRIMARY KEY, radio_artist, search_artist
+
+sync_runs
+  id, station_id -> stations, ran_at, ok, new_plays,
+  gap_from NULL, gap_to NULL, error NULL
+```
+
+Expect about 650,000 plays a year with five stations.
+
+- Schema changes are numbered SQL files in `app/migrations`, applied on startup. The database version is kept in `PRAGMA user_version`.
+- The database is copied to `/data/backups` before a schema change, and once a day. The newest 14 daily copies are kept.
+- Changing the timezone does not change the local date of plays already saved.
+
+## Stations
+
+- `STATIONS` fills the list on first start only, when the table is empty. After that the admin page is in charge.
+- Deleting a station stops the sync and hides it but keeps its history. Adding the same mount again restores it.
+- "All stations" includes paused stations but not deleted ones.
+
+## Pages
+
+| Page | Address |
+|---|---|
+| Station dashboard | `/`, `/?station=1` |
+| Song list | `/plays?station=1&day=2026-12-29` |
+| Stats | `/stats?station=1&range=month` or `&from=…&to=…` |
+| Song | `/song?id=1` |
+| Favourites | `/favourites` |
+| Admin | `/admin` |
+| Login | `/login` |
+| Health check, no login | `/health` |
+
+Page data comes from `/api/...` as JSON. Every page shows a warning when syncing fails or Spotify rejects the keys. The container is unhealthy after two hours without a successful sync.
+
+**Station dashboard.** One per station, in the admin order. Shows the last 10 songs with times, linking to the song list with that station and today filled in. Next to each other: top 10 for this calendar month, this calendar year and lifetime, each linking to stats with the station and period filled in.
+
+**Song list.** Optional station and day filters. Shows 100 plays, newest first, with a **Load more** button for the next 100. If a day is set, it only loads from that day. Each row shows time, station, song, play links, radio ID, ISRC and Spotify ID (IDs if present). Unmatched songs get Spotify and YouTube search links.
+
+**Stats.** Station filter and from/to dates (no times). Shortcuts, counting back from today: week, month, 3 months, 6 months, year, lifetime. Shows the number of plays and a bar graph:
+
+| Range | Default bars |
+|---|---|
+| Up to a month | Daily |
+| Up to a year | Weekly |
+| Longer | Monthly |
+
+Lifetime follows the same rule, based on how much data there is.
+
+The bar size can be changed by hand. Weeks start on Monday. Hovering shows the dates, plays, different songs, top song and change from the previous bar. Incomplete weeks or months and data gaps are marked. Below the graph: top songs, top artists, songs heard for the first time (hidden for the first 30 days of data, when everything is new), comparison with the previous period, and an hour-by-weekday heatmap.
+
+**Song page.** Every play with date, time and station, a plays graph, the Spotify player and a favourite button.
+
+**Favourites.** Saved songs, with when and where each was last played.
+
+**Admin.** Add, edit, reorder, pause, delete and test stations. Artist aliases. Unmatched songs by play count, with a box to paste a Spotify link. Sync health.
+
+## Not planned
+
+Multiple users, a public API, audio recognition, and Deezer, iTunes or MusicBrainz lookups. Deezer is the first one to try if BG Radio's match rate stays low.

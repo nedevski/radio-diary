@@ -1,0 +1,41 @@
+{
+  "name": "Radio song listener",
+  "dockerComposeFile": "docker-compose.yml",
+  "service": "dev",
+  "workspaceFolder": "/workspace",
+  "remoteUser": "dev",
+  "forwardPorts": [8000],
+  "portsAttributes": {
+    "8000": { "label": "Radio song listener", "onAutoForward": "notify" }
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-python.python",
+        "ms-python.vscode-pylance",
+        "ms-python.debugpy",
+        "charliermarsh.ruff",
+        "biomejs.biome",
+        "ms-azuretools.vscode-containers",
+        "github.vscode-github-actions",
+        "qwtel.sqlite-viewer",
+        "editorconfig.editorconfig",
+        "anthropic.claude-code"
+      ],
+      "settings": {
+        "python.defaultInterpreterPath": "/usr/local/bin/python",
+        "python.analysis.typeCheckingMode": "basic",
+        "python.testing.pytestEnabled": true,
+        "biome.lsp.bin": "/usr/local/bin/biome",
+        "editor.formatOnSave": true,
+        "[python]": {
+          "editor.defaultFormatter": "charliermarsh.ruff",
+          "editor.codeActionsOnSave": { "source.organizeImports": "explicit" }
+        },
+        "[javascript]": { "editor.defaultFormatter": "biomejs.biome" },
+        "[css]": { "editor.defaultFormatter": "biomejs.biome" },
+        "[html]": { "editor.defaultFormatter": "biomejs.biome" }
+      }
+    }
+  }
+}

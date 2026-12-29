@@ -1,0 +1,24 @@
+name: radio-song-listener-dev
+
+services:
+  dev:
+    build:
+      context: ..
+      target: dev
+    init: true
+    command: sleep infinity
+    # The same settings as the deployed container
+    env_file:
+      - path: ../.env
+        required: false
+    environment:
+      CLAUDE_CONFIG_DIR: /home/dev/.claude
+    volumes:
+      - ..:/workspace
+      # Separate from the data of the deployed app
+      - data:/data
+      - claude:/home/dev/.claude
+
+volumes:
+  data:
+  claude:
