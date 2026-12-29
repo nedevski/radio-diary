@@ -88,7 +88,7 @@ function table(names, rows, none) {
   );
 }
 
-const songs = ({ total, matched, unmatched, pending, no_match, with_spotify }) =>
+const songs = ({ total, matched, unmatched, pending, no_match, with_spotify, waiting }) =>
   section(
     "Songs",
     table(
@@ -102,31 +102,25 @@ const songs = ({ total, matched, unmatched, pending, no_match, with_spotify }) =
       ],
       [[total, matched, unmatched, pending, no_match, with_spotify].map(formatNumber)],
     ),
+    el("h3", {}, "Waiting for Spotify"),
+    table(
+      ["Not found on Deezer", "Weak match on Deezer", "Only the link missing"],
+      [[waiting.not_on_deezer, waiting.weak, waiting.without_link].map(formatNumber)],
+    ),
   );
 
-function spotify({ configured, error, blocked_until, requests, waiting, blocks }) {
+function spotify({ configured, error, blocked_until, requests, blocks }) {
   let state = "Working";
   if (!configured) state = "No keys in .env";
   else if (blocked_until) state = `Blocked until ${formatMoment(blocked_until)}`;
   else if (error) state = error;
   return section(
-    "Spotify",
-    table(["Status", "Requests, last 24 hours"], [[state, formatNumber(requests)]]),
-    el("h3", {}, "Waiting songs"),
+    "Spotify and Deezer",
     table(
-      [
-        "Not identified",
-        "Of those, not on Deezer",
-        "Weak match on Deezer",
-        "Only the link missing",
-      ],
-      [
-        [waiting.pending, waiting.not_on_deezer, waiting.weak, waiting.without_link].map(
-          formatNumber,
-        ),
-      ],
+      ["Spotify status", "Spotify requests, last 24 hours", "Deezer requests, last 24 hours"],
+      [[state, formatNumber(requests.Spotify), formatNumber(requests.Deezer)]],
     ),
-    el("h3", {}, "Blocks"),
+    el("h3", {}, "Spotify blocks"),
     table(
       ["Started", "Until", "Length", "Reason", "Requests, 24 hours before"],
       blocks.map((block) => [

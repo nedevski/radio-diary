@@ -54,13 +54,14 @@ class RecentLog(logging.Handler):
 def report(db: Database, matcher: Matcher, syncer: Syncer, recent: RecentLog) -> dict:
     with db.connect() as conn:
         return {
-            "songs": queries.song_counts(conn),
+            "songs": queries.song_counts(conn) | {"waiting": waiting_songs(conn)},
             "spotify": {
                 "configured": matcher.spotify.configured,
                 "error": matcher.error,
                 "blocked_until": matcher.spotify.blocked_until,
-                "requests": usage.requests_last_day(conn, usage.SPOTIFY),
-                "waiting": waiting_songs(conn),
+                "requests": {
+                    service: usage.requests_last_day(conn, service) for service in usage.SHOWN
+                },
                 "blocks": _rows(
                     conn,
                     """SELECT started_at, ends_at, reason, requests FROM spotify_blocks
