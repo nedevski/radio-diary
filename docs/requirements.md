@@ -172,6 +172,8 @@ The right side of the header has the last sync, a star that opens Favourites, an
 
 Page data comes from `/api/...` as JSON. Every page shows the owner a warning when syncing fails or Spotify rejects the keys. The container is unhealthy after two hours without a successful sync.
 
+**Song lists.** The star is before the song, after the time or rank. The other icons are after the song, always in the same place: match, Spotify (or Deezer, or a Spotify search), YouTube. A missing icon leaves its place empty.
+
 **Station dashboard.** One per station, in the admin order. Shows the last 10 songs with times, linking to the song list with that station and today filled in. An open dashboard refreshes every five minutes and when a new day starts in the configured timezone. Next to each other: top 10 for this calendar month, this calendar year and lifetime, each linking to stats with the station and period filled in.
 
 **Song list.** Optional station and day filters. Shows 100 plays, newest first, with a **Load more** button for the next 100. If a day is set, it only loads from that day. Each row shows time, station, song, play links, radio ID, ISRC and Spotify ID (IDs if present). Unidentified songs get Spotify and YouTube search links, and a button to match them, as in all other lists.

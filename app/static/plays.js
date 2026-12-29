@@ -2,10 +2,12 @@ import {
   addDays,
   api,
   el,
+  favouriteButton,
   formatDay,
   formatLongDate,
   formatTime,
   iconButton,
+  isOwner,
   loadMore,
   main,
   params,
@@ -78,7 +80,8 @@ function row({ started_at, station: name, radio_id, radio_name, song }) {
     "tr",
     {},
     el("td", { class: "time muted" }, formatTime(started_at)),
-    el("td", { title: `On the radio: ${radio_name}` }, songName(song)),
+    isOwner && el("td", { class: "star" }, favouriteButton(song)),
+    el("td", { class: "name", title: `On the radio: ${radio_name}` }, songName(song)),
     el("td", { class: "station" }, name),
     songElement(song, (current) => ids(radio_id, current)),
     el("td", {}, songLinks(song)),
@@ -86,7 +89,7 @@ function row({ started_at, station: name, radio_id, radio_name, song }) {
 }
 
 const dayRow = (name) =>
-  el("tr", { class: "day" }, el("th", { colspan: 5, scope: "rowgroup" }, name));
+  el("tr", { class: "day" }, el("th", { colspan: isOwner ? 6 : 5, scope: "rowgroup" }, name));
 
 let request = 0;
 

@@ -409,7 +409,10 @@ export const spotifyLink = (id, withText) =>
 export const deezerLink = (id, withText) =>
   external(`https://www.deezer.com/track/${id}`, "music", "Deezer", withText);
 
-/** Star, match button and links. Songs without a match get a Spotify search. */
+/**
+ * Match button and links. Songs without a match get a Spotify search. In lists, the match button
+ * leaves an empty place when it is missing, so that the icons of all songs are in columns.
+ */
 export const songLinks = (song, options) => songElement(song, (current) => links(current, options));
 
 function links(song, { withText = false } = {}) {
@@ -418,8 +421,9 @@ function links(song, { withText = false } = {}) {
   return el(
     "span",
     { class: "links" },
-    favouriteButton(song),
-    matchButton(song, { withText }),
+    withText
+      ? matchButton(song, { withText })
+      : isOwner && el("span", { class: "match-place" }, matchButton(song)),
     (song.spotify_id && spotifyLink(song.spotify_id, withText)) ||
       (song.deezer_id && deezerLink(song.deezer_id, withText)) ||
       external(spotifySearch, "search", "Search Spotify", withText),
@@ -506,13 +510,17 @@ export function rankedList() {
   const element = el("ol", { class: "top" });
   let most;
   const add = (entries) => {
-    for (const [name, plays, extra] of entries) {
-      most ??= plays;
+    for (const [name, plays, extra, star] of entries) {
+      if (most === undefined) {
+        most = plays;
+        element.style.setProperty("--digits", formatNumber(most).length);
+      }
       element.append(
         el(
           "li",
           {},
           el("span", { class: "rank muted" }, element.children.length + 1),
+          star,
           name,
           extra,
           el("span", { class: "meter", style: `--share: ${plays / most}` }),

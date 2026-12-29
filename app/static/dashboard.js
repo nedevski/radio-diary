@@ -46,6 +46,7 @@ function recent(plays) {
               "li",
               {},
               el("span", { class: "time muted" }, formatTime(started_at)),
+              favouriteButton(song),
               songName(song),
               songLinks(song),
             ),
@@ -61,7 +62,8 @@ function top(title, songs, stats) {
     songs.map(({ song, plays }) => [
       songName(song),
       plays,
-      [matchButton(song), favouriteButton(song)],
+      matchButton(song),
+      favouriteButton(song),
     ]),
   );
   return el(

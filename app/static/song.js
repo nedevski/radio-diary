@@ -2,6 +2,7 @@ import { playsChart } from "./chart.js";
 import {
   api,
   el,
+  favouriteButton,
   formatDate,
   formatMoment,
   formatNumber,
@@ -57,6 +58,7 @@ function title(song) {
       "div",
       { class: "group" },
       song.spotify_id && playButton(song),
+      favouriteButton(song),
       songLinks(song, { withText: true }),
     ),
   );

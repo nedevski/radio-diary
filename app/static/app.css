@@ -653,6 +653,10 @@ button.cover:is(:hover, :focus-visible)::after {
   text-decoration: none;
 }
 
+.match-place {
+  width: 34px;
+}
+
 .favourite[aria-pressed="true"],
 .favourite[aria-pressed="true"]:hover {
   color: var(--star);
@@ -719,8 +723,9 @@ button.cover:is(:hover, :focus-visible)::after {
   gap: 0 10px;
 }
 
+/* Wide enough for the highest count, so that the icons before it stay in columns */
 .top .count {
-  min-width: 34px;
+  min-width: max(34px, var(--digits) * 1ch);
   font-weight: 600;
   text-align: right;
 }
@@ -733,15 +738,13 @@ button.cover:is(:hover, :focus-visible)::after {
     linear-gradient(var(--bar) 0 0) 0 0 / calc(var(--share) * 100%) no-repeat var(--fill-strong);
 }
 
-.dashboard .meter {
-  display: none;
+.new-songs .date {
+  min-width: 92px;
+  text-align: right;
 }
 
-/* The star shows up when it is needed */
-@media (hover: hover) {
-  .top li:not(:hover) > .favourite[aria-pressed="false"]:not(:focus-visible) {
-    opacity: 0;
-  }
+.dashboard .meter {
+  display: none;
 }
 
 /* Without a mouse, a small badge shows that covers can be pressed */
@@ -847,6 +850,11 @@ td:last-child {
 .plays table {
   margin-inline: -10px;
   width: calc(100% + 20px);
+}
+
+td.star {
+  width: 44px;
+  padding-right: 10px;
 }
 
 .plays .station {
@@ -1350,6 +1358,10 @@ summary:hover {
     min-height: 44px;
   }
 
+  .match-place {
+    width: 44px;
+  }
+
   .icon-button.with-text {
     width: auto;
   }
@@ -1403,7 +1415,7 @@ summary:hover {
     column-gap: 24px;
   }
 
-  .plays td:nth-child(2) {
+  .plays td.name {
     width: 45%;
   }
 }
@@ -1660,9 +1672,8 @@ summary:hover {
     display: none;
   }
 
-  /* Keeps the stars in one column */
-  .links:not(.song-title *) .icon-button:has(.icon-match) {
-    order: -1;
+  .match-place:empty {
+    display: none;
   }
 
   .recent li,
@@ -1743,7 +1754,11 @@ summary:hover {
     flex: 0 0 44px;
   }
 
-  .plays tr:not(.day) td:nth-child(2) {
+  :is(.stack, .plays) td.star {
+    flex: 0 0 44px;
+  }
+
+  .plays td.name {
     flex: 1 1 0;
     min-width: 0;
   }
@@ -1758,29 +1773,31 @@ summary:hover {
     font-size: 13px;
   }
 
+  .plays td.star ~ td.station {
+    padding-left: 164px;
+  }
+
   .plays.one-station .station,
   .plays td.ids {
     display: none;
   }
 
-  .favourites td:first-child {
-    flex: 1 1 calc(100% - 60px);
+  .favourites td:nth-child(2) {
+    flex: 1 1 calc(100% - 118px);
   }
 
   .favourites td:last-child {
     order: 0;
   }
 
-  .favourites td:nth-child(2),
-  .favourites td:nth-child(3) {
+  .favourites td:nth-child(3),
+  .favourites td:nth-child(4) {
+    flex-basis: 100%;
     order: 1;
     margin-top: -4px;
+    padding-left: 114px;
     color: var(--muted);
     font-size: 13px;
-  }
-
-  .favourites td:nth-child(2) {
-    padding-left: 56px;
   }
 
   .song-title {

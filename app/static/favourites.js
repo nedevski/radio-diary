@@ -1,4 +1,14 @@
-import { api, el, formatMoment, main, plural, show, songLinks, songName } from "./common.js";
+import {
+  api,
+  el,
+  favouriteButton,
+  formatMoment,
+  main,
+  plural,
+  show,
+  songLinks,
+  songName,
+} from "./common.js";
 
 const results = el("section", {});
 main.append(el("h1", {}, "Favourites"), results);
@@ -7,6 +17,7 @@ const row = ({ song, plays, last_played, station }) =>
   el(
     "tr",
     {},
+    el("td", { class: "star" }, favouriteButton(song)),
     el("td", {}, songName(song)),
     el("td", {}, last_played ? `${formatMoment(last_played)}, ${station}` : "Not played"),
     el("td", {}, plural(plays, "play")),
@@ -34,6 +45,7 @@ show(results, async () => {
           el(
             "tr",
             {},
+            el("td"),
             ["Song", "Last played", "Plays", "Links"].map((name) =>
               el("th", { scope: "col" }, name),
             ),

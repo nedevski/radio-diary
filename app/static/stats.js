@@ -2,6 +2,7 @@ import { period, playsChart } from "./chart.js";
 import {
   api,
   el,
+  favouriteButton,
   formatDate,
   formatDay,
   formatNumber,
@@ -196,7 +197,14 @@ function showSongs(first, fetchPage) {
   }
   const list = rankedList();
   const footer = loadMore(first, fetchPage, (page) => {
-    list.add(page.songs.map(({ song, plays }) => [songName(song), plays, songLinks(song)]));
+    list.add(
+      page.songs.map(({ song, plays }) => [
+        songName(song),
+        plays,
+        songLinks(song),
+        favouriteButton(song),
+      ]),
+    );
   });
   songs.replaceChildren(title, list.element, footer);
 }
@@ -245,7 +253,7 @@ function newSongs({ available_from, count, songs: entries }) {
             {},
             songName(song),
             matchButton(song),
-            el("span", { class: "muted" }, formatDate(first_played)),
+            el("span", { class: "date muted" }, formatDate(first_played)),
           ),
         ),
       ),
