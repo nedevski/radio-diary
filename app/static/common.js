@@ -188,12 +188,41 @@ export function external(href, label) {
   return el("a", { href, target: "_blank", rel: "noopener" }, label);
 }
 
-/** Direct Spotify link if the song is matched, otherwise search links. */
+/** Play a song in Spotify's player at the bottom of the page. */
+function play(song) {
+  const close = el("button", { type: "button", onclick: () => player.remove() }, "Close");
+  const player = el(
+    "aside",
+    { class: "player", "aria-label": "Player" },
+    el("iframe", {
+      src: `https://open.spotify.com/embed/track/${song.spotify_id}`,
+      title: `Spotify player: ${song.artist} - ${song.title}`,
+      allow: "autoplay; encrypted-media; clipboard-write; fullscreen; picture-in-picture",
+      height: 80,
+    }),
+    close,
+  );
+  document.querySelector(".player")?.remove();
+  document.body.append(player);
+}
+
+/** Play button and direct Spotify link if the song is matched, otherwise search links. */
 export function songLinks(song) {
   const search = encodeURIComponent(`${song.artist} ${song.title}`);
   return el(
     "span",
     { class: "links" },
+    song.spotify_id &&
+      el(
+        "button",
+        {
+          type: "button",
+          class: "play",
+          "aria-label": `Play ${song.title}`,
+          onclick: () => play(song),
+        },
+        "▶ Play",
+      ),
     song.spotify_id
       ? external(`https://open.spotify.com/track/${song.spotify_id}`, "Spotify")
       : external(`https://open.spotify.com/search/${search}`, "Search Spotify"),

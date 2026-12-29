@@ -26,7 +26,7 @@ def test_login_and_logout(anonymous):
     assert COOKIE not in anonymous.cookies
 
     good = anonymous.post("/login", data=GOOD | {"next": "?station=1"})
-    assert good.headers["location"] == "?station=1"
+    assert good.headers["location"] == "./?station=1"
     cookie = good.headers["set-cookie"]
     assert "HttpOnly" in cookie and "SameSite=lax" in cookie and "Secure" not in cookie
     assert anonymous.get("/").status_code == 200
@@ -66,7 +66,7 @@ def test_next_stays_in_the_app(target):
 
 @pytest.mark.parametrize("target", ["plays?station=1&day=2026-12-29", "?station=2", "admin"])
 def test_next_pages(target):
-    assert safe_next(target) == target
+    assert safe_next(target) == f"./{target}"
 
 
 def test_pages_take_no_parameters(client):

@@ -55,4 +55,7 @@ class Auth:
 
 
 def safe_next(target: str) -> str:
-    return target if target and NEXT_PATTERN.fullmatch(target) else "./"
+    """A relative address in this app. "?station=1" alone would stay on the login page."""
+    if not NEXT_PATTERN.fullmatch(target):
+        return "./"
+    return f"./{target}"

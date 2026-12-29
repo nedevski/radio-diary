@@ -17,7 +17,7 @@ In order of implementation. Each story ends with something that runs. It is comm
 | 2 | Collect plays | Done |
 | 3 | Song list | Done |
 | 4 | Match songs with Spotify | Done, needs a check with real keys |
-| 5 | Station dashboard | To do |
+| 5 | Station dashboard | Done |
 | 6 | Stats page and graph | To do |
 | 7 | Stats insights | To do |
 | 8 | Song page and favourites | To do |

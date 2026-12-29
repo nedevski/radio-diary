@@ -5,7 +5,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Query
 
-from app import queries
+from app import queries, stats
 from app.config import Settings
 from app.db import Database
 from app.matching import Matcher
@@ -66,5 +66,20 @@ def create_api(settings: Settings, db: Database, matcher: Matcher) -> APIRouter:
                 before=parse_cursor(before),
                 limit=limit,
             )
+
+    @api.get("/dashboard")
+    def dashboard(station: int) -> dict:
+        now = today()
+        starts = {"month": now.replace(day=1), "year": now.replace(month=1, day=1)}
+        with db.connect() as conn:
+            check_station(conn, station)
+            return {
+                "recent": queries.plays(conn, station_id=station, limit=10)["plays"],
+                "top": {
+                    "month": stats.top_songs(conn, station, starts["month"]),
+                    "year": stats.top_songs(conn, station, starts["year"]),
+                    "lifetime": stats.top_songs(conn, station),
+                },
+            }
 
     return api
