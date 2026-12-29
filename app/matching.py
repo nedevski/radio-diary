@@ -6,6 +6,7 @@ import sqlite3
 import threading
 
 from app.db import Database
+from app.names import create_song
 from app.spotify import KeysRejected, RateLimited, SpotifyClient, SpotifyError, Track
 from app.sync import HOUR, now_ms
 from app.text import (
@@ -14,6 +15,7 @@ from app.text import (
     artist_score,
     clean,
     first_artist,
+    main_artist,
     short_title,
     title_key,
     title_score,
@@ -104,6 +106,91 @@ def merge(conn: sqlite3.Connection, song_id: int, into_id: int) -> None:
     conn.execute("DELETE FROM songs WHERE id = ?", (song_id,))
 
 
+def link_by_hand(conn: sqlite3.Connection, name_id: int, track: Track) -> int:
+    """Say which track a radio name is. Returns the ID of its song.
+
+    A song that is not on Spotify yet gets the track with all its names. If it already has
+    another track, only this name is wrong, so it moves to a song of its own first.
+    """
+    name = _radio_name(conn, name_id)
+    song_id = name["song_id"] if name["spotify_id"] is None else _separate(conn, name)
+    return apply_track(conn, song_id, track, "manual")
+
+
+def unlink(conn: sqlite3.Connection, name_id: int) -> int:
+    """Remove a wrong track from a radio name, for good. Returns the ID of its song."""
+    name = _radio_name(conn, name_id)
+    song_id = _separate(conn, name)
+    main = main_artist(name["artist_raw"])
+    conn.execute(
+        """UPDATE songs SET artist = ?, title = ?, main_artist = ?, artist_key = ?, title_key = ?,
+            isrc = NULL, spotify_id = NULL, cover_url = NULL, match_status = 'manual',
+            match_score = NULL, next_lookup_at = NULL
+        WHERE id = ?""",
+        (
+            name["artist_raw"],
+            name["title_raw"],
+            main,
+            artist_key(main),
+            title_key(name["title_raw"]),
+            song_id,
+        ),
+    )
+    return song_id
+
+
+def _radio_name(conn: sqlite3.Connection, name_id: int) -> sqlite3.Row:
+    return conn.execute(
+        """SELECT n.id, n.song_id, n.artist_raw, n.title_raw, s.spotify_id
+        FROM radio_names n JOIN songs s ON s.id = n.song_id WHERE n.id = ?""",
+        (name_id,),
+    ).fetchone()
+
+
+def _separate(conn: sqlite3.Connection, name: sqlite3.Row) -> int:
+    """Give a radio name a song of its own, unless it already has one."""
+    others = conn.execute(
+        "SELECT 1 FROM radio_names WHERE song_id = ? AND id != ?", (name["song_id"], name["id"])
+    ).fetchone()
+    if not others:
+        return name["song_id"]
+    song_id = create_song(conn, name["artist_raw"], name["title_raw"], now_ms())
+    conn.execute("UPDATE radio_names SET song_id = ? WHERE id = ?", (song_id, name["id"]))
+    return song_id
+
+
+def alias_for(conn: sqlite3.Connection, artist: str) -> str | None:
+    """The name to search for instead, if the artist has one. Guests are ignored if needed."""
+    for name in (artist, main_artist(artist)):
+        alias = conn.execute(
+            "SELECT search_artist FROM artist_aliases WHERE artist_key = ?", (artist_key(name),)
+        ).fetchone()
+        if alias:
+            return alias["search_artist"]
+    return None
+
+
+def save_alias(conn: sqlite3.Connection, radio_artist: str, search_artist: str) -> int:
+    """Save an alias. Returns how many unmatched songs will be looked up again."""
+    key = artist_key(radio_artist)
+    conn.execute(
+        """INSERT INTO artist_aliases (artist_key, radio_artist, search_artist) VALUES (?, ?, ?)
+        ON CONFLICT DO UPDATE SET radio_artist = excluded.radio_artist,
+            search_artist = excluded.search_artist""",
+        (key, radio_artist, search_artist),
+    )
+    unmatched = conn.execute(
+        "SELECT id, artist, artist_key FROM songs WHERE match_status = 'unmatched'"
+    ).fetchall()
+    again = [
+        (song["id"],)
+        for song in unmatched
+        if key in (song["artist_key"], artist_key(song["artist"]))
+    ]
+    conn.executemany("UPDATE songs SET match_status = 'pending' WHERE id = ?", again)
+    return len(again)
+
+
 class Matcher:
     """Looks up new songs one by one in the background."""
 
@@ -158,11 +245,7 @@ class Matcher:
             ).fetchone()
             if song is None:
                 return None
-            alias = conn.execute(
-                "SELECT search_artist FROM artist_aliases WHERE artist_key = ?",
-                (artist_key(song["artist"]),),
-            ).fetchone()
-        artist = alias["search_artist"] if alias else song["artist"]
+            artist = alias_for(conn, song["artist"]) or song["artist"]
 
         # A song only counts as unmatched after a real answer. Otherwise it stays in the queue.
         try:

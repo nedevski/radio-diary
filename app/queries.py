@@ -165,3 +165,59 @@ def set_favourite(conn: sqlite3.Connection, song_id: int, now: int | None) -> bo
     return bool(
         conn.execute("UPDATE songs SET favorited_at = ? WHERE id = ?", (now, song_id)).rowcount
     )
+
+
+def unmatched_songs(conn: sqlite3.Connection, limit: int, offset: int) -> list[dict]:
+    """Songs that were not found on Spotify, the most played first."""
+    rows = conn.execute(
+        f"""SELECT min(n.id) AS name_id, count(*) AS plays, {SONG_COLUMNS}
+        FROM songs s JOIN radio_names n ON n.song_id = s.id
+        JOIN plays p ON p.radio_name_id = n.id JOIN stations st ON st.id = p.station_id
+        WHERE s.match_status = 'unmatched' AND st.deleted_at IS NULL
+        GROUP BY s.id ORDER BY plays DESC, s.id LIMIT ? OFFSET ?""",  # noqa: S608 - fixed text
+        (limit, offset),
+    )
+    return [{"song": song(row), "plays": row["plays"], "name_id": row["name_id"]} for row in rows]
+
+
+def station_health(conn: sqlite3.Connection, since: int) -> list[dict]:
+    """Per station: songs on Spotify, the last sync, and failures and gaps after "since"."""
+    songs = {
+        row["station_id"]: row
+        for row in conn.execute(
+            """SELECT station_id, count(*) AS songs, count(spotify_id) AS matched FROM (
+                SELECT DISTINCT t.station_id, s.id, s.spotify_id
+                FROM (SELECT DISTINCT station_id, radio_name_id FROM plays) t
+                JOIN radio_names n ON n.id = t.radio_name_id JOIN songs s ON s.id = n.song_id
+            ) GROUP BY station_id"""
+        )
+    }
+    gaps = conn.execute(
+        """SELECT station_id, gap_from, gap_to FROM sync_runs
+        WHERE gap_from IS NOT NULL AND ran_at >= ? ORDER BY gap_from DESC""",
+        (since,),
+    ).fetchall()
+    runs = conn.execute(
+        """SELECT st.id, st.name, st.active, last.ran_at AS last_run, last.error,
+            (SELECT max(ran_at) FROM sync_runs WHERE station_id = st.id AND ok) AS last_ok,
+            (SELECT count(*) FROM sync_runs WHERE station_id = st.id AND NOT ok AND ran_at >= ?)
+                AS failures
+        FROM stations st LEFT JOIN sync_runs last
+            ON last.id = (SELECT max(id) FROM sync_runs WHERE station_id = st.id)
+        WHERE st.deleted_at IS NULL ORDER BY st.sort_order, st.id""",
+        (since,),
+    ).fetchall()
+    return [
+        dict(run)
+        | {
+            "active": bool(run["active"]),
+            "songs": songs[run["id"]]["songs"] if run["id"] in songs else 0,
+            "matched": songs[run["id"]]["matched"] if run["id"] in songs else 0,
+            "gaps": [
+                {"from": gap["gap_from"], "to": gap["gap_to"]}
+                for gap in gaps
+                if gap["station_id"] == run["id"]
+            ],
+        }
+        for run in runs
+    ]

@@ -1,5 +1,6 @@
 """The few Spotify calls the app needs. They only read the public catalogue."""
 
+import math
 import re
 import threading
 import time
@@ -70,6 +71,7 @@ class SpotifyClient:
         self._token = ""
         self._token_expires = 0.0
         self._last_call = 0.0
+        self._blocked_until = 0.0
 
     def search(self, text: str) -> list[Track]:
         params = {"q": text, "type": "track", "limit": 10, "market": MARKET}
@@ -116,6 +118,10 @@ class SpotifyClient:
         return self._token
 
     def _call(self, method: str, url: str, **options) -> httpx.Response:
+        # A lookup by hand must not call either while Spotify asked to wait.
+        blocked = self._blocked_until - time.monotonic()
+        if blocked > 0:
+            raise RateLimited(math.ceil(blocked))
         time.sleep(max(0.0, self._last_call + SECONDS_BETWEEN_CALLS - time.monotonic()))
         try:
             response = self._http.request(method, url, **options)
@@ -125,7 +131,9 @@ class SpotifyClient:
             self._last_call = time.monotonic()
         if response.status_code == 429:
             wait = response.headers.get("retry-after", "")
-            raise RateLimited(max(1, int(wait)) if wait.isdecimal() else 60)
+            seconds = max(1, int(wait)) if wait.isdecimal() else 60
+            self._blocked_until = time.monotonic() + seconds
+            raise RateLimited(seconds)
         if response.status_code >= 500:
             raise SpotifyError(f"Spotify answered with error {response.status_code}")
         return response

@@ -1,6 +1,15 @@
-// Adding, editing, ordering, pausing and deleting stations.
+// Adding, editing, ordering, pausing and deleting stations, and how their syncs are doing.
 
-import { actionButton, api, el, formatTime, show } from "./common.js";
+import {
+  actionButton,
+  api,
+  el,
+  formatMoment,
+  formatNumber,
+  formatTime,
+  plural,
+  show,
+} from "./common.js";
 
 const save = (path, method, body) => api(`admin/stations${path}`, { method, body });
 
@@ -134,4 +143,78 @@ export function stations() {
   showForm();
   show(list, reload);
   return el("section", { class: "card" }, el("h2", {}, "Stations"), list, form);
+}
+
+const minutes = ({ from, to }) => Math.round((to - from) / 60_000);
+
+function duration(total) {
+  const hours = Math.floor(total / 60);
+  return hours ? `${formatNumber(hours)} h ${total % 60} min` : `${total} min`;
+}
+
+function gapSummary(gaps) {
+  if (!gaps.length) return "None";
+  const total = gaps.reduce((sum, gap) => sum + minutes(gap), 0);
+  return el(
+    "details",
+    {},
+    el("summary", {}, `${plural(gaps.length, "gap")}, ${duration(total)}`),
+    gaps.map((gap) =>
+      el("div", { class: "muted" }, `${formatMoment(gap.from)}, ${duration(minutes(gap))}`),
+    ),
+  );
+}
+
+function healthRow(station) {
+  const { name, active, last_ok, error, failures, gaps, songs, matched } = station;
+  const share = songs ? ` (${Math.floor((matched / songs) * 100)}%)` : "";
+  return el(
+    "tr",
+    {},
+    el("td", {}, el("strong", {}, name), !active && el("span", { class: "muted" }, " · paused")),
+    el(
+      "td",
+      {},
+      last_ok ? formatMoment(last_ok) : "Never",
+      error && el("div", { class: "error" }, `Last try failed: ${error}`),
+    ),
+    el("td", {}, failures ? formatNumber(failures) : "None"),
+    el("td", {}, gapSummary(gaps)),
+    el("td", {}, `${formatNumber(matched)} of ${formatNumber(songs)}${share}`),
+  );
+}
+
+export function health() {
+  const content = el("div");
+  show(content, async () => {
+    const data = await api("admin/health");
+    const names = [
+      "Station",
+      "Last sync",
+      `Failed syncs, ${data.days} days`,
+      `Missed time, ${data.days} days`,
+      "Songs on Spotify",
+    ];
+    content.append(
+      el(
+        "div",
+        { class: "scroll" },
+        el(
+          "table",
+          { class: "health" },
+          el(
+            "thead",
+            {},
+            el(
+              "tr",
+              {},
+              names.map((name) => el("th", { scope: "col" }, name)),
+            ),
+          ),
+          el("tbody", {}, data.stations.map(healthRow)),
+        ),
+      ),
+    );
+  });
+  return el("section", { class: "card" }, el("h2", {}, "Sync health"), content);
 }

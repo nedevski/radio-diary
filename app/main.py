@@ -79,6 +79,7 @@ def create_app(settings: Settings) -> FastAPI:
     app.state.settings = settings
     app.state.db = db
     app.state.syncer = syncer
+    app.state.matcher = matcher
 
     @app.middleware("http")
     async def require_login(request: Request, call_next) -> Response:
@@ -132,7 +133,7 @@ def create_app(settings: Settings) -> FastAPI:
         return response
 
     app.include_router(create_api(settings, db, matcher))
-    app.include_router(create_admin_api(db, syncer))
+    app.include_router(create_admin_api(db, syncer, matcher))
     app.add_api_route("/login", page("login.html"))
     for path, (script, title) in PAGES.items():
         app.add_api_route(path, page("page.html", script=script, title=title))

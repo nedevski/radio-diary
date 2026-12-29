@@ -275,6 +275,28 @@ export function songName(song) {
   );
 }
 
+/** A box to paste the right Spotify link for a name on the radio. */
+export function trackForm(nameId, song, onsaved) {
+  const link = el("input", {
+    required: true,
+    "aria-label": `Spotify link for ${song.artist} - ${song.title}`,
+    placeholder: "https://open.spotify.com/track/…",
+  });
+  const form = el("form", { class: "actions", onsubmit: (event) => event.preventDefault() }, link);
+  form.append(
+    actionButton(
+      "Save",
+      async () => {
+        if (!form.reportValidity()) return;
+        const body = { link: link.value };
+        onsaved(await api(`admin/names/${nameId}/track`, { method: "PUT", body }));
+      },
+      { type: "submit" },
+    ),
+  );
+  return form;
+}
+
 /** Show the first page of a list and a "Load more" button for the rest. */
 export function loadMore(first, fetchPage, addRows) {
   const footer = el("div", { class: "more" });

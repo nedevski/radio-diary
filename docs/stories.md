@@ -22,7 +22,7 @@ In order of implementation. Each story ends with something that runs. It is comm
 | 7 | Stats insights | Done |
 | 8 | Song page and favourites | Done |
 | 9 | Manage stations | Done |
-| 10 | Manage matches and sync health | To do |
+| 10 | Manage matches and sync health | Done, needs a check with real keys |
 
 Deploy story 2 as soon as it works. The feeds only go back about two hours, so history starts on that day.
 

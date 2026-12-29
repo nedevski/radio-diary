@@ -1,5 +1,6 @@
 import { playsChart } from "./chart.js";
 import {
+  actionButton,
   api,
   el,
   formatDate,
@@ -13,6 +14,7 @@ import {
   query,
   show,
   songLinks,
+  trackForm,
 } from "./common.js";
 
 const SIZES = [
@@ -147,7 +149,26 @@ function history() {
   return card;
 }
 
-function names(entries) {
+/** The names behind this song, each of which can be moved to the right one. */
+function names(song, entries) {
+  const open = ({ song_id }) => {
+    location.href = `song?id=${song_id}`;
+  };
+  const correct = ({ id: nameId, artist, title: name }) =>
+    el(
+      "details",
+      {},
+      el("summary", {}, song.spotify_id ? "Wrong song?" : "Set the Spotify link"),
+      el(
+        "div",
+        { class: "actions" },
+        trackForm(nameId, { artist, title: name }, open),
+        song.spotify_id &&
+          actionButton("Not on Spotify", async () =>
+            open(await api(`admin/names/${nameId}/track`, { method: "DELETE" })),
+          ),
+      ),
+    );
   return el(
     "section",
     { class: "card" },
@@ -155,8 +176,14 @@ function names(entries) {
     el(
       "ul",
       { class: "names" },
-      entries.map(({ artist, title: name, plays }) =>
-        el("li", {}, `${artist} - ${name} `, el("span", { class: "muted" }, plural(plays, "play"))),
+      entries.map((entry) =>
+        el(
+          "li",
+          {},
+          `${entry.artist} - ${entry.title} `,
+          el("span", { class: "muted" }, plural(entry.plays, "play")),
+          correct(entry),
+        ),
       ),
     ),
   );
@@ -167,7 +194,8 @@ show(main, async () => {
   const { song, stations, names: radioNames } = await api(`songs/${id}`);
   document.title = `${song.title} · Radio songs`;
   main.replaceChildren(title(song));
-  if (stations.length) main.append(totals(stations), graph(), history());
+  if (stations.length) main.append(totals(stations), graph());
   else main.append(el("p", { class: "muted" }, "No current station has played this song."));
-  main.append(names(radioNames));
+  main.append(names(song, radioNames));
+  if (stations.length) main.append(history());
 });

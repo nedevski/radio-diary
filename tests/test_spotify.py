@@ -87,6 +87,21 @@ def test_errors(answer, error):
         assert caught.value.seconds == 42
 
 
+def test_no_calls_while_spotify_asked_to_wait(monkeypatch):
+    api, requests = client(
+        httpx.Response(429, headers={"retry-after": "42"}), httpx.Response(200, json=TRACK)
+    )
+    with pytest.raises(RateLimited):
+        api.search("x")
+    with pytest.raises(RateLimited) as caught:
+        api.track("x")
+    assert caught.value.seconds == 42
+    assert len(requests) == 2  # the token and the first search
+    now = spotify.time.monotonic()
+    monkeypatch.setattr(spotify.time, "monotonic", lambda: now + 43)
+    assert api.track("x").title == "Numb"
+
+
 def test_rejected_keys():
     http = httpx.Client(transport=httpx.MockTransport(lambda request: httpx.Response(400)))
     with pytest.raises(KeysRejected, match="SPOTIFY_CLIENT_SECRET"):

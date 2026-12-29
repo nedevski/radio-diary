@@ -1,17 +1,23 @@
 """The JSON API behind the admin page."""
 
 import sqlite3
+from typing import Annotated
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel
 
-from app import queries
+from app import matching, queries
 from app.config import MOUNT_PATTERN
 from app.db import Database
 from app.feed import FeedError
-from app.sync import Syncer, now_ms
+from app.matching import Matcher
+from app.spotify import SpotifyError, parse_track_link
+from app.sync import HOUR, Syncer, now_ms
+from app.text import clean
 
 MAX_NAME = 60
+HEALTH_DAYS = 30
+UNMATCHED_SONGS = 25
 TEST_SONGS = 5
 
 
@@ -29,6 +35,15 @@ class Station(NewStation):
 
 class Order(BaseModel):
     ids: list[int]
+
+
+class TrackLink(BaseModel):
+    link: str
+
+
+class Alias(BaseModel):
+    radio_artist: str
+    search_artist: str
 
 
 def check_mount(mount: str) -> str:
@@ -51,7 +66,7 @@ def find_mount(conn: sqlite3.Connection, mount: str) -> sqlite3.Row | None:
     ).fetchone()
 
 
-def create_admin_api(db: Database, syncer: Syncer) -> APIRouter:
+def create_admin_api(db: Database, syncer: Syncer, matcher: Matcher) -> APIRouter:
     api = APIRouter(prefix="/api/admin")
 
     @api.post("/stations/test")
@@ -134,6 +149,73 @@ def create_admin_api(db: Database, syncer: Syncer) -> APIRouter:
             ).rowcount
             if not deleted:
                 raise HTTPException(404, "This station does not exist")
+        return {}
+
+    @api.get("/health")
+    def health() -> dict:
+        with db.connect() as conn:
+            since = now_ms() - HEALTH_DAYS * 24 * HOUR
+            return {"days": HEALTH_DAYS, "stations": queries.station_health(conn, since)}
+
+    @api.get("/unmatched")
+    def unmatched(offset: Annotated[int, Query(ge=0, le=1_000_000)] = 0) -> dict:
+        with db.connect() as conn:
+            songs = queries.unmatched_songs(conn, UNMATCHED_SONGS + 1, offset)
+        more = len(songs) > UNMATCHED_SONGS
+        return {
+            "songs": songs[:UNMATCHED_SONGS],
+            "next": offset + UNMATCHED_SONGS if more else None,
+        }
+
+    def check_radio_name(conn: sqlite3.Connection, name_id: int) -> None:
+        if not conn.execute("SELECT 1 FROM radio_names WHERE id = ?", (name_id,)).fetchone():
+            raise HTTPException(404, "This name does not exist")
+
+    @api.put("/names/{name_id}/track")
+    def link_name(name_id: int, track_link: TrackLink) -> dict:
+        """Set the right Spotify track for a radio name."""
+        track_id = parse_track_link(track_link.link)
+        if track_id is None:
+            raise HTTPException(
+                422, "Paste a link to a song, like https://open.spotify.com/track/..."
+            )
+        with db.connect() as conn:
+            check_radio_name(conn, name_id)
+        try:
+            track = matcher.spotify.track(track_id)
+        except SpotifyError as error:
+            raise HTTPException(503, f"Not saved: {error}") from error
+        if track is None:
+            raise HTTPException(422, "Spotify does not know this song")
+        with db.transaction() as conn:
+            return {"song_id": matching.link_by_hand(conn, name_id, track)}
+
+    @api.delete("/names/{name_id}/track")
+    def unlink_name(name_id: int) -> dict:
+        with db.transaction() as conn:
+            check_radio_name(conn, name_id)
+            return {"song_id": matching.unlink(conn, name_id)}
+
+    @api.get("/aliases")
+    def aliases() -> dict:
+        with db.connect() as conn:
+            rows = conn.execute("SELECT * FROM artist_aliases ORDER BY radio_artist").fetchall()
+        return {"aliases": [dict(row) for row in rows]}
+
+    @api.post("/aliases")
+    def add_alias(alias: Alias) -> dict:
+        radio_artist, search_artist = alias.radio_artist.strip(), alias.search_artist.strip()
+        if not clean(radio_artist) or not clean(search_artist):
+            raise HTTPException(422, "Fill in both names")
+        with db.transaction() as conn:
+            again = matching.save_alias(conn, radio_artist, search_artist)
+        matcher.notify()
+        return {"looked_up_again": again}
+
+    @api.delete("/aliases")
+    def delete_alias(artist_key: str) -> dict:
+        with db.connect() as conn:
+            conn.execute("DELETE FROM artist_aliases WHERE artist_key = ?", (artist_key,))
         return {}
 
     return api

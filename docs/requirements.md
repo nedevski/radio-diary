@@ -56,6 +56,7 @@ The ISRC is the official ID. It identifies a recording, so it is optional and th
 
 - A different version or length still counts as the same song. There are no length or version checks.
 - Before comparing: lowercase, remove punctuation and accents, convert Cyrillic to Latin, ignore text in brackets, and split joint artists (`/`, `,`, `&`, `x`, `FT.`, `И`).
+- A match can be corrected by pasting a Spotify link, or removed, for one radio spelling at a time. The app never changes a match that was set by hand.
 - Artist aliases cover names that similarity cannot match, such as `ЕЛ ЗЕТ` and `LZ`.
 - Two radio spellings are the same song if they resolve to the same ISRC, the same Spotify track, or the same Spotify artist and title. The ISRC alone is not enough, because Spotify often lists several for one song.
 - No AI. No manual approval step.
@@ -150,7 +151,7 @@ Lifetime follows the same rule, based on how much data there is.
 
 The bar size can be changed by hand. Weeks start on Monday. Hovering shows the dates, plays, different songs, top song and change from the previous bar. Incomplete weeks or months and data gaps are marked. Below the graph: top songs, top artists, songs heard for the first time (hidden for the first 30 days of data, when everything is new), comparison with the previous period, and an hour-by-weekday heatmap.
 
-**Song page.** Every play with date, time and station, a plays graph, the Spotify player and a favourite button.
+**Song page.** Every play with date, time and station, a plays graph, the Spotify player and a favourite button. Also the radio spellings of the song, each with a way to correct its match.
 
 **Favourites.** Saved songs, with when and where each was last played.
 
