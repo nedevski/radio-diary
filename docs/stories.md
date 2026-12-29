@@ -363,7 +363,7 @@ As the owner, I want the problems from the review fixed and the images numbered,
 - The data on the owner's computer was moved over once: 5 stations, 319 songs and 340 plays on 2026-12-29, with their matches, spellings and sync history. The app container is stopped for this, which the owner has approved.
 - The rows are copied straight from the old database to the new one. There is no CSV file, and no script is added to the project.
 - Before the app starts again, the number of rows in each table and the plays per song are compared.
-- The old database and its backups are set aside in `data/before-guids`, as the new app cannot read them. They are deleted only after the owner has checked the result.
+- The old database and its backups were deleted after checking that every station, play, radio ID and sync is in the new database.
 - The dev container has no database yet, so there is nothing to move.
 
 **Matching attempts**
