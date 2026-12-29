@@ -52,6 +52,7 @@ def create_api(settings: Settings, db: Database, matcher: Matcher) -> APIRouter:
             return {
                 "today": today().isoformat(),
                 "timezone": settings.timezone.key,
+                "user": settings.username,
                 "stations": queries.stations(conn),
                 "last_sync": queries.last_sync(conn),
                 "sync_problems": queries.sync_problems(conn),

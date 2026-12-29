@@ -64,7 +64,7 @@ const sizes = el(
 );
 
 const overview = el("div", { class: "stack-gap" });
-const songs = el("section", { class: "card" });
+const songs = el("section", {});
 const details = el("div", { class: "stack-gap" });
 
 main.append(
@@ -72,7 +72,7 @@ main.append(
   el(
     "div",
     { class: "filters" },
-    el("label", {}, "Station ", station),
+    station,
     ranges,
     el("label", {}, "From ", from),
     el("label", {}, "to ", to),
@@ -112,7 +112,7 @@ function tile(label, name, { totals, previous }) {
   }
   return el(
     "div",
-    { class: "card tile" },
+    { class: "tile" },
     el("span", { class: "muted" }, label),
     el("strong", {}, formatNumber(value)),
     comparison,
@@ -155,10 +155,10 @@ async function load() {
         ),
         el(
           "section",
-          { class: "card" },
+          {},
           el(
             "div",
-            { class: "card-title" },
+            { class: "section-title" },
             el("h2", {}, `Plays, ${period(data.from, data.to)}`),
             sizes,
           ),
@@ -201,7 +201,7 @@ function artists(entries) {
     entries.map(({ artist, plays, songs: count }) => [
       el(
         "span",
-        { class: "song" },
+        { class: "label" },
         el("span", { class: "title" }, artist),
         el("span", { class: "muted" }, plural(count, "song")),
       ),
@@ -210,7 +210,7 @@ function artists(entries) {
   );
   return el(
     "section",
-    { class: "card" },
+    {},
     el("h2", {}, "Top artists"),
     entries.length ? list.element : el("p", { class: "muted" }, "No artists in this period."),
   );
@@ -239,7 +239,7 @@ function newSongs({ available_from, count, songs: entries }) {
       ),
     ];
   }
-  return el("section", { class: "card" }, el("h2", {}, "Heard for the first time"), content);
+  return el("section", {}, el("h2", {}, "Heard for the first time"), content);
 }
 
 function heatmap({ plays, days: dayCounts }) {
@@ -283,7 +283,7 @@ function heatmap({ plays, days: dayCounts }) {
 
   return el(
     "section",
-    { class: "card" },
+    {},
     el("h2", {}, "Plays by weekday and hour"),
     values.length
       ? [

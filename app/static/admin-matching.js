@@ -4,7 +4,6 @@ import {
   actionButton,
   api,
   el,
-  formatNumber,
   loadMore,
   plural,
   query,
@@ -20,8 +19,8 @@ function unmatchedRow({ song, plays, name_id }) {
     "tr",
     {},
     el("td", {}, songName(song)),
-    el("td", {}, formatNumber(plays)),
-    el("td", {}, songLinks(song)),
+    el("td", {}, plural(plays, "play")),
+    el("td", {}, songLinks(song, { withText: true })),
     el(
       "td",
       {},
@@ -74,7 +73,7 @@ export function unmatched() {
   });
   return el(
     "section",
-    { class: "card" },
+    {},
     el("h2", {}, "Songs not found on Spotify"),
     (!configured || pending > 0) && el("p", { class: "muted" }, waiting),
     content,
@@ -132,7 +131,7 @@ export function aliases() {
   show(list, reload);
   return el(
     "section",
-    { class: "card" },
+    {},
     el("h2", {}, "Artist names"),
     el(
       "p",

@@ -2,9 +2,10 @@ import {
   addDays,
   api,
   el,
-  formatDate,
   formatDay,
+  formatLongDate,
   formatTime,
+  iconButton,
   loadMore,
   main,
   params,
@@ -23,22 +24,21 @@ const station = stationSelect(filters.station, () => change({ station: station.v
 const day = el("input", {
   type: "date",
   max: status.today,
+  "aria-label": "Day",
   onchange: () => change({ day: day.value }),
 });
-const previous = el("button", { type: "button", onclick: () => move(-1) }, "‹ Previous day");
-const next = el("button", { type: "button", onclick: () => move(1) }, "Next day ›");
+const previous = iconButton("chevron-left", "Previous day", () => move(-1));
+const next = iconButton("chevron-right", "Next day", () => move(1));
 const anyDay = el("button", { type: "button", onclick: () => change({ day: "" }) }, "All days");
-const results = el("section", { class: "card" });
+const results = el("section", {});
 
 main.append(
   el("h1", {}, "Songs"),
   el(
     "div",
     { class: "filters" },
-    el("label", {}, "Station ", station),
-    el("label", {}, "Day ", day),
-    previous,
-    next,
+    station,
+    el("div", { class: "group" }, previous, day, next),
     anyDay,
   ),
   results,
@@ -63,22 +63,20 @@ function row({ started_at, station: name, radio_id, radio_name, song }) {
   return el(
     "tr",
     {},
-    el(
-      "td",
-      { class: "time" },
-      formatTime(started_at),
-      !filters.day && el("small", { class: "muted" }, formatDate(started_at)),
-    ),
-    el("td", {}, name),
+    el("td", { class: "time muted" }, formatTime(started_at)),
     el("td", { title: `On the radio: ${radio_name}` }, songName(song)),
-    el("td", {}, songLinks(song)),
+    el("td", { class: "station" }, name),
     el(
       "td",
-      { class: "ids muted" },
+      { class: "ids" },
       ids.map(([label, id]) => el("span", {}, `${label} `, el("code", {}, id))),
     ),
+    el("td", {}, songLinks(song)),
   );
 }
+
+const dayRow = (name) =>
+  el("tr", { class: "day" }, el("th", { colspan: 5, scope: "rowgroup" }, name));
 
 let request = 0;
 
@@ -99,30 +97,16 @@ async function load() {
       results.replaceChildren(el("p", { class: "muted" }, `No songs${when}.`));
       return;
     }
-    const footer = loadMore(page, fetchPage, ({ plays }) => body.append(...plays.map(row)));
-    results.replaceChildren(
-      el(
-        "div",
-        { class: "scroll" },
-        el(
-          "table",
-          { class: "stack" },
-          el(
-            "thead",
-            {},
-            el(
-              "tr",
-              {},
-              ["Time", "Station", "Song", "Listen", "IDs"].map((name) =>
-                el("th", { scope: "col" }, name),
-              ),
-            ),
-          ),
-          body,
-        ),
-      ),
-      footer,
-    );
+    let lastDay;
+    const footer = loadMore(page, fetchPage, ({ plays }) => {
+      for (const play of plays) {
+        const name = formatLongDate(play.started_at);
+        if (name !== lastDay) body.append(dayRow(name));
+        lastDay = name;
+        body.append(row(play));
+      }
+    });
+    results.replaceChildren(el("div", { class: "scroll plays" }, el("table", {}, body)), footer);
   });
 }
 

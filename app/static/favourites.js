@@ -1,6 +1,6 @@
-import { api, el, formatMoment, formatNumber, main, show, songLinks, songName } from "./common.js";
+import { api, el, formatMoment, main, plural, show, songLinks, songName } from "./common.js";
 
-const results = el("section", { class: "card" });
+const results = el("section", {});
 main.append(el("h1", {}, "Favourites"), results);
 
 const row = ({ song, plays, last_played, station }) =>
@@ -8,16 +8,16 @@ const row = ({ song, plays, last_played, station }) =>
     "tr",
     {},
     el("td", {}, songName(song)),
-    el("td", {}, songLinks(song)),
     el("td", {}, last_played ? `${formatMoment(last_played)}, ${station}` : "Not played"),
-    el("td", {}, formatNumber(plays)),
+    el("td", {}, plural(plays, "play")),
+    el("td", {}, songLinks(song)),
   );
 
 show(results, async () => {
   const { favourites } = await api("favourites");
   if (!favourites.length) {
     results.append(
-      el("p", { class: "muted" }, "No favourites yet. Press ☆ next to a song to add it."),
+      el("p", { class: "muted" }, "No favourites yet. Press the star next to a song to add it."),
     );
     return;
   }
@@ -27,14 +27,14 @@ show(results, async () => {
       { class: "scroll" },
       el(
         "table",
-        {},
+        { class: "stack" },
         el(
           "thead",
           {},
           el(
             "tr",
             {},
-            ["Song", "Listen", "Last played", "Plays"].map((name) =>
+            ["Song", "Last played", "Plays", "Links"].map((name) =>
               el("th", { scope: "col" }, name),
             ),
           ),

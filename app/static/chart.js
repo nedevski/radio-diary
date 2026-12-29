@@ -4,6 +4,7 @@ import "./vendor/chart.umd.js";
 import { el, formatDay, formatNumber, percent, plural } from "./common.js";
 
 const { Chart } = globalThis;
+Chart.defaults.font.family = "Onest, system-ui, sans-serif";
 const dark = matchMedia("(prefers-color-scheme: dark)");
 const color = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
@@ -111,10 +112,11 @@ function draw(canvas, { buckets, bucket: size }, details) {
         tooltip: {
           displayColors: false,
           padding: 12,
+          cornerRadius: 10,
           bodySpacing: 4,
           backgroundColor: color("--text"),
-          titleColor: color("--surface"),
-          bodyColor: color("--surface"),
+          titleColor: color("--page"),
+          bodyColor: color("--page"),
           callbacks: {
             title: ([{ dataIndex }]) => fullLabel(buckets[dataIndex], size),
             label: ({ dataIndex }) => lines(dataIndex),
@@ -155,8 +157,11 @@ export function playsChart(data, { details = true } = {}) {
     chart?.destroy();
     chart = draw(canvas, data, details);
   };
-  // The canvas needs a size, so it is drawn once it is on the page.
-  requestAnimationFrame(redraw);
+  // The canvas needs a size and the font, so it is drawn once both are there.
+  requestAnimationFrame(async () => {
+    await document.fonts.load("12px Onest");
+    if (canvas.isConnected) redraw();
+  });
   dark.addEventListener("change", redraw);
   const destroy = () => {
     dark.removeEventListener("change", redraw);

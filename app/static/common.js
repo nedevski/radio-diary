@@ -5,7 +5,6 @@ const PAGES = [
   ["plays", "Songs"],
   ["stats", "Stats"],
   ["favourites", "Favourites"],
-  ["admin", "Admin"],
 ];
 
 export const main = document.querySelector("main");
@@ -96,6 +95,37 @@ export function actionButton(label, action, props = {}) {
   return button;
 }
 
+const icon = (name) => el("span", { class: `icon icon-${name}`, "aria-hidden": "true" });
+
+function userMenu(current) {
+  const menu = el(
+    "details",
+    { class: "user-menu" },
+    el(
+      "summary",
+      {},
+      el("span", { class: "avatar" }, icon("user")),
+      el("span", { class: "user-name" }),
+      icon("chevron-down"),
+    ),
+    el(
+      "div",
+      { class: "menu" },
+      el("a", { href: "admin", "aria-current": current === "admin" && "page" }, "Admin"),
+      el("form", { method: "post", action: "logout" }, el("button", {}, "Log out")),
+    ),
+  );
+  document.addEventListener("click", ({ target }) => {
+    if (!menu.contains(target)) menu.open = false;
+  });
+  menu.addEventListener("keydown", ({ key }) => {
+    if (key !== "Escape" || !menu.open) return;
+    menu.open = false;
+    menu.querySelector("summary").focus();
+  });
+  return menu;
+}
+
 function header() {
   const current = location.pathname.split("/").pop() || "./";
   return el(
@@ -105,7 +135,7 @@ function header() {
       "a",
       { class: "brand", href: "./" },
       el("img", { src: "static/icon.svg", alt: "", width: 24, height: 24 }),
-      "Radio songs",
+      el("span", {}, "Radio songs"),
     ),
     el(
       "nav",
@@ -115,7 +145,7 @@ function header() {
       ),
     ),
     el("span", { class: "muted last-sync" }),
-    el("form", { method: "post", action: "logout" }, el("button", {}, "Log out")),
+    userMenu(current),
   );
 }
 
@@ -137,9 +167,18 @@ const timeFormat = new Intl.DateTimeFormat("en-GB", { ...formats.time, timeZone 
 const dateFormat = new Intl.DateTimeFormat("en-GB", { ...formats.date, timeZone });
 const dayFormat = new Intl.DateTimeFormat("en-GB", { ...formats.date, timeZone: "UTC" });
 
+const longDateFormat = new Intl.DateTimeFormat("en-GB", {
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+  timeZone,
+});
+
 /** Moments, in milliseconds */
 export const formatTime = (moment) => timeFormat.format(moment);
 export const formatDate = (moment) => dateFormat.format(moment);
+export const formatLongDate = (moment) => longDateFormat.format(moment);
 export const formatMoment = (moment) => `${formatDate(moment)}, ${formatTime(moment)}`;
 /** Days, as "2026-12-29" */
 export const formatDay = (day) => dayFormat.format(new Date(day));
@@ -167,10 +206,17 @@ function warnings() {
   return error ? [...syncing, `Songs are not being matched: ${error}`] : syncing;
 }
 
-document.querySelector(".last-sync").textContent = status.last_sync
-  ? `Synced ${formatMoment(status.last_sync)}`
-  : "Not synced yet";
+function lastSync(moment) {
+  if (!moment) return "Not synced yet";
+  const isToday = formatDate(moment) === formatDay(status.today);
+  return `Synced ${isToday ? formatTime(moment) : formatMoment(moment)}`;
+}
+
+document.querySelector(".user-name").textContent = status.user;
 const problems = warnings();
+const syncText = document.querySelector(".last-sync");
+syncText.textContent = lastSync(status.last_sync);
+syncText.classList.toggle("problem", problems.length > 0 || !status.last_sync);
 if (problems.length) {
   main.before(
     el(
@@ -184,7 +230,7 @@ if (problems.length) {
 export function stationSelect(selected, onchange) {
   return el(
     "select",
-    { onchange },
+    { onchange, "aria-label": "Station" },
     el("option", { value: "" }, "All stations"),
     status.stations.map(({ id, name }) =>
       el("option", { value: id, selected: String(id) === String(selected ?? "") }, name),
@@ -192,13 +238,34 @@ export function stationSelect(selected, onchange) {
   );
 }
 
-export function external(href, label) {
-  return el("a", { href, target: "_blank", rel: "noopener" }, label);
+/** An icon that opens another site, with its name next to it or as a tooltip. */
+function external(href, name, label, withText) {
+  return el(
+    "a",
+    {
+      href,
+      target: "_blank",
+      rel: "noopener",
+      class: withText ? "icon-button with-text" : "icon-button",
+      title: !withText && label,
+      "aria-label": !withText && label,
+    },
+    icon(name),
+    withText && label,
+  );
+}
+
+/** A button that only has an icon. */
+export function iconButton(name, label, onclick) {
+  return el(
+    "button",
+    { type: "button", class: "icon-button", title: label, "aria-label": label, onclick },
+    icon(name),
+  );
 }
 
 /** Play a song in Spotify's player at the bottom of the page. */
 function play(song) {
-  const close = el("button", { type: "button", onclick: () => player.remove() }, "Close");
   const player = el(
     "aside",
     { class: "player", "aria-label": "Player" },
@@ -208,7 +275,7 @@ function play(song) {
       allow: "autoplay; encrypted-media; clipboard-write; fullscreen; picture-in-picture",
       height: 80,
     }),
-    close,
+    iconButton("close", "Close the player", () => player.remove()),
   );
   document.querySelector(".player")?.remove();
   document.body.append(player);
@@ -217,7 +284,7 @@ function play(song) {
 /** A star that is filled for favourites. All stars of the same song change together. */
 export function favouriteButton(song) {
   const update = (button, on) => {
-    button.textContent = on ? "★" : "☆";
+    button.replaceChildren(icon(on ? "star-filled" : "star"));
     button.setAttribute("aria-pressed", on);
     button.title = on ? "Remove from favourites" : "Add to favourites";
   };
@@ -232,7 +299,7 @@ export function favouriteButton(song) {
       }
     },
     {
-      class: "favourite",
+      class: "favourite icon-button",
       "data-song": song.id,
       "aria-label": `Favourite: ${song.artist} - ${song.title}`,
     },
@@ -241,37 +308,70 @@ export function favouriteButton(song) {
   return button;
 }
 
-/** Star, play button and Spotify link if the song is matched, otherwise search links. */
-export function songLinks(song) {
+/** Star and links to Spotify and YouTube. Songs that are not matched get a Spotify search. */
+export function songLinks(song, { withText = false } = {}) {
   const search = encodeURIComponent(`${song.artist} ${song.title}`);
+  const found = song.spotify_id;
   return el(
     "span",
     { class: "links" },
     favouriteButton(song),
-    song.spotify_id &&
-      el(
-        "button",
-        {
-          type: "button",
-          class: "play",
-          "aria-label": `Play ${song.title}`,
-          onclick: () => play(song),
-        },
-        "▶ Play",
-      ),
-    song.spotify_id
-      ? external(`https://open.spotify.com/track/${song.spotify_id}`, "Spotify")
-      : external(`https://open.spotify.com/search/${search}`, "Search Spotify"),
-    external(`https://www.youtube.com/results?search_query=${search}`, "YouTube"),
+    found
+      ? external(`https://open.spotify.com/track/${found}`, "spotify", "Spotify", withText)
+      : external(`https://open.spotify.com/search/${search}`, "search", "Search Spotify", withText),
+    external(
+      `https://www.youtube.com/results?search_query=${search}`,
+      "youtube",
+      "YouTube",
+      withText,
+    ),
   );
+}
+
+export function playButton(song) {
+  return el(
+    "button",
+    { type: "button", class: "primary", onclick: () => play(song) },
+    icon("play"),
+    "Play",
+  );
+}
+
+/** The album cover, which plays the song. */
+function cover(song) {
+  if (!song.spotify_id) return el("span", { class: "cover" }, icon("music"));
+  const label = `Play ${song.title}`;
+  return el(
+    "button",
+    {
+      type: "button",
+      class: "cover",
+      title: label,
+      "aria-label": label,
+      onclick: () => play(song),
+    },
+    song.cover_url && el("img", { src: song.cover_url, alt: "", loading: "lazy" }),
+    icon("play"),
+  );
+}
+
+/** "Heroes - 2017 Remaster", with the version less prominent. */
+export function titleParts(title) {
+  const [name, version] = title.split(/\s+-\s+(.*)/);
+  return version ? [name, el("span", { class: "version" }, ` - ${version}`)] : [title];
 }
 
 export function songName(song) {
   return el(
     "span",
     { class: "song" },
-    el("a", { class: "title", href: `song?id=${song.id}` }, song.title),
-    el("span", { class: "muted" }, song.artist),
+    cover(song),
+    el(
+      "span",
+      { class: "label" },
+      el("a", { class: "title", href: `song?id=${song.id}` }, titleParts(song.title)),
+      el("span", { class: "muted" }, song.artist),
+    ),
   );
 }
 
@@ -326,8 +426,8 @@ export function rankedList() {
           el("span", { class: "rank muted" }, element.children.length + 1),
           name,
           extra,
-          el("span", { class: "count", title: plural(plays, "play") }, formatNumber(plays)),
           el("span", { class: "meter", style: `--share: ${plays / most}` }),
+          el("span", { class: "count", title: plural(plays, "play") }, formatNumber(plays)),
         ),
       );
     }

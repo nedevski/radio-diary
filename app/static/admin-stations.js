@@ -142,7 +142,7 @@ export function stations() {
 
   showForm();
   show(list, reload);
-  return el("section", { class: "card" }, el("h2", {}, "Stations"), list, form);
+  return el("section", {}, el("h2", {}, "Stations"), list, form);
 }
 
 const minutes = ({ from, to }) => Math.round((to - from) / 60_000);
@@ -216,5 +216,5 @@ export function health() {
       ),
     );
   });
-  return el("section", { class: "card" }, el("h2", {}, "Sync health"), content);
+  return el("section", {}, el("h2", {}, "Sync health"), content);
 }

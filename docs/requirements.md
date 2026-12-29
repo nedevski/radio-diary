@@ -133,6 +133,8 @@ Expect about 650,000 plays a year with five stations.
 | Login | `/login` |
 | Health check, no login | `/health` |
 
+The menu under the username, on the right of the header, has Admin and Log out.
+
 Page data comes from `/api/...` as JSON. Every page shows a warning when syncing fails or Spotify rejects the keys. The container is unhealthy after two hours without a successful sync.
 
 **Station dashboard.** One per station, in the admin order. Shows the last 10 songs with times, linking to the song list with that station and today filled in. Next to each other: top 10 for this calendar month, this calendar year and lifetime, each linking to stats with the station and period filled in.

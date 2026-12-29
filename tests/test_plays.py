@@ -96,6 +96,7 @@ def test_status(client, db, settings):
     assert status["last_sync"] == 15
     assert status["sync_problems"] == [{"station": "Station 1", "error": "broken", "last_ok": 10}]
     assert status["timezone"] == "Europe/Sofia"
+    assert status["user"] == "me"
 
 
 def test_pages(client):

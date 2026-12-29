@@ -10,10 +10,12 @@ import {
   loadMore,
   main,
   params,
+  playButton,
   plural,
   query,
   show,
   songLinks,
+  titleParts,
   trackForm,
 } from "./common.js";
 
@@ -32,27 +34,32 @@ function title(song) {
   return el(
     "div",
     { class: "song-title" },
-    song.cover_url && el("img", { src: song.cover_url, alt: "", width: 64, height: 64 }),
+    song.cover_url && el("img", { src: song.cover_url, alt: "", width: 88, height: 88 }),
     el(
       "div",
       {},
-      el("h1", {}, song.title),
-      el("span", { class: "muted" }, song.artist),
+      el("h1", {}, titleParts(song.title)),
+      el("p", { class: "artist" }, song.artist),
       ids.length > 0 &&
         el(
           "span",
-          { class: "ids muted" },
+          { class: "ids" },
           ids.map(([label, value]) => el("span", {}, `${label} `, el("code", {}, value))),
         ),
     ),
-    songLinks(song),
+    el(
+      "div",
+      { class: "group" },
+      song.spotify_id && playButton(song),
+      songLinks(song, { withText: true }),
+    ),
   );
 }
 
 const tile = (label, value, note) =>
   el(
     "div",
-    { class: "card tile" },
+    { class: "tile" },
     el("span", { class: "muted" }, label),
     el("strong", {}, value),
     note && el("span", { class: "muted" }, note),
@@ -62,7 +69,7 @@ function totals(stations) {
   const plays = stations.reduce((sum, station) => sum + station.plays, 0);
   const first = stations.reduce((a, b) => (b.first_played < a.first_played ? b : a));
   const last = stations.reduce((a, b) => (b.last_played > a.last_played ? b : a));
-  const counts = stations.map(({ name, plays: count }) => `${name} ${formatNumber(count)}`);
+  const counts = stations.map(({ name, plays: count }) => `${name}: ${formatNumber(count)}`);
   return el(
     "div",
     { class: "tiles" },
@@ -108,14 +115,14 @@ function graph() {
   load();
   return el(
     "section",
-    { class: "card" },
-    el("div", { class: "card-title" }, el("h2", {}, "Plays over time"), sizes),
+    {},
+    el("div", { class: "section-title" }, el("h2", {}, "Plays over time"), sizes),
     content,
   );
 }
 
 function history() {
-  const card = el("section", { class: "card" });
+  const card = el("section", {});
   show(card, async () => {
     const fetchPage = (before) => api(`plays${query({ song: id, before })}`);
     const body = el("tbody");
@@ -171,7 +178,7 @@ function names(song, entries) {
     );
   return el(
     "section",
-    { class: "card" },
+    {},
     el("h2", {}, "Names on the radio"),
     el(
       "ul",

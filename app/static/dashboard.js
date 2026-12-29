@@ -22,10 +22,10 @@ const station = stations.find(({ id }) => id === wanted) ?? stations[0];
 function recent(plays) {
   return el(
     "section",
-    { class: "card" },
+    {},
     el(
       "div",
-      { class: "card-title" },
+      { class: "section-title" },
       el("h2", {}, "Last played"),
       el("a", { href: `plays${query({ station: station.id, day: today })}` }, "All songs today"),
     ),
@@ -52,10 +52,10 @@ function top(title, songs, stats) {
   list.add(songs.map(({ song, plays }) => [songName(song), plays, favouriteButton(song)]));
   return el(
     "section",
-    { class: "card" },
+    {},
     el(
       "div",
-      { class: "card-title" },
+      { class: "section-title" },
       el("h2", {}, title),
       el("a", { href: `stats${query({ station: station.id, ...stats })}` }, "Stats"),
     ),
@@ -83,21 +83,20 @@ async function load() {
 
 if (station) {
   main.append(
-    el(
-      "nav",
-      { class: "tabs", "aria-label": "Stations" },
-      stations.map(({ id, name }) =>
-        el("a", { href: `./?station=${id}`, "aria-current": id === station.id && "page" }, name),
+    ...[
+      el(
+        "nav",
+        { class: "tabs", "aria-label": "Stations" },
+        stations.map(({ id, name }) =>
+          el("a", { href: `./?station=${id}`, "aria-current": id === station.id && "page" }, name),
+        ),
       ),
-    ),
-    el(
-      "h1",
-      {},
-      station.name,
-      !station.active && el("small", { class: "muted" }, " · not syncing"),
-    ),
-    content,
+      el("h1", { class: "visually-hidden" }, station.name),
+      !station.active && el("p", { class: "muted" }, "Paused, so new songs are not collected."),
+      content,
+    ].filter(Boolean),
   );
+  document.querySelector(".tabs [aria-current]").scrollIntoView({ block: "nearest" });
   show(content, load);
   // Keeps an open dashboard current. A failed refresh leaves the old data in place.
   setInterval(() => document.hidden || load().catch(console.error), REFRESH);
