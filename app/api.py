@@ -12,6 +12,8 @@ from app.db import Database
 from app.matching import Matcher
 from app.sync import now_ms
 
+RECENT = 12  # songs on the dashboard, which are two columns of six on wide screens
+
 Cursor = Annotated[str | None, Query(pattern=r"^[0-9]{1,15}_[0-9]{1,15}$")]
 Limit = Annotated[int, Query(ge=1, le=100)]
 Text = Annotated[str, Query(min_length=1, max_length=100)]
@@ -121,13 +123,14 @@ def create_api(settings: Settings, db: Database, matcher: Matcher) -> APIRouter:
             return search.suggestions(conn, q)
 
     @api.get("/dashboard")
-    def dashboard(station: int) -> dict:
+    def dashboard(station: int | None = None) -> dict:
+        """The latest and the most played songs, of one station or all of them."""
         now = today()
         starts = {"month": now.replace(day=1), "year": now.replace(month=1, day=1)}
         with db.connect() as conn:
             check_station(conn, station)
             return {
-                "recent": queries.plays(conn, station_id=station, limit=10)["plays"],
+                "recent": queries.plays(conn, station_id=station, limit=RECENT)["plays"],
                 "top": {
                     "month": stats.top_songs(conn, station, starts["month"]),
                     "year": stats.top_songs(conn, station, starts["year"]),

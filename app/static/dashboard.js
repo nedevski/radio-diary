@@ -3,8 +3,10 @@ import {
   el,
   favouriteButton,
   formatTime,
+  icon,
   main,
   matchButton,
+  page,
   params,
   query,
   rankedList,
@@ -21,8 +23,22 @@ const REFRESH = 5 * 60 * 1000;
 const CHECK = 60 * 1000;
 
 const { stations } = status;
-const wanted = Number(params.get("station"));
-const station = stations.find(({ id }) => id === wanted) ?? stations[0];
+// Stations used to be at "/?station=1".
+const wanted = page ? Number(page.split("/")[1]) : Number(params.get("station"));
+/** Nothing for all stations */
+const station = stations.find(({ id }) => id === wanted);
+const address = ({ id }) => `station/${id}`;
+if (page ? !station : wanted) location.replace(station ? address(station) : "./");
+
+/** The logo of a play's station, with its name as a tooltip. */
+function stationLogo({ station_id, station: name }) {
+  const logo = stations.find(({ id }) => id === station_id)?.logo;
+  return el(
+    "span",
+    { class: "station-logo", role: "img", title: name, "aria-label": name },
+    logo ? el("img", { src: logo, alt: "", width: 24, height: 24 }) : icon("radio"),
+  );
+}
 
 function recent(plays) {
   return el(
@@ -34,7 +50,7 @@ function recent(plays) {
       el("h2", {}, "Last played"),
       el(
         "a",
-        { href: `plays${query({ station: station.id, day: status.today })}` },
+        { href: `plays${query({ station: station?.id, day: status.today })}` },
         "All songs today",
       ),
     ),
@@ -42,14 +58,15 @@ function recent(plays) {
       ? el(
           "ol",
           { class: "recent" },
-          plays.map(({ started_at, song }) =>
+          plays.map((play) =>
             el(
               "li",
               {},
-              el("span", { class: "time muted" }, formatTime(started_at)),
-              favouriteButton(song),
-              songName(song),
-              songLinks(song),
+              el("span", { class: "time muted" }, formatTime(play.started_at)),
+              !station && stationLogo(play),
+              favouriteButton(play.song),
+              songName(play.song),
+              songLinks(play.song),
             ),
           ),
         )
@@ -74,7 +91,7 @@ function top(title, songs, stats) {
       "div",
       { class: "section-title" },
       el("h2", {}, title),
-      el("a", { href: `stats${query({ station: station.id, ...stats })}` }, "Stats"),
+      el("a", { href: `stats${query({ station: station?.id, ...stats })}` }, "Stats"),
     ),
     songs.length ? list.element : el("p", { class: "muted" }, "No songs yet."),
   );
@@ -109,7 +126,7 @@ let loadedAt;
 
 async function load() {
   loadedAt = Date.now();
-  const data = await api(`dashboard${query({ station: station.id })}`);
+  const data = await api(`dashboard${query({ station: station?.id })}`);
   const { today } = status;
   const month = new Date(today).toLocaleDateString("en-GB", { month: "long", timeZone: "UTC" });
   const year = today.slice(0, 4);
@@ -123,25 +140,28 @@ async function load() {
   );
 }
 
-if (station) {
+if (stations.length) {
   main.append(
     ...[
       el(
         "nav",
         { class: "tabs", "aria-label": "Stations" },
+        el(
+          "a",
+          { href: "./", "aria-current": !station && "page" },
+          el("span", { class: "station-name" }, icon("radio"), "All Stations"),
+        ),
         stations.map((entry) =>
           el(
             "a",
-            {
-              href: `./?station=${entry.id}`,
-              "aria-current": entry.id === station.id && "page",
-            },
+            { href: address(entry), "aria-current": entry === station && "page" },
             stationName(entry),
           ),
         ),
       ),
-      el("h1", { class: "visually-hidden" }, station.name),
-      !station.active && el("p", { class: "muted" }, "Paused, so new songs are not collected."),
+      el("h1", { class: "visually-hidden" }, station?.name ?? "All Stations"),
+      station?.active === false &&
+        el("p", { class: "muted" }, "Paused, so new songs are not collected."),
       content,
     ].filter(Boolean),
   );

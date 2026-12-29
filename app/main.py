@@ -13,7 +13,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 
-from app.access import Access
+from app.access import Access, root
 from app.admin import create_admin_api
 from app.api import create_api
 from app.auth import COOKIE, SESSION_SECONDS, Auth, safe_next
@@ -35,6 +35,7 @@ HERE = Path(__file__).parent
 # Address: (script, title)
 PAGES = {
     "/": ("dashboard", "Stations"),
+    "/station/{station_id:int}": ("dashboard", "Stations"),
     "/plays": ("plays", "Songs"),
     "/stats": ("stats", "Stats"),
     "/song": ("song", "Song"),
@@ -47,7 +48,7 @@ SECURITY_HEADERS = {
     "Content-Security-Policy": (
         "default-src 'self'; img-src 'self' data: https://i.scdn.co https://*.dzcdn.net; "
         "style-src 'self' 'unsafe-inline'; frame-src https://open.spotify.com; "
-        "frame-ancestors 'self'; base-uri 'none'; form-action 'self'"
+        "frame-ancestors 'self'; base-uri 'self'; form-action 'self'"
     ),
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "strict-origin-when-cross-origin",
@@ -174,7 +175,7 @@ def create_app(settings: Settings) -> FastAPI:
         app.include_router(router)
     app.add_api_route("/login", page("login.html"))
     for path, (script, title) in PAGES.items():
-        app.add_api_route(path, page("page.html", script=script, title=title))
+        app.add_api_route(path, page("page.html", root=root(path), script=script, title=title))
 
     access.set_routes([*app.routes, *(route for router in routers for route in router.routes)])
     app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")

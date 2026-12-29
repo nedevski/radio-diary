@@ -18,6 +18,7 @@ def test_everything_else_needs_the_login(anonymous):
     assert response.headers["location"] == "login?next=%3Fstation%3D1%26x%3D2"
     assert anonymous.get("/api/favourites").status_code == 401
     assert anonymous.get("/admin").status_code == 303
+    assert anonymous.get("/station/1").headers["location"] == "../login?next=station%2F1"
 
 
 def test_login_and_logout(anonymous):
@@ -59,13 +60,17 @@ def test_expired_session(settings, db, monkeypatch):
     assert not auth.check_session(session)
 
 
-@pytest.mark.parametrize("target", ["https://evil.example", "//evil.example", "/x", "plays\n", ""])
+@pytest.mark.parametrize(
+    "target",
+    ["https://evil.example", "//evil.example", "/x", "plays\n", "", "station/", "station//x"],
+)
 def test_next_stays_in_the_app(target):
     assert safe_next(target) == "./"
 
 
 @pytest.mark.parametrize(
-    "target", ["plays?station=1&day=2026-12-29", "?station=2", "admin?tab=stations", "match"]
+    "target",
+    ["plays?station=1&day=2026-12-29", "?station=2", "admin?tab=stations", "match", "station/12"],
 )
 def test_next_pages(target):
     assert safe_next(target) == f"./{target}"

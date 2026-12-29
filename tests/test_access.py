@@ -22,6 +22,7 @@ PUBLIC = {
     "/plays",
     "/stats",
     "/song",
+    "/station/{station_id:int}",
     "/api/status",
     "/api/dashboard",
     "/api/plays",
@@ -88,8 +89,8 @@ def test_every_address_needs_the_login_unless_listed(settings, db, public_app, m
     http = client_of(app)
     opened = set()
     for method, path in routes:
-        response = http.request(method, re.sub(r"\{\w+\}", "1", path))
-        login = response.headers.get("location", "").startswith("login")
+        response = http.request(method, re.sub(r"\{[\w:]+\}", "1", path))
+        login = response.headers.get("location", "").removeprefix("../").startswith("login")
         if response.status_code != 401 and not login:
             opened.add((method, path))
     expected = ALWAYS - {("POST", "/login")}  # an empty login goes back to the login page

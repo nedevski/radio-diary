@@ -31,7 +31,7 @@ type Next = Callable[[Request], Awaitable[Response]]
 # Everything that is not listed here needs the login, also when it is added later.
 ALWAYS_OPEN = {("GET", "/health"), ("GET", "/login"), ("POST", "/login")}
 # Only for reading, and only with PUBLIC_ACCESS.
-PUBLIC_PAGES = {"/", "/plays", "/stats", "/song"}
+PUBLIC_PAGES = {"/", "/station/{station_id:int}", "/plays", "/stats", "/song"}
 PERIOD = ("station", "range", "from", "to")
 # With the parameters that make a difference. Others are ignored, so they do not avoid the cache.
 PUBLIC_API = {
@@ -100,13 +100,16 @@ def refuse(request: Request, status: int, text: str) -> Response:
     return PlainTextResponse(text, status_code=status)
 
 
+def root(path: str) -> str:
+    """The way back to the home page. All links are relative to it, however deep the address is."""
+    return "../" * min(path.count("/") - 1, 20) or "./"
+
+
 def not_found(request: Request) -> Response:
     path = request.scope["path"]
     if path.startswith("/api/"):
         return refuse(request, 404, "This address does not exist")
-    # The page uses relative links, like all others, so they depend on how deep the address is.
-    root = "../" * min(path.count("/") - 1, 20) or "./"
-    return HTMLResponse(NOT_FOUND.substitute(root=root, footer=footer()), status_code=404)
+    return HTMLResponse(NOT_FOUND.substitute(root=root(path), footer=footer()), status_code=404)
 
 
 class Access:
@@ -174,7 +177,7 @@ class Access:
         if (method, path) in ALWAYS_OPEN:
             return await call_next(request)
         if self._public and method == "GET":
-            if path in PUBLIC_PAGES:
+            if route.path in PUBLIC_PAGES:
                 return await call_next(request)
             if route.path in PUBLIC_API:
                 return await self._public_answer(request, call_next, PUBLIC_API[route.path])
@@ -182,7 +185,8 @@ class Access:
             return JSONResponse({"detail": "Please log in"}, status_code=401)
         query = request.scope["query_string"].decode("latin-1")
         target = quote(path.lstrip("/") + (f"?{query}" if query else ""), safe="")
-        return RedirectResponse(f"login?next={target}" if target else "login", 303)
+        login = "login" if path.count("/") == 1 else f"{root(path)}login"
+        return RedirectResponse(f"{login}?next={target}" if target else login, 303)
 
     def _cached(self, key: tuple) -> Response | None:
         ends, body = self._cache.get(key, (0.0, b""))

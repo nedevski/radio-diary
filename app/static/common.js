@@ -22,11 +22,11 @@ export function el(tag, props = {}, ...children) {
   return node;
 }
 
+/** The address of this page in the app, such as "plays" or "station/1". Empty on the home page. */
+export const page = location.pathname.slice(new URL(document.baseURI).pathname.length);
+
 /** The login, which returns to this page. */
-function loginAddress() {
-  const page = location.pathname.split("/").pop() + location.search;
-  return `login?next=${encodeURIComponent(page)}`;
-}
+const loginAddress = () => `login?next=${encodeURIComponent(page + location.search)}`;
 
 /**
  * Call the API. A body makes it a POST, unless another method is given. "signal" can cancel it.
@@ -139,7 +139,8 @@ function userMenu() {
   return closeOutside(menu);
 }
 
-const current = location.pathname.split("/").pop() || "./";
+// The stations are tabs of the home page.
+const current = !page || page.startsWith("station/") ? "./" : page;
 
 function header() {
   return el(

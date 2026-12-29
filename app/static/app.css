@@ -654,7 +654,8 @@ h1 + .filters {
 }
 
 /* As wide as the logos */
-.pick .station-name .icon {
+:is(.pick, .tabs) .station-name .icon,
+.station-logo .icon {
   width: 24px;
 }
 
@@ -904,6 +905,12 @@ button.cover:is(:hover, :focus-visible)::after {
 
 .station-name img {
   flex: none;
+}
+
+.station-logo {
+  display: grid;
+  flex: none;
+  place-items: center;
 }
 
 /* Lists */
@@ -1915,6 +1922,12 @@ summary:hover {
     break-inside: avoid;
   }
 
+  /* The same line as between the lists below */
+  .dashboard > section > .recent {
+    column-gap: 72px;
+    column-rule: 1px solid var(--line);
+  }
+
   /* Down the left column, then the right one. Both share their rows, so they stay aligned. */
   .top:not(.columns *) {
     display: grid;
@@ -2336,6 +2349,7 @@ summary:hover {
     gap: 6px;
   }
 
+  .station-logo :is(img, .icon),
   .plays .station-name img {
     width: 16px;
     height: 16px;

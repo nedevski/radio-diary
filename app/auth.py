@@ -18,7 +18,9 @@ COOKIE = "radio_session"
 SESSION_SECONDS = 90 * 24 * 3600
 
 # Where the login may send you afterwards: only pages of this app.
-NEXT_PATTERN = re.compile(r"(plays|stats|song|favourites|match|admin)?(\?[\w=&%.+-]*)?", re.ASCII)
+NEXT_PATTERN = re.compile(
+    r"(plays|stats|song|favourites|match|admin|station/\d+)?(\?[\w=&%.+-]*)?", re.ASCII
+)
 
 
 def load_secret(settings: Settings) -> str:
@@ -84,7 +86,7 @@ class Auth:
 
 
 def safe_next(target: str) -> str:
-    """A relative address in this app. "?station=1" alone would stay on the login page."""
+    """A relative address in this app. "?x=1" alone would stay on the login page."""
     if not NEXT_PATTERN.fullmatch(target):
         return "./"
     return f"./{target}"

@@ -183,7 +183,7 @@ Expect about 650,000 plays a year with five stations.
 
 | Page | Address |
 |---|---|
-| Station dashboard | `/`, `/?station=1` |
+| Dashboard | `/` for all stations, `/station/1` for one |
 | Song list | `/plays?station=1&day=2026-12-29`, also `&q=grafa`, `&artist=grafa` or `&song=<GUID>`, and `&status=review` when logged in |
 | Stats | `/stats?station=1&range=month` or `&from=…&to=…` |
 | Song | `/song?id=<GUID>` |
@@ -211,9 +211,9 @@ The right side of the header has the last sync, a star that opens Favourites, an
 
 Page data comes from `/api/...` as JSON. Every page shows the owner a warning when syncing fails or Spotify rejects the keys. The container is unhealthy after two hours without a successful sync.
 
-**Song rows.** The same everywhere: time or rank, star, song, then match, Spotify and YouTube. Without a Spotify ID, the Spotify link is a search for the ISRC on its site, also for visitors, or a link to Deezer if Spotify does not have the song, or a search for the name. Each icon has its own column, which stays empty if the icon is missing. The top 10s only have the star and match. Phones hide the links, and give the empty match column to the title.
+**Song rows.** The same everywhere: time or rank, star, song (with the station's logo after the time on the home page), then match, Spotify and YouTube. Without a Spotify ID, the Spotify link is a search for the ISRC on its site, also for visitors, or a link to Deezer if Spotify does not have the song, or a search for the name. Each icon has its own column, which stays empty if the icon is missing. The top 10s only have the star and match. Phones hide the links, and give the empty match column to the title.
 
-**Station dashboard.** One per station, in the admin order. Shows the last 10 songs with times, linking to the song list with that station and today filled in. An open dashboard refreshes every five minutes and when a new day starts in the configured timezone. Next to each other: top 10 for this calendar month, this calendar year and lifetime, each linking to stats with the station and period filled in.
+**Dashboard.** The home page is for all stations, in the tab All Stations. After it is a tab for each station, in the admin order. Shows the last 12 songs with times, linking to the song list with that station and today filled in. On wide screens they are in two columns of six, with a line between them. Only All Stations has the logo of the station after the time, with its name as a tooltip, or a radio icon if it has no logo. An open dashboard refreshes every five minutes and when a new day starts in the configured timezone. Next to each other: top 10 for this calendar month, this calendar year and lifetime, each linking to stats with the station and period filled in. For all stations, the plays of a song on each station are added up. An address of a station that does not exist opens the home page, and the old addresses such as `/?station=1` open the station.
 
 **Song list.** A [search field](#searching), optional station and day filters, and for the owner a status filter. Shows 100 plays, newest first, with a **Load more** button for the next 100. If a day is set, it only loads from that day. Each row shows the status of the match, time, song, station and play links. The station and the links are at the right edge. The list never scrolls sideways. **Refresh**, at the right of the filters, loads the list again from the newest play and keeps the filters. Songs without a match get Spotify and YouTube search links.
 

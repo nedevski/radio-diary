@@ -37,6 +37,7 @@ In order of implementation. Each story ends with something that runs. It is comm
 | 22 | More statuses, and menus for the filters | Done |
 | 23 | Search in the song list | Done |
 | 24 | One admin page | Done |
+| 25 | All stations on the home page | Done |
 
 Deploy story 2 as soon as it works. The feeds only go back about two hours, so history starts on that day.
 
@@ -579,3 +580,13 @@ As the owner, I want everything about running the app on one page, so that I do 
 - **Stations** is the old admin page: the stations, sync health and artist names.
 - **Debug** is gone from the menu, and `/debug` does not exist any more. Earlier stories still use the old names.
 - Stations does not update itself, so nothing changes while the owner is editing.
+
+## 25. All stations on the home page
+
+As the owner or a visitor, I want the home page to show the songs of all stations, so that I do not have to open them one by one.
+
+- The first tab is **All Stations**, and it is the home page. The other tabs are the stations, as before.
+- It shows the last played songs of all stations, with the logo of the station between the time and the star. The tabs of the stations do not show the logo.
+- The top 10s of the month, year and lifetime count the plays on all stations together, and the links open Songs and Stats for all stations.
+- All tabs show the last 12 songs, on wide screens in two columns of six with a line between them.
+- A station's address is `/station/1`. The old `/?station=1` still opens the station.
