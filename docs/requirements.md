@@ -194,6 +194,8 @@ The bar size can be changed by hand. Weeks start on Monday. Hovering shows the d
 
 **Admin.** Add, edit, reorder, pause, delete and test stations. Artist aliases. Sync health.
 
+**Width.** Pages use the full width of the screen, up to 1920 pixels. From 1400 pixels, long song lists have two columns.
+
 **Footer.** On every page, also the login: "Radio Diary · Built by @nedevski · © 2026 · version 0.1 (29 Dec 2026)", with a link to the owner's GitHub page. The year is always the current one. The version and the day it was built are set by the pipeline. Other builds show "local build".
 
 **Debug.** Why something does not work: Spotify's blocks and the number of requests, failed syncs and gaps, database and backup sizes, and the latest 200 log lines. The log lines are kept in memory, so they start again with the app.
