@@ -27,6 +27,7 @@ In order of implementation. Each story ends with something that runs. It is comm
 | 12 | Match songs by hand | Done |
 | 13 | Public read-only access | Done, needs a check behind the real proxy |
 | 14 | Polish before going public | Done, the pipeline has not run on GitHub yet |
+| 15 | Debug page | Done |
 
 Deploy story 2 as soon as it works. The feeds only go back about two hours, so history starts on that day.
 
@@ -414,3 +415,17 @@ As the owner, I want the problems from the review fixed and the images numbered,
 - The image name is in both `docker-compose.yml` and the pipeline.
 - The speed of the stats. With generated data, lifetime stats took 1 second for one year and 3 seconds for three years.
 - The GitHub Actions stay at their major version, such as `v4`. The owner decided against pinning them to exact commits.
+
+## 15. Debug page
+
+As the owner, I want to see why something does not work, so that I do not have to search the container's log.
+
+- **Debug** is in the menu under the username. The page and its data need the login.
+- Every time Spotify blocks the app, the start, end, reason and the number of requests in the 24 hours before are saved in the database.
+- The app remembers after a restart how long Spotify asked to wait.
+- The page also shows the requests to Spotify in the last 24 hours, the waiting songs, failed syncs and gaps, the size of the database and its backups, and the latest log lines.
+- It never shows passwords or keys.
+
+**Decided**
+
+- Background searches run at one per second, without a daily maximum. The page shows how many requests led to a block.

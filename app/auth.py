@@ -18,7 +18,9 @@ COOKIE = "radio_session"
 SESSION_SECONDS = 90 * 24 * 3600
 
 # Where the login may send you afterwards: only pages of this app.
-NEXT_PATTERN = re.compile(r"(plays|stats|song|favourites|match|admin)?(\?[\w=&%.+-]*)?", re.ASCII)
+NEXT_PATTERN = re.compile(
+    r"(plays|stats|song|favourites|match|admin|debug)?(\?[\w=&%.+-]*)?", re.ASCII
+)
 
 
 def load_secret(settings: Settings) -> str:

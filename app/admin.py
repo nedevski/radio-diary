@@ -6,7 +6,7 @@ from typing import Annotated, Self
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, Field, model_validator
 
-from app import matching, queries, suggestions
+from app import debug, matching, queries, suggestions
 from app.config import MOUNT_PATTERN
 from app.db import Database
 from app.deezer import DeezerClient, DeezerError
@@ -80,7 +80,11 @@ def find_mount(conn: sqlite3.Connection, mount: str) -> sqlite3.Row | None:
 
 
 def create_admin_api(
-    db: Database, syncer: Syncer, matcher: Matcher, deezer: DeezerClient
+    db: Database,
+    syncer: Syncer,
+    matcher: Matcher,
+    deezer: DeezerClient,
+    recent: debug.RecentLog,
 ) -> APIRouter:
     api = APIRouter(prefix="/api/admin")
 
@@ -171,6 +175,10 @@ def create_admin_api(
         with db.connect() as conn:
             since = now_ms() - HEALTH_DAYS * 24 * HOUR
             return {"days": HEALTH_DAYS, "stations": queries.station_health(conn, since)}
+
+    @api.get("/debug")
+    def debug_report() -> dict:
+        return debug.report(db, matcher, syncer, recent)
 
     @api.get("/unmatched")
     def unmatched(

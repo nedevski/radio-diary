@@ -3,6 +3,7 @@
 import logging
 import math
 import re
+import sqlite3
 import threading
 import time
 from collections.abc import Callable
@@ -18,6 +19,7 @@ TOKEN_URL = "https://accounts.spotify.com/api/token"  # noqa: S105 - an address,
 API_URL = "https://api.spotify.com/v1"
 MARKET = "BG"
 SECONDS_BETWEEN_CALLS = 1.0
+HOUR = 3600 * 1000
 TRACK_LINK = re.compile(
     r"(?:https?://open\.spotify\.com/(?:intl-[a-z-]+/)?(?:embed/)?track/|spotify:track:)?"
     r"([A-Za-z0-9]{22})(?:[/?#].*)?"
@@ -100,10 +102,27 @@ def parse_track_link(link: str) -> str | None:
     return match[1] if match else None
 
 
+def requests_last_day(conn: sqlite3.Connection) -> int:
+    since = int(time.time() * 1000) - 24 * HOUR
+    return conn.execute(
+        "SELECT coalesce(sum(requests), 0) FROM spotify_usage WHERE hour > ?", (since,)
+    ).fetchone()[0]
+
+
+def refusal_reason(response: httpx.Response) -> str | None:
+    """Why Spotify refused more requests. Without a reason, they only came too fast."""
+    try:
+        reason = response.json()["error"]["reason"]
+    except ValueError, KeyError, TypeError:
+        return None
+    return str(reason)[:100] if reason else None
+
+
 class SpotifyClient:
     """Makes one call at a time, at most one per second.
 
-    With a database, it also remembers after a restart how long Spotify asked to wait.
+    With a database, it also counts its requests, and remembers after a restart how long
+    Spotify asked to wait.
     """
 
     def __init__(
@@ -123,24 +142,46 @@ class SpotifyClient:
         self._db = db
         self._blocked_until = self._load_wait()
 
+    @property
+    def blocked_until(self) -> int | None:
+        """The end of the wait that Spotify asked for, in milliseconds."""
+        return int(self._blocked_until * 1000) if self._blocked_until > time.time() else None
+
     def _load_wait(self) -> float:
         if self._db is None:
             return 0.0
         with self._db.connect() as conn:
-            conn.execute("DELETE FROM spotify_wait WHERE ends_at <= ?", (time.time(),))
-            row = conn.execute(
-                "SELECT ends_at FROM spotify_wait WHERE client_id = ?", (self._login[0],)
-            ).fetchone()
-        return row["ends_at"] if row else 0.0
+            ends = conn.execute(
+                "SELECT max(ends_at) FROM spotify_blocks WHERE client_id = ?", (self._login[0],)
+            ).fetchone()[0]
+        return (ends or 0) / 1000
 
-    def _wait(self, seconds: int) -> None:
-        self._blocked_until = time.time() + seconds
+    def _wait(self, seconds: int, reason: str | None) -> None:
+        now = time.time()
+        self._blocked_until = now + seconds
         if self._db is None:
             return
         with self._db.connect() as conn:
             conn.execute(
-                "INSERT OR REPLACE INTO spotify_wait (client_id, ends_at) VALUES (?, ?)",
-                (self._login[0], math.ceil(self._blocked_until)),
+                """INSERT INTO spotify_blocks (client_id, started_at, ends_at, reason, requests)
+                VALUES (?, ?, ?, ?, ?)""",
+                (
+                    self._login[0],
+                    int(now * 1000),
+                    math.ceil(self._blocked_until * 1000),
+                    reason,
+                    requests_last_day(conn),
+                ),
+            )
+
+    def _count_request(self) -> None:
+        if self._db is None:
+            return
+        with self._db.connect() as conn:
+            conn.execute(
+                """INSERT INTO spotify_usage (hour, requests) VALUES (?, 1)
+                ON CONFLICT DO UPDATE SET requests = requests + 1""",
+                (int(time.time()) // 3600 * HOUR,),
             )
 
     def search(self, text: str) -> list[Track]:
@@ -158,6 +199,7 @@ class SpotifyClient:
         with self._lock:
             for attempt in (1, 2):
                 headers = {"Authorization": f"Bearer {self._get_token()}"}
+                self._count_request()
                 response = self._call("GET", f"{API_URL}{path}", params=params, headers=headers)
                 if response.status_code == 401 and attempt == 1:
                     self._token = ""  # it may have expired early
@@ -201,7 +243,7 @@ class SpotifyClient:
         if response.status_code == 429:
             wait = response.headers.get("retry-after", "")
             seconds = max(1, int(wait)) if wait.isdecimal() else 60
-            self._wait(seconds)
+            self._wait(seconds, refusal_reason(response))
             raise RateLimited(seconds)
         if response.status_code >= 500:
             raise SpotifyError(f"Spotify answered with error {response.status_code}")

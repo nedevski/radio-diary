@@ -19,6 +19,7 @@ from app.api import create_api
 from app.auth import COOKIE, SESSION_SECONDS, Auth, safe_next
 from app.config import Settings
 from app.db import Database
+from app.debug import RecentLog
 from app.deezer import DeezerClient
 from app.limits import LoginLock
 from app.matching import Matcher
@@ -37,6 +38,7 @@ PAGES = {
     "/favourites": ("favourites", "Favourites"),
     "/match": ("match", "Match songs"),
     "/admin": ("admin", "Admin"),
+    "/debug": ("debug", "Debug"),
 }
 SECURITY_HEADERS = {
     # Song names come from other services, so scripts may only come from this app.
@@ -71,15 +73,18 @@ def create_app(settings: Settings) -> FastAPI:
     spotify = SpotifyClient(settings.spotify_client_id, settings.spotify_client_secret, db=db)
     matcher = Matcher(db, spotify)
     deezer = DeezerClient()
+    recent = RecentLog()
     syncer = Syncer(settings, db, on_new_plays=matcher.notify)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        recent.start()  # here, because the web server sets up its own log first
         syncer.start()
         matcher.start()
         yield
         await asyncio.to_thread(syncer.stop)
         await asyncio.to_thread(matcher.stop)
+        recent.stop()
 
     app = FastAPI(
         title="Radio song listener",
@@ -93,6 +98,7 @@ def create_app(settings: Settings) -> FastAPI:
     app.state.syncer = syncer
     app.state.matcher = matcher
     app.state.deezer = deezer
+    app.state.recent = recent
 
     @app.middleware("http")
     async def control_access(request: Request, call_next) -> Response:
@@ -154,7 +160,10 @@ def create_app(settings: Settings) -> FastAPI:
         response.delete_cookie(COOKIE)
         return response
 
-    routers = create_api(settings, db, matcher), create_admin_api(db, syncer, matcher, deezer)
+    routers = (
+        create_api(settings, db, matcher),
+        create_admin_api(db, syncer, matcher, deezer, recent),
+    )
     for router in routers:
         app.include_router(router)
     app.add_api_route("/login", page("login.html"))

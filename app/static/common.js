@@ -117,6 +117,7 @@ function userMenu() {
       { class: "menu" },
       el("a", { href: "match", "aria-current": current === "match" && "page" }, "Match songs"),
       el("a", { href: "admin", "aria-current": current === "admin" && "page" }, "Admin"),
+      el("a", { href: "debug", "aria-current": current === "debug" && "page" }, "Debug"),
       el("form", { method: "post", action: "logout" }, el("button", {}, "Log out")),
     ),
   );
@@ -207,6 +208,13 @@ export const formatTime = (moment) => timeFormat.format(moment);
 export const formatDate = (moment) => dateFormat.format(moment);
 export const formatLongDate = (moment) => longDateFormat.format(moment);
 export const formatMoment = (moment) => `${formatDate(moment)}, ${formatTime(moment)}`;
+/** With seconds, for logs */
+const secondsFormat = new Intl.DateTimeFormat("en-GB", {
+  ...formats.time,
+  second: "2-digit",
+  timeZone,
+});
+export const formatSeconds = (moment) => `${formatDate(moment)}, ${secondsFormat.format(moment)}`;
 /** Days, as "2026-12-29" */
 export const formatDay = (day) => dayFormat.format(new Date(day));
 export const addDays = (day, count) => {

@@ -13,11 +13,6 @@ from tests.conftest import FIXTURES
 SAMPLES = json.loads((FIXTURES / "spotify_search.json").read_text(encoding="utf-8"))
 
 
-@pytest.fixture(autouse=True)
-def no_pauses(monkeypatch):
-    monkeypatch.setattr(matching, "SECONDS_BETWEEN_SEARCHES", 0)
-
-
 class FakeSpotify:
     configured = True
 
@@ -292,17 +287,6 @@ def test_outages_are_not_failed_attempts(db):
     for _ in range(10):
         matcher.match_next()
     assert (songs(db)[0]["match_status"], songs(db)[0]["failed_lookups"]) == ("pending", 0)
-
-
-def test_pauses_in_the_background(db, monkeypatch):
-    monkeypatch.setattr(matching, "SECONDS_BETWEEN_SEARCHES", 5)
-    add(db, "ГРАФА", "УТРЕ ОТНОВО")  # needs two searches
-    matcher = Matcher(db, FakeSpotify())
-    pauses = []
-    monkeypatch.setattr(matcher._stop, "wait", pauses.append)
-    assert matcher.match_next() == 5
-    assert pauses == [5]
-    assert len(matcher.spotify.searches) == 2
 
 
 def test_the_queue_survives_a_restart(db):

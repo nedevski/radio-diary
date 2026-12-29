@@ -63,7 +63,7 @@ The ISRC is the official ID. It identifies a recording, so it is optional and th
 - Artist aliases cover names that similarity cannot match, such as `ЕЛ ЗЕТ` and `LZ`.
 - Two radio spellings are the same song if they resolve to the same ISRC, the same Spotify or Deezer track, or the same artist and title there. The ISRC alone is not enough, because Spotify often lists several for one song.
 - No AI. Automatic matches need no approval.
-- Be gentle with Spotify: one search every 5 seconds in the background, at most one per second by hand, and each song looked up once. Spotify also limits the total: many repeated lookups in one day led to a wait of 19 hours. Wait as long as `Retry-After` says, also after a restart.
+- Be gentle with Spotify: one search per second at most, and each song looked up once. Spotify also has a quota for the whole developer account, without published numbers: about 600 to 780 searches in one day led to a wait of 19 hours. Wait as long as `Retry-After` says, also after a restart.
 - The queue is the songs with the status `pending`. They leave it once they are looked up.
 - If the key is rejected, show a warning and keep the songs queued. Do not mark them as unmatched.
 - If looking up a song fails for another reason, the next song gets its turn. Try again after an hour and then a day. After the third failure it counts as unmatched. This is only logged.
@@ -116,8 +116,11 @@ sync_runs
   id, station_id -> stations, ran_at, ok, new_plays,
   gap_from NULL, gap_to NULL, error NULL
 
-spotify_wait               -- when Spotify may be called again
-  client_id PRIMARY KEY, ends_at   -- UTC, seconds; removed on startup once over
+spotify_blocks             -- each time Spotify asked to wait; the latest is kept to after a restart
+  id, client_id, started_at, ends_at, reason NULL, requests NULL   -- in the 24 hours before
+
+spotify_usage              -- requests to Spotify per hour, for 30 days
+  hour PRIMARY KEY, requests
 
 ended_sessions             -- logged out, so a copied cookie stops working
   id PRIMARY KEY, expires_at   -- UTC, seconds; removed on startup once expired
@@ -138,7 +141,7 @@ Expect about 650,000 plays a year with five stations.
 ## Access
 
 - Every address needs the login unless it is on the list in `app/access.py`. The server decides this before a request reaches the app. The pages also leave out what a visitor cannot use.
-- With `PUBLIC_ACCESS=true`, visitors can read Stations, Songs, Stats and the song page, and follow links to other sites. Matching, favourites, playing in the app and the admin page stay with the owner.
+- With `PUBLIC_ACCESS=true`, visitors can read Stations, Songs, Stats and the song page, and follow links to other sites. Matching, favourites, playing in the app, and the admin and debug pages stay with the owner.
 - Answers to visitors leave out the username, favourites, station mounts, and sync and Spotify problems. They are cached for a minute.
 - After 5 wrong logins in a row, from any address, nobody can log in for 30 minutes. Browsers that are already logged in and the public pages keep working. A successful login resets the count.
 - Visitors can make 120 requests a minute per address. Each address gets one new answer at a time, and at most four visitors use the database at once. Cached answers never wait. The owner has no limits once logged in.
@@ -159,12 +162,13 @@ Expect about 650,000 plays a year with five stations.
 | Favourites, login only | `/favourites` |
 | Match songs, login only | `/match` |
 | Admin, login only | `/admin` |
+| Debug, login only | `/debug` |
 | Login | `/login` |
 | Health check, no login | `/health` |
 
 On phones, the pages are in a bar at the bottom, the dashboard shows one top 10 at a time, and IDs are hidden. Everything else stays available. Tablets also leave the IDs out of the song list.
 
-The right side of the header has the last sync, a star that opens Favourites, and a menu under the username with Match songs, Admin and Log out. Visitors only see the last sync and **Log in**.
+The right side of the header has the last sync, a star that opens Favourites, and a menu under the username with Match songs, Admin, Debug and Log out. Visitors only see the last sync and **Log in**.
 
 Page data comes from `/api/...` as JSON. Every page shows the owner a warning when syncing fails or Spotify rejects the keys. The container is unhealthy after two hours without a successful sync.
 
@@ -189,6 +193,8 @@ The bar size can be changed by hand. Weeks start on Monday. Hovering shows the d
 **Favourites.** Saved songs, with when and where each was last played.
 
 **Admin.** Add, edit, reorder, pause, delete and test stations. Artist aliases. Sync health.
+
+**Debug.** Why something does not work: Spotify's blocks and the number of requests, failed syncs and gaps, database and backup sizes, and the latest 200 log lines. The log lines are kept in memory, so they start again with the app.
 
 **Match songs.** Unidentified songs by station and play count, one open at a time with its suggestions. Stations can be hidden, and the browser remembers which. After saving, the next song opens.
 

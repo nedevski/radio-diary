@@ -178,7 +178,8 @@ def test_the_wait_is_remembered_after_a_restart(db, monkeypatch):
         if request.url.host == "accounts.spotify.com":
             return httpx.Response(200, json={"access_token": "t"})
         if len(calls) == 2:
-            return httpx.Response(429, headers={"retry-after": "68967"})
+            error = {"status": 429, "message": "Too many requests", "reason": "QUOTA_EXCEEDED"}
+            return httpx.Response(429, headers={"retry-after": "68967"}, json={"error": error})
         return httpx.Response(200, json={"tracks": {"items": [TRACK]}})
 
     def start(client_id="id"):
@@ -197,4 +198,17 @@ def test_the_wait_is_remembered_after_a_restart(db, monkeypatch):
     now += 1
     assert start().search("x")
     with db.connect() as conn:
-        assert conn.execute("SELECT count(*) FROM spotify_wait").fetchone()[0] == 0
+        [block] = conn.execute("SELECT * FROM spotify_blocks").fetchall()
+        assert (block["started_at"], block["ends_at"]) == (1_000_000, 69_967_000)
+        assert (block["reason"], block["requests"]) == ("QUOTA_EXCEEDED", 1)
+        # Only the requests that were sent, without the ones for a token
+        assert conn.execute("SELECT sum(requests) FROM spotify_usage").fetchone()[0] == 3
+
+
+@pytest.mark.parametrize("body", ["", "text", "[]", '{"error": "x"}', '{"error": {"status": 429}}'])
+def test_a_block_without_a_reason(body):
+    api, _ = client(httpx.Response(429, text=body))
+    with pytest.raises(RateLimited) as caught:
+        api.search("x")
+    assert caught.value.seconds == 60
+    assert api.blocked_until is not None

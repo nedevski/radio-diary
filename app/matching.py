@@ -4,7 +4,6 @@ import logging
 import re
 import sqlite3
 import threading
-from collections.abc import Callable
 from statistics import median
 
 from app.db import Database
@@ -31,8 +30,6 @@ RETRY_UNMATCHED = 30 * 24 * HOUR
 # After the first and second failed attempt. After the third, the song counts as unmatched.
 RETRY_FAILED = (HOUR, 24 * HOUR)
 RETRY_KEYS_SECONDS = 10 * 60
-# In the background. Spotify also limits the number of searches over a longer time.
-SECONDS_BETWEEN_SEARCHES = 5
 RETRY_ERROR_SECONDS = 60
 
 
@@ -66,18 +63,11 @@ def _same_length(track: Track, length: float | None) -> bool:
 
 
 def find_track(
-    spotify: SpotifyClient,
-    artist: str,
-    title: str,
-    length: float | None = None,
-    pause: Callable[[], object] = lambda: None,
+    spotify: SpotifyClient, artist: str, title: str, length: float | None = None
 ) -> tuple[Track, float] | None:
-    """Search for a song, with a pause before the second search if there is one."""
     tracks = []
     found = None
-    for number, text in enumerate(search_texts(artist, title)):
-        if number:
-            pause()
+    for text in search_texts(artist, title):
         tracks += spotify.search(text)
         found = best_track(artist, title, tracks, length)
         if found and found[1] >= SURE:
@@ -328,7 +318,7 @@ class Matcher:
                 error,
             )
             self._failed(song["id"])
-            return SECONDS_BETWEEN_SEARCHES
+            return 0
 
     def _failed(self, song_id: str) -> None:
         """Try a song again later, so that the others get their turn."""
@@ -360,13 +350,7 @@ class Matcher:
     def _look_up(self, song: sqlite3.Row, artist: str, length: float | None) -> float:
         # A song only counts as unmatched after a real answer. Otherwise it stays in the queue.
         try:
-            found = find_track(
-                self.spotify,
-                artist,
-                song["title"],
-                length,
-                pause=lambda: self._stop.wait(SECONDS_BETWEEN_SEARCHES),
-            )
+            found = find_track(self.spotify, artist, song["title"], length)
         except RateLimited as error:
             log.warning("%s", error)
             return error.seconds
@@ -387,7 +371,7 @@ class Matcher:
                 (song["id"],),
             ).fetchone()
             if not waiting:
-                return SECONDS_BETWEEN_SEARCHES
+                return 0
             if found:
                 apply_track(conn, song["id"], found[0], "matched", found[1])
             else:
@@ -398,4 +382,4 @@ class Matcher:
             song["title"],
             f"{', '.join(found[0].artists)} - {found[0].title}" if found else "not found",
         )
-        return SECONDS_BETWEEN_SEARCHES
+        return 0
