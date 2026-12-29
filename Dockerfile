@@ -29,7 +29,8 @@ RUN install -d -o 99 -g 100 /data
 # Shown at the bottom of every page. The pipeline sets both, such as 0.1 and 29 Dec 2026.
 ARG VERSION="" BUILD_DATE=""
 ENV BUILD_VERSION=$VERSION BUILD_DATE=$BUILD_DATE
-USER 99:100
+# Starts as root to prepare /data, then runs the app as PUID:PGID.
+ENTRYPOINT ["sh", "/srv/app/start.sh"]
 EXPOSE 8000
 HEALTHCHECK --interval=60s --timeout=10s --start-period=60s --start-interval=2s \
     CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=8)"]

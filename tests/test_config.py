@@ -69,7 +69,10 @@ def test_env_example_matches_the_app():
     root = Path(__file__).parent.parent
     text = (root / ".env.example").read_text(encoding="utf-8")
     listed = dict(re.findall(r"^([A-Z_]+)=(.*)$", text, re.M))
-    compose = set(re.findall(r"\$\{([A-Z_]+)", (root / "docker-compose.yml").read_text()))
+    container = "".join(
+        (root / name).read_text(encoding="utf-8") for name in ("docker-compose.yml", "app/start.sh")
+    )
+    compose = set(re.findall(r"\$\{([A-Z_]+)", container))
     used = set(re.findall(r'"([A-Z]+(?:_[A-Z]+)*)"', (root / "app/config.py").read_text()))
     assert set(listed) == compose | used
     settings = load_settings(listed | LOGIN)

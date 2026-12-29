@@ -23,18 +23,10 @@ The next push to `main` that changes the app publishes the image.
 
 Compose needs a plugin such as **Docker Compose Manager** from Community Applications.
 
-1. Create the data folder with the right owner. If Docker creates it, the app cannot write to it.
-
-   ```sh
-   mkdir -p /mnt/cache/appdata/radio-diary
-   chown 99:100 /mnt/cache/appdata/radio-diary
-   ```
-
-   Use your own pool name if it is not `cache`. Avoid network shares, because SQLite can be unreliable there.
-
-2. Copy `docker-compose.yml` to the server, and `.env.example` as `.env` in the same folder.
-3. Fill in the values marked `REQUIRED` in `.env`, and the Spotify keys if you want songs matched.
-4. Start it:
+1. Copy `docker-compose.yml` to the server, and `.env.example` as `.env` in the same folder.
+2. Fill in the values marked `REQUIRED` in `.env`, and the Spotify keys if you want songs matched.
+3. Check `DATA_PATH` in `.env`. Use your own pool name if it is not `cache`. Avoid network shares, because SQLite can be unreliable there.
+4. Start it. The data folder is created if needed, and given to `PUID:PGID` on every start:
 
    ```sh
    docker compose up -d
@@ -73,7 +65,6 @@ docker compose down
 cd /mnt/cache/appdata/radio-diary
 rm -f radio.db-journal
 cp backups/<file> radio.db
-chown 99:100 radio.db
 ```
 
 Then start the app again with `docker compose up -d` from the folder with `docker-compose.yml`.

@@ -3,7 +3,6 @@ services:
     image: nedevski/radio-diary:latest
     container_name: radio-diary
     restart: unless-stopped
-    user: "${PUID:-99}:${PGID:-100}"
     env_file: .env
     ports:
       - "${HOST_PORT:-8080}:8000"
@@ -15,6 +14,13 @@ services:
       - /tmp:size=64m
     cap_drop:
       - ALL
+    # The image starts as root to give /data to PUID:PGID, then runs the app as that user,
+    # without any of these.
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - SETGID
+      - SETUID
     security_opt:
       - no-new-privileges:true
     mem_limit: 512m
