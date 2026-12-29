@@ -1,6 +1,5 @@
 import { playsChart } from "./chart.js";
 import {
-  actionButton,
   api,
   el,
   formatDate,
@@ -9,6 +8,7 @@ import {
   formatTime,
   loadMore,
   main,
+  openPicker,
   params,
   playButton,
   plural,
@@ -16,7 +16,6 @@ import {
   show,
   songLinks,
   titleParts,
-  trackForm,
 } from "./common.js";
 
 const SIZES = [
@@ -26,10 +25,16 @@ const SIZES = [
 ];
 const id = params.get("id") ?? "";
 
+/** The song may have moved to another page, and its numbers may have changed. */
+const onsaved = (saved) => {
+  location.href = `song?id=${saved.id}`;
+};
+
 function title(song) {
   const ids = [
     ["ISRC", song.isrc],
     ["Spotify", song.spotify_id],
+    ["Deezer", !song.spotify_id && song.deezer_id],
   ].filter(([, value]) => value);
   return el(
     "div",
@@ -158,23 +163,15 @@ function history() {
 
 /** The names behind this song, each of which can be moved to the right one. */
 function names(song, entries) {
-  const open = ({ song_id }) => {
-    location.href = `song?id=${song_id}`;
-  };
+  const identified = Boolean(song.spotify_id || song.deezer_id);
   const correct = ({ id: nameId, artist, title: name }) =>
     el(
-      "details",
-      {},
-      el("summary", {}, song.spotify_id ? "Wrong song?" : "Set the Spotify link"),
-      el(
-        "div",
-        { class: "actions" },
-        trackForm(nameId, { artist, title: name }, open),
-        song.spotify_id &&
-          actionButton("Not on Spotify", async () =>
-            open(await api(`admin/names/${nameId}/track`, { method: "DELETE" })),
-          ),
-      ),
+      "button",
+      {
+        type: "button",
+        onclick: () => openPicker({ song: { artist, title: name }, nameId, identified, onsaved }),
+      },
+      identified ? "Wrong song?" : "Find the right song",
     );
   return el(
     "section",
@@ -186,7 +183,7 @@ function names(song, entries) {
       entries.map((entry) =>
         el(
           "li",
-          {},
+          { class: "actions" },
           `${entry.artist} - ${entry.title} `,
           el("span", { class: "muted" }, plural(entry.plays, "play")),
           correct(entry),

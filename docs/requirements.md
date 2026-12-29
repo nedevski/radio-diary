@@ -56,10 +56,13 @@ The ISRC is the official ID. It identifies a recording, so it is optional and th
 
 - A different version or length still counts as the same song. There are no length or version checks.
 - Before comparing: lowercase, remove punctuation and accents, convert Cyrillic to Latin, ignore text in brackets, and split joint artists (`/`, `,`, `&`, `x`, `FT.`, `И`).
-- A match can be corrected by pasting a Spotify link, or removed, for one radio spelling at a time. The app never changes a match that was set by hand.
+- Unidentified songs can be matched by hand: the app suggests tracks from Spotify and Deezer, and the owner selects one and confirms it. A Spotify link also works. The match applies to all radio spellings of the song.
+- A Deezer track is saved as the Spotify track with the same ISRC. If Spotify does not have it, the song keeps its Deezer ID and counts as identified.
+- A song can be marked as having no match, for jingles and shows. It is not looked up again.
+- A wrong match can be corrected the same way, or removed, for one radio spelling at a time. The app never replaces a match that was set by hand.
 - Artist aliases cover names that similarity cannot match, such as `ЕЛ ЗЕТ` and `LZ`.
 - Two radio spellings are the same song if they resolve to the same ISRC, the same Spotify track, or the same Spotify artist and title. The ISRC alone is not enough, because Spotify often lists several for one song.
-- No AI. No manual approval step.
+- No AI. Automatic matches need no approval.
 - Be gentle with Spotify: one search per second at most, each song looked up once, and wait as long as `Retry-After` says. If the key is rejected, show a warning and keep the songs queued. Do not mark them as unmatched.
 
 Measured on 128 songs: the first search matched 109 exactly. About 119 are expected with steps 3 and 4.
@@ -79,6 +82,7 @@ songs
   main_artist,             -- plays with guests count under this artist
   artist_key, title_key,   -- cleaned, for comparing
   isrc UNIQUE NULL, spotify_id NULL, cover_url NULL,
+  deezer_id NULL,          -- only for matches by hand
   match_status,            -- pending | matched | unmatched | manual
   match_score NULL, next_lookup_at NULL,
   favorited_at NULL, created_at
@@ -129,17 +133,18 @@ Expect about 650,000 plays a year with five stations.
 | Stats | `/stats?station=1&range=month` or `&from=…&to=…` |
 | Song | `/song?id=1` |
 | Favourites | `/favourites` |
+| Match songs | `/match` |
 | Admin | `/admin` |
 | Login | `/login` |
 | Health check, no login | `/health` |
 
-The menu under the username, on the right of the header, has Admin and Log out.
+The menu under the username, on the right of the header, has Match songs, Admin and Log out.
 
 Page data comes from `/api/...` as JSON. Every page shows a warning when syncing fails or Spotify rejects the keys. The container is unhealthy after two hours without a successful sync.
 
 **Station dashboard.** One per station, in the admin order. Shows the last 10 songs with times, linking to the song list with that station and today filled in. Next to each other: top 10 for this calendar month, this calendar year and lifetime, each linking to stats with the station and period filled in.
 
-**Song list.** Optional station and day filters. Shows 100 plays, newest first, with a **Load more** button for the next 100. If a day is set, it only loads from that day. Each row shows time, station, song, play links, radio ID, ISRC and Spotify ID (IDs if present). Unmatched songs get Spotify and YouTube search links.
+**Song list.** Optional station and day filters. Shows 100 plays, newest first, with a **Load more** button for the next 100. If a day is set, it only loads from that day. Each row shows time, station, song, play links, radio ID, ISRC and Spotify ID (IDs if present). Unidentified songs get Spotify and YouTube search links, and a button to match them, as in all other lists.
 
 **Stats.** Station filter and from/to dates (no times). Shortcuts, counting back from today: week, month, 3 months, 6 months, year, lifetime. Shows the number of plays and a bar graph:
 
@@ -157,8 +162,10 @@ The bar size can be changed by hand. Weeks start on Monday. Hovering shows the d
 
 **Favourites.** Saved songs, with when and where each was last played.
 
-**Admin.** Add, edit, reorder, pause, delete and test stations. Artist aliases. Unmatched songs by play count, with a box to paste a Spotify link. Sync health.
+**Admin.** Add, edit, reorder, pause, delete and test stations. Artist aliases. Sync health.
+
+**Match songs.** Unidentified songs by station and play count, one open at a time with its suggestions. Stations can be hidden. After saving, the next song opens.
 
 ## Not planned
 
-Multiple users, a public API, audio recognition, and Deezer, iTunes or MusicBrainz lookups. Deezer is the first one to try if BG Radio's match rate stays low.
+Multiple users, a public API, audio recognition, and automatic Deezer, iTunes or MusicBrainz lookups. Deezer is the first one to try if BG Radio's match rate stays low.

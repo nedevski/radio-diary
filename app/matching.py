@@ -58,24 +58,35 @@ def apply_track(
     """Save a match. If another song already is this track, merge into it and return its ID."""
     artist, title = track.artists[0], title_key(track.title)
     existing = conn.execute(
-        """SELECT id FROM songs WHERE id != :id AND spotify_id IS NOT NULL AND (
-            isrc = :isrc OR spotify_id = :track
+        """SELECT id FROM songs WHERE id != :id
+            AND (spotify_id IS NOT NULL OR deezer_id IS NOT NULL) AND (
+            isrc = :isrc OR spotify_id = :track OR deezer_id = :deezer
             OR (artist_key = :artist AND title_key = :title))
-        ORDER BY isrc = :isrc DESC, spotify_id = :track DESC, id LIMIT 1""",
+        ORDER BY isrc IS :isrc DESC, spotify_id IS :track DESC, id LIMIT 1""",
         {
             "id": song_id,
             "isrc": track.isrc,
             "track": track.id,
+            "deezer": track.deezer_id,
             "artist": artist_key(artist),
             "title": title,
         },
     ).fetchone()
     if existing:
         merge(conn, song_id, existing["id"])
+        # The existing song may only have been known on the other service.
+        conn.execute(
+            """UPDATE songs SET isrc = coalesce(isrc, ?), spotify_id = coalesce(spotify_id, ?),
+                deezer_id = coalesce(deezer_id, ?), cover_url = coalesce(cover_url, ?),
+                match_status = CASE WHEN ? = 'manual' THEN 'manual' ELSE match_status END
+            WHERE id = ?""",
+            (track.isrc, track.id, track.deezer_id, track.cover_url, status, existing["id"]),
+        )
         return existing["id"]
     conn.execute(
         """UPDATE songs SET artist = ?, title = ?, main_artist = ?, artist_key = ?, title_key = ?,
-            isrc = ?, spotify_id = ?, cover_url = ?, match_status = ?, match_score = ?,
+            isrc = ?, spotify_id = ?, deezer_id = ?, cover_url = ?, match_status = ?,
+            match_score = ?,
             next_lookup_at = NULL
         WHERE id = ?""",
         (
@@ -86,6 +97,7 @@ def apply_track(
             title,
             track.isrc,
             track.id,
+            track.deezer_id,
             track.cover_url,
             status,
             score,
@@ -109,23 +121,32 @@ def merge(conn: sqlite3.Connection, song_id: int, into_id: int) -> None:
 def link_by_hand(conn: sqlite3.Connection, name_id: int, track: Track) -> int:
     """Say which track a radio name is. Returns the ID of its song.
 
-    A song that is not on Spotify yet gets the track with all its names. If it already has
+    A song that is not identified yet gets the track with all its names. If it already has
     another track, only this name is wrong, so it moves to a song of its own first.
     """
     name = _radio_name(conn, name_id)
-    song_id = name["song_id"] if name["spotify_id"] is None else _separate(conn, name)
+    song_id = _separate(conn, name) if name["identified"] else name["song_id"]
     return apply_track(conn, song_id, track, "manual")
 
 
 def unlink(conn: sqlite3.Connection, name_id: int) -> int:
-    """Remove a wrong track from a radio name, for good. Returns the ID of its song."""
+    """Say that a radio name has no right track, for good. Returns the ID of its song.
+
+    As with links, this is about the whole song if it is not identified yet.
+    """
     name = _radio_name(conn, name_id)
+    if not name["identified"]:
+        conn.execute(
+            "UPDATE songs SET match_status = 'manual', next_lookup_at = NULL WHERE id = ?",
+            (name["song_id"],),
+        )
+        return name["song_id"]
     song_id = _separate(conn, name)
     main = main_artist(name["artist_raw"])
     conn.execute(
         """UPDATE songs SET artist = ?, title = ?, main_artist = ?, artist_key = ?, title_key = ?,
-            isrc = NULL, spotify_id = NULL, cover_url = NULL, match_status = 'manual',
-            match_score = NULL, next_lookup_at = NULL
+            isrc = NULL, spotify_id = NULL, deezer_id = NULL, cover_url = NULL,
+            match_status = 'manual', match_score = NULL, next_lookup_at = NULL
         WHERE id = ?""",
         (
             name["artist_raw"],
@@ -141,7 +162,8 @@ def unlink(conn: sqlite3.Connection, name_id: int) -> int:
 
 def _radio_name(conn: sqlite3.Connection, name_id: int) -> sqlite3.Row:
     return conn.execute(
-        """SELECT n.id, n.song_id, n.artist_raw, n.title_raw, s.spotify_id
+        """SELECT n.id, n.song_id, n.artist_raw, n.title_raw,
+            s.spotify_id IS NOT NULL OR s.deezer_id IS NOT NULL AS identified
         FROM radio_names n JOIN songs s ON s.id = n.song_id WHERE n.id = ?""",
         (name_id,),
     ).fetchone()

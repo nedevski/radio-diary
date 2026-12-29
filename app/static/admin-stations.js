@@ -193,7 +193,7 @@ export function health() {
       "Last sync",
       `Failed syncs, ${data.days} days`,
       `Missed time, ${data.days} days`,
-      "Songs on Spotify",
+      "Identified songs",
     ];
     content.append(
       el(

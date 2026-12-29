@@ -4,6 +4,7 @@ import {
   favouriteButton,
   formatTime,
   main,
+  matchButton,
   params,
   query,
   rankedList,
@@ -49,7 +50,13 @@ function recent(plays) {
 
 function top(title, songs, stats) {
   const list = rankedList();
-  list.add(songs.map(({ song, plays }) => [songName(song), plays, favouriteButton(song)]));
+  list.add(
+    songs.map(({ song, plays }) => [
+      songName(song),
+      plays,
+      [matchButton(song), favouriteButton(song)],
+    ]),
+  );
   return el(
     "section",
     {},

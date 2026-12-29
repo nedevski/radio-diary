@@ -7,6 +7,7 @@ import {
   formatNumber,
   loadMore,
   main,
+  matchButton,
   params,
   percent,
   plural,
@@ -234,7 +235,13 @@ function newSongs({ available_from, count, songs: entries }) {
         "ul",
         { class: "recent new-songs" },
         entries.map(({ song, first_played }) =>
-          el("li", {}, songName(song), el("span", { class: "muted" }, formatDate(first_played))),
+          el(
+            "li",
+            {},
+            songName(song),
+            matchButton(song),
+            el("span", { class: "muted" }, formatDate(first_played)),
+          ),
         ),
       ),
     ];

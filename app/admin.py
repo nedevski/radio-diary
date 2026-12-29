@@ -1,17 +1,18 @@
 """The JSON API behind the admin page."""
 
 import sqlite3
-from typing import Annotated
+from typing import Annotated, Self
 
 from fastapi import APIRouter, HTTPException, Query
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, model_validator
 
-from app import matching, queries
+from app import matching, queries, suggestions
 from app.config import MOUNT_PATTERN
 from app.db import Database
+from app.deezer import DeezerClient, DeezerError
 from app.feed import FeedError
 from app.matching import Matcher
-from app.spotify import SpotifyError, parse_track_link
+from app.spotify import SpotifyError
 from app.sync import HOUR, Syncer, now_ms
 from app.text import clean
 
@@ -37,8 +38,17 @@ class Order(BaseModel):
     ids: list[int]
 
 
-class TrackLink(BaseModel):
-    link: str
+class TrackChoice(BaseModel):
+    """A song on Spotify or on Deezer."""
+
+    spotify_id: Annotated[str | None, Field(pattern=r"^[A-Za-z0-9]{22}$")] = None
+    deezer_id: Annotated[int | None, Field(gt=0)] = None
+
+    @model_validator(mode="after")
+    def one_service(self) -> Self:
+        if (self.spotify_id is None) == (self.deezer_id is None):
+            raise ValueError("Choose one song")
+        return self
 
 
 class Alias(BaseModel):
@@ -66,7 +76,9 @@ def find_mount(conn: sqlite3.Connection, mount: str) -> sqlite3.Row | None:
     ).fetchone()
 
 
-def create_admin_api(db: Database, syncer: Syncer, matcher: Matcher) -> APIRouter:
+def create_admin_api(
+    db: Database, syncer: Syncer, matcher: Matcher, deezer: DeezerClient
+) -> APIRouter:
     api = APIRouter(prefix="/api/admin")
 
     @api.post("/stations/test")
@@ -158,42 +170,79 @@ def create_admin_api(db: Database, syncer: Syncer, matcher: Matcher) -> APIRoute
             return {"days": HEALTH_DAYS, "stations": queries.station_health(conn, since)}
 
     @api.get("/unmatched")
-    def unmatched(offset: Annotated[int, Query(ge=0, le=1_000_000)] = 0) -> dict:
+    def unmatched(
+        offset: Annotated[int, Query(ge=0, le=1_000_000)] = 0,
+        hide: Annotated[str, Query(pattern=r"^([0-9]{1,15}(,[0-9]{1,15})*)?$")] = "",
+    ) -> dict:
+        """A page of songs to match by hand. "hide" has the stations to leave out: "1,2"."""
+        # Without working keys, no song would ever get past pending.
+        waiting = not matcher.spotify.configured or matcher.error is not None
         with db.connect() as conn:
-            songs = queries.unmatched_songs(conn, UNMATCHED_SONGS + 1, offset)
-        more = len(songs) > UNMATCHED_SONGS
+            return queries.unmatched_songs(
+                conn,
+                UNMATCHED_SONGS,
+                offset,
+                hidden={int(station) for station in hide.split(",") if station},
+                pending=waiting,
+            )
+
+    def radio_name(conn: sqlite3.Connection, name_id: int) -> sqlite3.Row:
+        name = conn.execute(
+            "SELECT artist_raw AS artist, title_raw AS title FROM radio_names WHERE id = ?",
+            (name_id,),
+        ).fetchone()
+        if name is None:
+            raise HTTPException(404, "This name does not exist")
+        return name
+
+    @api.get("/names/{name_id}/suggestions")
+    def suggest(name_id: int, q: Annotated[str, Query(max_length=300)] = "") -> dict:
+        """Tracks that a radio name could be. "q" is another text to search for, or a link."""
+        text = q.strip()
+        with db.connect() as conn:
+            name = radio_name(conn, name_id)
+            artist = matching.alias_for(conn, name["artist"]) or name["artist"]
+        tracks, problems = suggestions.suggest(matcher.spotify, deezer, artist, name["title"], text)
         return {
-            "songs": songs[:UNMATCHED_SONGS],
-            "next": offset + UNMATCHED_SONGS if more else None,
+            "search": text or matching.search_texts(artist, name["title"])[0],
+            "suggestions": [
+                {
+                    "spotify_id": track.id,
+                    "deezer_id": track.deezer_id,
+                    "artist": ", ".join(track.artists),
+                    "title": track.title,
+                    "album": track.album,
+                    "year": track.year,
+                    "duration_s": track.duration_s,
+                    "isrc": track.isrc,
+                    "cover_url": track.cover_url,
+                }
+                for track in tracks
+            ],
+            "problems": problems,
         }
 
-    def check_radio_name(conn: sqlite3.Connection, name_id: int) -> None:
-        if not conn.execute("SELECT 1 FROM radio_names WHERE id = ?", (name_id,)).fetchone():
-            raise HTTPException(404, "This name does not exist")
-
     @api.put("/names/{name_id}/track")
-    def link_name(name_id: int, track_link: TrackLink) -> dict:
-        """Set the right Spotify track for a radio name."""
-        track_id = parse_track_link(track_link.link)
-        if track_id is None:
-            raise HTTPException(
-                422, "Paste a link to a song, like https://open.spotify.com/track/..."
-            )
+    def link_name(name_id: int, choice: TrackChoice) -> dict:
+        """Set the right track for a radio name."""
         with db.connect() as conn:
-            check_radio_name(conn, name_id)
+            radio_name(conn, name_id)
         try:
-            track = matcher.spotify.track(track_id)
-        except SpotifyError as error:
+            if choice.spotify_id is not None:
+                track = matcher.spotify.track(choice.spotify_id)
+            elif track := deezer.track(choice.deezer_id):
+                track = suggestions.prefer_spotify(matcher.spotify, track)
+        except (SpotifyError, DeezerError) as error:
             raise HTTPException(503, f"Not saved: {error}") from error
         if track is None:
-            raise HTTPException(422, "Spotify does not know this song")
+            raise HTTPException(422, "This song is no longer available. Choose another one.")
         with db.transaction() as conn:
             return {"song_id": matching.link_by_hand(conn, name_id, track)}
 
     @api.delete("/names/{name_id}/track")
     def unlink_name(name_id: int) -> dict:
         with db.transaction() as conn:
-            check_radio_name(conn, name_id)
+            radio_name(conn, name_id)
             return {"song_id": matching.unlink(conn, name_id)}
 
     @api.get("/aliases")

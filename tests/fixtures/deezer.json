@@ -1,0 +1,166 @@
+{
+ "bruce dickinson tears of the dragon": {
+  "data": [
+   {
+    "id": 3803543692,
+    "title": "Tears of the Dragon (Remastered 2001)",
+    "isrc": "GBCUF9400020",
+    "duration": 384,
+    "artist": {
+     "name": "Bruce Dickinson"
+    },
+    "album": {
+     "title": "Tears of the Dragon - The Hits",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/e3ec6864b6ebadf5e75d0ddf1045e0bd/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 3783333412,
+    "title": "Tears of the Dragon (Remastered 2001)",
+    "isrc": "GBCUF9400020",
+    "duration": 384,
+    "artist": {
+     "name": "Bruce Dickinson"
+    },
+    "album": {
+     "title": "Scream for Me Sarajevo (Music from the Motion Picture)",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/f4709cd8077dac2089ba84f2e075aee0/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 3803545662,
+    "title": "Tears of the Dragon (Remastered 2001)",
+    "isrc": "GBCUF9400020",
+    "duration": 384,
+    "artist": {
+     "name": "Bruce Dickinson"
+    },
+    "album": {
+     "title": "Balls to Picasso (Remastered 2001)",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/2e9ce6973c54aa34c4a5f39080c5f6d1/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 3806123502,
+    "title": "Tears of the Dragon (Remastered 2001)",
+    "isrc": "GBCUF9400020",
+    "duration": 384,
+    "artist": {
+     "name": "Bruce Dickinson"
+    },
+    "album": {
+     "title": "The Best of Bruce Dickinson",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/5d6e0cdd691d5bb1ca3d59c7eb8aa086/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 3788119562,
+    "title": "Tears of the Dragon (2025 Reimagined Version) (2025 Reimagined Version)",
+    "isrc": "GBCHB2500010",
+    "duration": 386,
+    "artist": {
+     "name": "Bruce Dickinson"
+    },
+    "album": {
+     "title": "More Balls to Picasso",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/ce32343da3b08d6b5b01488f8605ac2f/250x250-000000-80-0-0.jpg"
+    }
+   }
+  ]
+ },
+ "Linkin Park Numb": {
+  "data": [
+   {
+    "id": 677232,
+    "title": "Numb",
+    "isrc": "USWB10300474",
+    "duration": 187,
+    "artist": {
+     "name": "Linkin Park"
+    },
+    "album": {
+     "title": "Meteora (Bonus Edition)",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/44df4f6fb2534768f4924365c103d0f7/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 676954,
+    "title": "Numb / Encore",
+    "isrc": "USWB10403681",
+    "duration": 205,
+    "artist": {
+     "name": "JAY Z"
+    },
+    "album": {
+     "title": "Collision Course",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/7245b8fe756d39f20a53020163168dbe/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 14629005,
+    "title": "Numb",
+    "isrc": "USWB10300474",
+    "duration": 187,
+    "artist": {
+     "name": "Linkin Park"
+    },
+    "album": {
+     "title": "Meteora",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/882448ab63952aa16e502c82db2df160/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 2786926012,
+    "title": "Numb",
+    "isrc": "USWB11201339",
+    "duration": 187,
+    "artist": {
+     "name": "Linkin Park"
+    },
+    "album": {
+     "title": "Papercuts",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/c8a47dcf0d6442eabf2d4a5d34b4941e/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 4175528222,
+    "title": "Numb - Unshatter Film Soundtrack (Live in São Paulo)",
+    "isrc": "USWB12601067",
+    "duration": 203,
+    "artist": {
+     "name": "Linkin Park"
+    },
+    "album": {
+     "title": "Unshatter Film Soundtrack (Live in São Paulo)",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/1ff52cdda5b426baaed9f0cb40d38e45/250x250-000000-80-0-0.jpg"
+    }
+   }
+  ]
+ },
+ "track": {
+  "id": 3803543692,
+  "title": "Tears of the Dragon (Remastered 2001)",
+  "isrc": "GBCUF9400020",
+  "duration": 384,
+  "release_date": "2026-01-28",
+  "artist": {
+   "name": "Bruce Dickinson"
+  },
+  "album": {
+   "title": "Tears of the Dragon - The Hits",
+   "cover_medium": "https://cdn-images.dzcdn.net/images/cover/e3ec6864b6ebadf5e75d0ddf1045e0bd/250x250-000000-80-0-0.jpg"
+  },
+  "contributors": [
+   {
+    "name": "Bruce Dickinson"
+   }
+  ]
+ },
+ "missing": {
+  "error": {
+   "type": "DataException",
+   "message": "no data",
+   "code": 800
+  }
+ }
+}

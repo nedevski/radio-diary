@@ -1,9 +1,11 @@
 """Reading stations, songs and plays for the pages."""
 
 import sqlite3
+from collections import Counter
+from collections.abc import Collection
 
-SONG_COLUMNS = """s.id AS song_id, s.artist, s.title, s.isrc, s.spotify_id, s.cover_url,
-    s.match_status, s.favorited_at"""
+SONG_COLUMNS = """s.id AS song_id, s.artist, s.title, s.isrc, s.spotify_id, s.deezer_id,
+    s.cover_url, s.match_status, s.favorited_at"""
 
 
 def song(row: sqlite3.Row) -> dict:
@@ -13,6 +15,7 @@ def song(row: sqlite3.Row) -> dict:
         "title": row["title"],
         "isrc": row["isrc"],
         "spotify_id": row["spotify_id"],
+        "deezer_id": row["deezer_id"],
         "cover_url": row["cover_url"],
         "status": row["match_status"],
         "favourite": row["favorited_at"] is not None,
@@ -101,13 +104,18 @@ def plays(
     }
 
 
-def song_details(conn: sqlite3.Connection, song_id: int) -> dict | None:
-    """A song with its plays per station and the names the radio uses for it."""
+def one_song(conn: sqlite3.Connection, song_id: int) -> dict | None:
     row = conn.execute(
         f"SELECT {SONG_COLUMNS} FROM songs s WHERE s.id = ?",  # noqa: S608 - only fixed text
         (song_id,),
     ).fetchone()
-    if row is None:
+    return song(row) if row else None
+
+
+def song_details(conn: sqlite3.Connection, song_id: int) -> dict | None:
+    """A song with its plays per station and the names the radio uses for it."""
+    found = one_song(conn, song_id)
+    if found is None:
         return None
     played = conn.execute(
         """SELECT st.id, st.name, count(*) AS plays,
@@ -126,7 +134,7 @@ def song_details(conn: sqlite3.Connection, song_id: int) -> dict | None:
         (song_id,),
     )
     return {
-        "song": song(row),
+        "song": found,
         "stations": [dict(station) for station in played],
         "names": [dict(name) for name in names],
     }
@@ -167,26 +175,64 @@ def set_favourite(conn: sqlite3.Connection, song_id: int, now: int | None) -> bo
     )
 
 
-def unmatched_songs(conn: sqlite3.Connection, limit: int, offset: int) -> list[dict]:
-    """Songs that were not found on Spotify, the most played first."""
-    rows = conn.execute(
-        f"""SELECT min(n.id) AS name_id, count(*) AS plays, {SONG_COLUMNS}
+def unmatched_songs(
+    conn: sqlite3.Connection,
+    limit: int,
+    offset: int = 0,
+    *,
+    hidden: Collection[int] = (),
+    pending: bool = False,
+) -> dict:
+    """Songs that were not found on Spotify, by station and then the most played first.
+
+    A song is listed once, under the station that plays it most. It is left out if only
+    "hidden" stations play it. "pending" adds the songs that still have to be looked up.
+    """
+    counts = conn.execute(
+        """SELECT n.song_id, p.station_id, min(n.id) AS name_id, count(*) AS plays
         FROM songs s JOIN radio_names n ON n.song_id = s.id
         JOIN plays p ON p.radio_name_id = n.id JOIN stations st ON st.id = p.station_id
-        WHERE s.match_status = 'unmatched' AND st.deleted_at IS NULL
-        GROUP BY s.id ORDER BY plays DESC, s.id LIMIT ? OFFSET ?""",  # noqa: S608 - fixed text
-        (limit, offset),
+        WHERE s.match_status IN ('unmatched', ?) AND st.deleted_at IS NULL
+        GROUP BY n.song_id, p.station_id ORDER BY plays DESC, st.sort_order, st.id""",
+        ("pending" if pending else "unmatched",),
+    ).fetchall()
+    found: dict[int, dict] = {}
+    for row in counts:
+        if row["station_id"] in hidden:
+            continue
+        # The first row of a song is the station that plays it most.
+        entry = found.setdefault(row["song_id"], dict(row) | {"plays": 0})
+        entry["plays"] += row["plays"]
+
+    order = [station["id"] for station in stations(conn)]
+    per_station = Counter(row["station_id"] for row in counts)
+    entries = sorted(
+        found.values(),
+        key=lambda e: (order.index(e["station_id"]), -e["plays"], e["song_id"]),
     )
-    return [{"song": song(row), "plays": row["plays"], "name_id": row["name_id"]} for row in rows]
+    return {
+        "songs": [
+            {
+                "song": one_song(conn, entry["song_id"]),
+                "station_id": entry["station_id"],
+                "plays": entry["plays"],
+                "name_id": entry["name_id"],
+            }
+            for entry in entries[offset : offset + limit]
+        ],
+        "total": len(entries),
+        "stations": [{"id": station, "songs": per_station[station]} for station in order],
+    }
 
 
 def station_health(conn: sqlite3.Connection, since: int) -> list[dict]:
-    """Per station: songs on Spotify, the last sync, and failures and gaps after "since"."""
+    """Per station: identified songs, the last sync, and failures and gaps after "since"."""
     songs = {
         row["station_id"]: row
         for row in conn.execute(
-            """SELECT station_id, count(*) AS songs, count(spotify_id) AS matched FROM (
-                SELECT DISTINCT t.station_id, s.id, s.spotify_id
+            """SELECT station_id, count(*) AS songs, sum(identified) AS matched FROM (
+                SELECT DISTINCT t.station_id, s.id,
+                    s.spotify_id IS NOT NULL OR s.deezer_id IS NOT NULL AS identified
                 FROM (SELECT DISTINCT station_id, radio_name_id FROM plays) t
                 JOIN radio_names n ON n.id = t.radio_name_id JOIN songs s ON s.id = n.song_id
             ) GROUP BY station_id"""

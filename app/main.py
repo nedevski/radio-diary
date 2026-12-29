@@ -17,6 +17,7 @@ from app.api import create_api
 from app.auth import COOKIE, SESSION_SECONDS, Auth, safe_next
 from app.config import Settings
 from app.db import Database
+from app.deezer import DeezerClient
 from app.matching import Matcher
 from app.spotify import SpotifyClient
 from app.sync import Syncer, seed_stations
@@ -31,12 +32,13 @@ PAGES = {
     "/stats": ("stats", "Stats"),
     "/song": ("song", "Song"),
     "/favourites": ("favourites", "Favourites"),
+    "/match": ("match", "Match songs"),
     "/admin": ("admin", "Admin"),
 }
 SECURITY_HEADERS = {
     # Song names come from other services, so scripts may only come from this app.
     "Content-Security-Policy": (
-        "default-src 'self'; img-src 'self' data: https://i.scdn.co; "
+        "default-src 'self'; img-src 'self' data: https://i.scdn.co https://*.dzcdn.net; "
         "style-src 'self' 'unsafe-inline'; frame-src https://open.spotify.com; "
         "frame-ancestors 'self'; base-uri 'none'; form-action 'self'"
     ),
@@ -59,6 +61,7 @@ def create_app(settings: Settings) -> FastAPI:
     auth = Auth(settings)
     spotify = SpotifyClient(settings.spotify_client_id, settings.spotify_client_secret)
     matcher = Matcher(db, spotify)
+    deezer = DeezerClient()
     syncer = Syncer(settings, db, on_new_plays=matcher.notify)
 
     @asynccontextmanager
@@ -80,6 +83,7 @@ def create_app(settings: Settings) -> FastAPI:
     app.state.db = db
     app.state.syncer = syncer
     app.state.matcher = matcher
+    app.state.deezer = deezer
 
     @app.middleware("http")
     async def require_login(request: Request, call_next) -> Response:
@@ -133,7 +137,7 @@ def create_app(settings: Settings) -> FastAPI:
         return response
 
     app.include_router(create_api(settings, db, matcher))
-    app.include_router(create_admin_api(db, syncer, matcher))
+    app.include_router(create_admin_api(db, syncer, matcher, deezer))
     app.add_api_route("/login", page("login.html"))
     for path, (script, title) in PAGES.items():
         app.add_api_route(path, page("page.html", script=script, title=title))

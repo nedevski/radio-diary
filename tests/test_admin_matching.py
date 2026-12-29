@@ -5,7 +5,6 @@ from app.sync import HOUR, now_ms
 from tests.test_matching import FakeSpotify, add, songs, track
 from tests.test_plays import DAY, START, fill
 
-LINK = "https://open.spotify.com/track/2nLtzopw4rPReszdYBJU6h"
 RIGHT = Track("2nLtzopw4rPReszdYBJU6h", ("Linkin Park",), "Numb", "USWB10300474", "cover")
 
 
@@ -57,16 +56,54 @@ def names(db):
     return {row["id"]: row["song_id"] for row in rows}
 
 
-def link(client, name_id, address=LINK):
-    return client.put(f"/api/admin/names/{name_id}/track", json={"link": address})
+def link(client, name_id, **choice):
+    choice = choice or {"spotify_id": RIGHT.id}
+    return client.put(f"/api/admin/names/{name_id}/track", json=choice)
 
 
-def test_unmatched_songs_by_play_count(client, matcher):
+def unmatched(client, query=""):
+    page = client.get(f"/api/admin/unmatched{query}").json()
+    songs = [(e["song"]["title"], e["station_id"], e["plays"]) for e in page["songs"]]
+    return songs, page["total"]
+
+
+def test_unmatched_songs_by_station(client, db, matcher):
+    # Station 2 comes first, but both play this song once, so it is listed there with 2 plays.
+    late, rare = ("КЪСНО Е", 2, 2), ("SONG", 1, 1)
+    assert unmatched(client) == ([late, rare], 2)
+    assert unmatched(client, "?offset=1") == ([rare], 2)
     page = client.get("/api/admin/unmatched").json()
-    found = [(entry["song"]["title"], entry["plays"], entry["name_id"]) for entry in page["songs"]]
-    assert found == [("КЪСНО Е", 2, 4), ("SONG", 1, 3)]
-    assert page["next"] is None
-    assert client.get("/api/admin/unmatched?offset=1").json()["songs"][0]["plays"] == 1
+    assert [entry["name_id"] for entry in page["songs"]] == [4, 3]
+    assert page["stations"] == [{"id": 2, "songs": 1}, {"id": 1, "songs": 2}]
+
+    # Another station still plays it, so hiding one is not enough.
+    assert unmatched(client, "?hide=2") == ([rare, ("КЪСНО Е", 1, 1)], 2)
+    assert unmatched(client, "?hide=1") == ([("КЪСНО Е", 2, 1)], 1)
+    assert unmatched(client, "?hide=1,2") == ([], 0)
+    assert client.get("/api/admin/unmatched?hide=x").status_code == 422
+    assert client.get("/api/admin/unmatched?hide=1").json()["stations"] == page["stations"]
+
+
+def test_pending_songs_are_listed_if_they_cannot_be_looked_up(client, db, matcher):
+    with db.connect() as conn:
+        conn.execute("UPDATE songs SET match_status = 'pending' WHERE id = 3")
+    assert unmatched(client)[1] == 1
+    matcher.error = "rejected"
+    assert unmatched(client)[1] == 2
+    matcher.error = None
+    matcher.spotify.configured = False
+    assert unmatched(client)[1] == 2
+
+
+def test_no_match_is_about_the_whole_song(client, db, matcher):
+    with db.connect() as conn:
+        conn.execute("UPDATE radio_names SET song_id = 3 WHERE id = 4")
+        conn.execute("DELETE FROM songs WHERE id = 4")
+    assert client.delete("/api/admin/names/4/track").json() == {"song_id": 3}
+    assert names(db) == {1: 1, 2: 1, 3: 3, 4: 3}
+    assert unmatched(client) == ([], 0)
+    assert matcher.match_next() is None
+    assert link(client, 4).json() == {"song_id": 3}  # but it can still be matched
 
 
 def test_link_an_unmatched_song(client, db, matcher):
@@ -74,7 +111,7 @@ def test_link_an_unmatched_song(client, db, matcher):
     song = next(song for song in songs(db) if song["id"] == 3)
     assert (song["artist"], song["title"], song["isrc"]) == ("Linkin Park", "Numb", RIGHT.isrc)
     assert (song["match_status"], song["cover_url"]) == ("manual", "cover")
-    assert len(client.get("/api/admin/unmatched").json()["songs"]) == 1
+    assert unmatched(client)[1] == 1
 
 
 def test_correct_one_name_of_a_matched_song(client, db, matcher):
@@ -109,11 +146,14 @@ def test_remove_a_match(client, db, matcher):
 
 def test_link_errors(client, db, matcher):
     before = songs(db)
-    assert link(client, 3, "https://open.spotify.com/album/x").status_code == 422
+    for choice in ({"spotify_id": "x"}, {"deezer_id": 0}, {"spotify_id": RIGHT.id, "deezer_id": 1}):
+        assert link(client, 3, **choice).status_code == 422
     assert link(client, 99).status_code == 404
     assert client.delete("/api/admin/names/99/track").status_code == 404
     matcher.spotify = Catalogue(None)
-    assert link(client, 3).json()["detail"] == "Spotify does not know this song"
+    assert link(client, 3).json()["detail"] == (
+        "This song is no longer available. Choose another one."
+    )
     matcher.spotify = Catalogue(RateLimited(42))
     response = link(client, 3)
     assert response.status_code == 503

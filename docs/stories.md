@@ -23,8 +23,9 @@ In order of implementation. Each story ends with something that runs. It is comm
 | 8 | Song page and favourites | Done |
 | 9 | Manage stations | Done |
 | 10 | Manage matches and sync health | Done, needs a check with real keys |
-| 11 | Match songs by hand | Draft |
 | 11 | Save album art locally | Optional, planned (to do) |
+| 12 | Match songs by hand | Done |
+| 13 | Public read-only access | Draft, details to decide |
 
 Deploy story 2 as soon as it works. The feeds only go back about two hours, so history starts on that day.
 
@@ -207,14 +208,16 @@ Spotify's images cannot be used. Its [terms](https://developer.spotify.com/terms
 
 **Smaller alternative.** If covers stay on Spotify, one fix is still useful: the song page shows the 64 px image at 88 px, so it is slightly blurry. Use Spotify's next size, normally 300 px, on that page and keep 64 px in the lists. It takes no space on the server.
 
-## 11. Match songs by hand
+## 12. Match songs by hand
 
 As the owner, I want to pick the right song from a list of suggestions, so that I can work through the unidentified songs quickly and without mistakes.
 
 **Matching page**
 
 - **Match songs** in the user menu opens `/match`. It replaces the list of unmatched songs on the admin page.
-- It lists unidentified songs, the most played first, with how many are left. Without Spotify keys, it also lists the songs that are still pending.
+- It lists unidentified songs, grouped by station and then the most played first, with how many are left. Without working Spotify keys, it also lists the songs that are still pending.
+- Each station has a button with its number of unidentified songs, which hides or shows it. The browser remembers the choice. This keeps BG Radio, which will always have many, out of the way.
+- A song is listed once, under the station that plays it most. It is hidden only if no visible station plays it.
 - One song is open at a time, with its suggestions already loaded. After saving, the next one opens, so each song takes two clicks: select and confirm.
 - **Skip** goes to the next song and changes nothing.
 - **No match** is for jingles, shows and songs that cannot be found. The song leaves the list and is never looked up automatically again. Its plays still count, and it can still be matched from the song page.
@@ -222,7 +225,7 @@ As the owner, I want to pick the right song from a list of suggestions, so that 
 **Picker**
 
 - It shows the radio's artist and title, and up to 10 suggestions with cover, artist, title, album, year if known, length, ISRC and a link to listen.
-- Suggestions come from Spotify and Deezer. Results with the same ISRC are shown once. The most similar come first, and none are hidden for being below the 85% limit.
+- Suggestions come from Spotify and Deezer. Results with the same ISRC are shown once. The most similar come first, and none are hidden for being below the 85% limit. Results for a typed search keep the order of the services.
 - The search text can be changed and searched again. A Spotify link can still be pasted.
 - Selecting a suggestion only highlights it. Nothing is saved until **Confirm**, which names the selected song. No suggestion is selected in advance.
 - It works with the keyboard and on a phone.
@@ -234,7 +237,7 @@ As the owner, I want to pick the right song from a list of suggestions, so that 
 - All radio spellings of an unidentified song get the match, and so do all their past and future plays. If the match is already a known song, the two are merged and favourites are kept.
 - When a wrong match is corrected, only the chosen radio spelling moves, as now.
 - A Deezer song is looked up on Spotify by its ISRC. If Spotify has it, the song gets the Spotify link and player. If not, it is saved with its ISRC, cover and a Deezer link, and counts as identified everywhere, including the match rate.
-- If Spotify cannot be reached during that lookup, nothing is saved and the selection is kept, so that confirming again is enough.
+- If Spotify cannot be reached during that lookup, nothing is saved and the selection is kept, so that confirming again is enough. Without working Spotify keys, the Deezer song is saved as it is.
 
 **Other pages**
 
@@ -244,8 +247,69 @@ As the owner, I want to pick the right song from a list of suggestions, so that 
 **Technical notes**
 
 - Spotify and Deezer both return the ISRC in search results. Deezer needs no key (checked 2026-12-29), so there are no new settings. YouTube stays a link for listening, not a source.
-- New column `songs.deezer_id`. Code that uses `spotify_id` to decide whether a song is identified must change, including merging and the match rate.
-- The content security policy must allow cover images from Deezer.
-- Searches by hand use the same Spotify limit of one call per second. Deezer is only called when the owner opens the picker or confirms a match.
+- New column `songs.deezer_id`. A song is identified if it has a Spotify or a Deezer ID, also for merging and the match rate.
+- The content security policy allows cover images from Deezer.
+- Does not depend on story 11. If that is done first, the saved song gets a local cover, and both use the same Deezer client.
+- Deezer's terms have not been checked, as noted in story 11.
+- Searches by hand use the same Spotify limit of one call per second. Deezer is only called for the open song, the one after it on the matching page, and when confirming a match.
 - Tests use saved Spotify and Deezer answers and cover merging, a Deezer song with and without a Spotify version, **No match**, and one service failing.
-- Update [requirements.md](requirements.md) in the same change: Deezer is no longer under "Not planned", and the rules, database and pages sections change.
+
+## 13. Public read-only access
+
+> **Draft: do not implement yet.** The owner still has to answer the questions at the end. Until then, [requirements.md](requirements.md) describes the app as it is.
+
+As the owner, I want to open the app to the internet, so that anyone can look at the songs and stats while only I can change anything.
+
+**Today.** Every page and API address needs the login, except `/login`, `/health` and `/static/`. The one user comes from `APP_USERNAME` and `APP_PASSWORD` in `.env`, not from the database.
+
+**Who can do what**
+
+| | Visitor | Owner, logged in |
+|---|---|---|
+| Stations, songs, stats and song pages | Yes | Yes |
+| Play and search links, Spotify player | Yes | Yes |
+| Match, **Wrong song?**, `/match` and suggestions | No | Yes |
+| Favourites: page, stars and changes | No (question 2) | Yes |
+| Admin page, stations, aliases and sync health | No | Yes |
+
+**Access**
+
+- The server decides on every request. Without a valid session, a protected API address returns 401 and changes nothing, and a protected page redirects to the login.
+- Everything needs the login unless it is on a short list of public addresses, which only allow reading. A new address is therefore protected until someone adds it to the list.
+- Controls that need the login are not added to the page for visitors. They are not hidden with CSS. This is only for clarity: the protection is on the server.
+- Visitors see **Log in** instead of the user menu, and return to the same page after logging in.
+- If the session ends while a page is open, the next protected action asks for the login.
+- Public answers leave out what visitors do not need: the username, which songs are favourites, station mounts, and the details of sync and Spotify errors.
+- Public access is a setting that is off by default, so existing installations stay private after an update.
+
+**Protection for the internet**
+
+- Login attempts are limited, also when many arrive at once. Today each failed attempt only waits one second. The limit must not let a stranger lock the owner out.
+- Public addresses have a request limit, and expensive stats are cached for a short time, so that visitors cannot slow down the app or the sync.
+- Limits per visitor need the real IP address. The app only believes forwarded headers from the configured reverse proxy.
+- Visitors can never cause a call to Spotify, Deezer or the radio feeds.
+- Requests that change something are refused if they come from another site, in addition to the current `SameSite=Lax` cookie.
+- Logging out ends the session on the server. Today it only deletes the cookie, so a copied cookie works for up to 90 days.
+- Answers that depend on the login are never stored by a shared cache, such as a CDN.
+- Request bodies have a size limit, and errors never show internal details.
+- Public access is only offered over HTTPS through the reverse proxy. The app's own port is not opened to the internet.
+
+**Technical notes**
+
+- `require_login` in `app/main.py` already protects everything in one place. Extend it with the public list instead of adding a check to each address.
+- `api/status` is needed by every page, so it must work without a login. It also tells the page whether the owner is logged in.
+- `matchButton` and `favouriteButton` in `app/static/common.js` cover most controls. **Wrong song?** is in `app/static/song.js`.
+- Tests go through all of the app's addresses without a login and fail if one outside the public list answers. They also cover expired and changed cookies, requests from another site, the limits, and that private fields are missing from public answers.
+- Run a security review of the whole app before it is opened to the internet.
+- Update in the same change: `requirements.md` ("not exposed to the internet", the login and the pages), `.env.example`, `docker-compose.yml`, and `deployment.md` with the reverse proxy, HTTPS and a strong password.
+- If story 11 is done, its covers must be readable by visitors.
+
+**Decide before starting**
+
+1. Does "separate for public use" mean one app with a public view, or a second, read-only app on its own address? This story assumes one app. A second one keeps the login off the internet, but is more to run.
+2. Should visitors see the favourites? This story assumes not.
+3. Does the login stay in `.env`? This story assumes one owner, so no users table. The password is readable in `.env`; storing a hash instead is possible.
+4. Should the login page be reachable from the internet, or only from the home network or a VPN? The second is safer, but nothing can be matched from elsewhere without the VPN.
+5. Which reverse proxy or tunnel is used? It decides how the visitor's IP address arrives, and it may handle some of the limits.
+6. Should search engines list the site? This story would ask them not to.
+7. Do the terms of Spotify, Deezer and the radio feed allow showing their data and covers publicly? Not checked. So far the app was private.

@@ -12,6 +12,7 @@ import {
   query,
   setParams,
   show,
+  songElement,
   songLinks,
   songName,
   stationSelect,
@@ -54,23 +55,28 @@ function move(days) {
   change({ day: addDays(filters.day || status.today, days) });
 }
 
-function row({ started_at, station: name, radio_id, radio_name, song }) {
-  const ids = [
-    ["Radio", radio_id],
+function ids(radioId, song) {
+  const known = [
+    ["Radio", radioId],
     ["ISRC", song.isrc],
     ["Spotify", song.spotify_id],
+    ["Deezer", !song.spotify_id && song.deezer_id],
   ].filter(([, id]) => id);
+  return el(
+    "td",
+    { class: "ids" },
+    known.map(([label, id]) => el("span", {}, `${label} `, el("code", {}, id))),
+  );
+}
+
+function row({ started_at, station: name, radio_id, radio_name, song }) {
   return el(
     "tr",
     {},
     el("td", { class: "time muted" }, formatTime(started_at)),
     el("td", { title: `On the radio: ${radio_name}` }, songName(song)),
     el("td", { class: "station" }, name),
-    el(
-      "td",
-      { class: "ids" },
-      ids.map(([label, id]) => el("span", {}, `${label} `, el("code", {}, id))),
-    ),
+    songElement(song, (current) => ids(radio_id, current)),
     el("td", {}, songLinks(song)),
   );
 }

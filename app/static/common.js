@@ -111,6 +111,7 @@ function userMenu(current) {
     el(
       "div",
       { class: "menu" },
+      el("a", { href: "match", "aria-current": current === "match" && "page" }, "Match songs"),
       el("a", { href: "admin", "aria-current": current === "admin" && "page" }, "Admin"),
       el("form", { method: "post", action: "logout" }, el("button", {}, "Log out")),
     ),
@@ -239,7 +240,7 @@ export function stationSelect(selected, onchange) {
 }
 
 /** An icon that opens another site, with its name next to it or as a tooltip. */
-function external(href, name, label, withText) {
+export function external(href, name, label, withText) {
   return el(
     "a",
     {
@@ -281,8 +282,52 @@ function play(song) {
   document.body.append(player);
 }
 
+/** Songs that may still get a match. The ones without a match for good are not included. */
+const isUnidentified = ({ status: state }) => state === "pending" || state === "unmatched";
+
+/** An element that shows a song, and is drawn again when the song gets a match on this page. */
+export function songElement(song, render) {
+  const node = render(song);
+  if (isUnidentified(song)) {
+    node.dataset.unidentified = song.id;
+    node.addEventListener("matched", ({ detail }) => node.replaceWith(render(detail) || ""));
+  }
+  return node;
+}
+
+/** Choose the right song for one name on the radio. The page is updated after saving. */
+export async function openPicker(options) {
+  const { pickerDialog } = await import("./picker.js");
+  pickerDialog(options);
+}
+
+/** Finds the right song for an unidentified one. Nothing for other songs. */
+export function matchButton(song, { withText = false } = {}) {
+  if (!isUnidentified(song)) return false;
+  return songElement(song, (current) => {
+    if (current !== song) return false;
+    const button = iconButton("match", "Find the right song", () =>
+      openPicker({
+        song,
+        onsaved: (saved) => {
+          for (const node of document.querySelectorAll(`[data-unidentified="${song.id}"]`)) {
+            node.dispatchEvent(new CustomEvent("matched", { detail: saved }));
+          }
+        },
+      }),
+    );
+    if (withText) {
+      button.classList.add("with-text");
+      button.append("Match");
+    }
+    return button;
+  });
+}
+
 /** A star that is filled for favourites. All stars of the same song change together. */
-export function favouriteButton(song) {
+export const favouriteButton = (song) => songElement(song, star);
+
+function star(song) {
   const update = (button, on) => {
     button.replaceChildren(icon(on ? "star-filled" : "star"));
     button.setAttribute("aria-pressed", on);
@@ -294,8 +339,8 @@ export function favouriteButton(song) {
       const wanted = button.getAttribute("aria-pressed") !== "true";
       await api(`songs/${song.id}/favourite`, { method: "PUT", body: { favourite: wanted } });
       song.favourite = wanted;
-      for (const star of document.querySelectorAll(`.favourite[data-song="${song.id}"]`)) {
-        update(star, wanted);
+      for (const other of document.querySelectorAll(`.favourite[data-song="${song.id}"]`)) {
+        update(other, wanted);
       }
     },
     {
@@ -308,17 +353,25 @@ export function favouriteButton(song) {
   return button;
 }
 
-/** Star and links to Spotify and YouTube. Songs that are not matched get a Spotify search. */
-export function songLinks(song, { withText = false } = {}) {
+export const spotifyLink = (id, withText) =>
+  external(`https://open.spotify.com/track/${id}`, "spotify", "Spotify", withText);
+export const deezerLink = (id, withText) =>
+  external(`https://www.deezer.com/track/${id}`, "music", "Deezer", withText);
+
+/** Star, match button and links. Songs without a match get a Spotify search. */
+export const songLinks = (song, options) => songElement(song, (current) => links(current, options));
+
+function links(song, { withText = false } = {}) {
   const search = encodeURIComponent(`${song.artist} ${song.title}`);
-  const found = song.spotify_id;
+  const spotifySearch = `https://open.spotify.com/search/${search}`;
   return el(
     "span",
     { class: "links" },
     favouriteButton(song),
-    found
-      ? external(`https://open.spotify.com/track/${found}`, "spotify", "Spotify", withText)
-      : external(`https://open.spotify.com/search/${search}`, "search", "Search Spotify", withText),
+    matchButton(song, { withText }),
+    (song.spotify_id && spotifyLink(song.spotify_id, withText)) ||
+      (song.deezer_id && deezerLink(song.deezer_id, withText)) ||
+      external(spotifySearch, "search", "Search Spotify", withText),
     external(
       `https://www.youtube.com/results?search_query=${search}`,
       "youtube",
@@ -337,9 +390,12 @@ export function playButton(song) {
   );
 }
 
+export const coverImage = ({ cover_url: src }) =>
+  src && el("img", { src, alt: "", loading: "lazy" });
+
 /** The album cover, which plays the song. */
 function cover(song) {
-  if (!song.spotify_id) return el("span", { class: "cover" }, icon("music"));
+  if (!song.spotify_id) return el("span", { class: "cover" }, coverImage(song) || icon("music"));
   const label = `Play ${song.title}`;
   return el(
     "button",
@@ -350,7 +406,7 @@ function cover(song) {
       "aria-label": label,
       onclick: () => play(song),
     },
-    song.cover_url && el("img", { src: song.cover_url, alt: "", loading: "lazy" }),
+    coverImage(song),
     icon("play"),
   );
 }
@@ -361,7 +417,9 @@ export function titleParts(title) {
   return version ? [name, el("span", { class: "version" }, ` - ${version}`)] : [title];
 }
 
-export function songName(song) {
+export const songName = (song) => songElement(song, name);
+
+function name(song) {
   return el(
     "span",
     { class: "song" },
@@ -373,28 +431,6 @@ export function songName(song) {
       el("span", { class: "muted" }, song.artist),
     ),
   );
-}
-
-/** A box to paste the right Spotify link for a name on the radio. */
-export function trackForm(nameId, song, onsaved) {
-  const link = el("input", {
-    required: true,
-    "aria-label": `Spotify link for ${song.artist} - ${song.title}`,
-    placeholder: "https://open.spotify.com/track/…",
-  });
-  const form = el("form", { class: "actions", onsubmit: (event) => event.preventDefault() }, link);
-  form.append(
-    actionButton(
-      "Save",
-      async () => {
-        if (!form.reportValidity()) return;
-        const body = { link: link.value };
-        onsaved(await api(`admin/names/${nameId}/track`, { method: "PUT", body }));
-      },
-      { type: "submit" },
-    ),
-  );
-  return form;
 }
 
 /** Show the first page of a list and a "Load more" button for the rest. */

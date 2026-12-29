@@ -34,23 +34,42 @@ class RateLimited(SpotifyError):
 
 @dataclass(frozen=True)
 class Track:
-    id: str
+    """A song on Spotify, or on Deezer if it has no Spotify ID."""
+
+    id: str | None
     artists: tuple[str, ...]
     title: str
     isrc: str | None = None
     cover_url: str | None = None
+    album: str | None = None
+    year: int | None = None
+    duration_s: int | None = None
+    deezer_id: int | None = None
+
+
+def clean_isrc(isrc: str | None) -> str | None:
+    return (isrc or "").replace("-", "").strip().upper() or None
+
+
+def release_year(date: str | None) -> int | None:
+    """The year of "2003-03-25" or "2003". Unknown dates are "0000-00-00"."""
+    year = (date or "")[:4]
+    return int(year) if year.isdecimal() and int(year) else None
 
 
 def parse_track(data: dict) -> Track:
-    images = data.get("album", {}).get("images") or []
+    album = data.get("album") or {}
+    images = album.get("images") or []
     smallest = min(images, key=lambda image: image.get("width") or 0, default={})
-    isrc = (data.get("external_ids") or {}).get("isrc") or ""
     return Track(
         id=data["id"],
         artists=tuple(artist["name"] for artist in data["artists"]),
         title=data["name"],
-        isrc=isrc.replace("-", "").strip().upper() or None,
+        isrc=clean_isrc((data.get("external_ids") or {}).get("isrc")),
         cover_url=smallest.get("url"),
+        album=album.get("name"),
+        year=release_year(album.get("release_date")),
+        duration_s=round(data["duration_ms"] / 1000) if data.get("duration_ms") else None,
     )
 
 
