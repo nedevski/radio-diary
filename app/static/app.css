@@ -514,6 +514,49 @@ h1 + .filters {
   gap: 2px;
 }
 
+/* Changes what is shown, not which songs, so it is apart from the filters */
+.filters .switch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 38px;
+  margin-left: auto;
+  cursor: pointer;
+}
+
+.switch input {
+  position: relative;
+  width: 36px;
+  height: 20px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border-radius: 99px;
+  background: var(--muted);
+  appearance: none;
+  cursor: pointer;
+}
+
+.switch input::before {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--page);
+  content: "";
+  transition: translate 0.15s;
+}
+
+.switch input:checked {
+  background: var(--accent);
+}
+
+.switch input:checked::before {
+  translate: 16px;
+}
+
 .choices {
   display: flex;
   max-width: 100%;
@@ -844,6 +887,7 @@ td:last-child {
 }
 
 .plays td:last-child {
+  width: 1%; /* as narrow as the icons, at the right edge */
   padding-right: 6px;
   border-radius: 0 12px 12px 0;
 }
@@ -860,9 +904,9 @@ td:last-child {
   padding-top: 0;
 }
 
-.plays table {
+/* The highlight of a row reaches a little outside the text */
+.plays {
   margin-inline: -10px;
-  width: calc(100% + 20px);
 }
 
 td.star {
@@ -876,6 +920,10 @@ td.star {
 
 .plays .links {
   flex-wrap: nowrap;
+}
+
+section:not(.show-ids) > .plays .ids {
+  display: none;
 }
 
 .ids {
@@ -1380,7 +1428,8 @@ summary:hover {
 
 /* Tablets: the titles need the room more than the IDs do */
 @media (max-width: 900px) {
-  .plays td.ids {
+  .plays td.ids,
+  .filters .switch {
     display: none;
   }
 }
@@ -1749,7 +1798,7 @@ summary:hover {
   }
 
   :is(.stack, .plays) td,
-  .plays td:first-child {
+  .plays :is(td:first-child, td:last-child) {
     width: auto;
     padding: 0;
     border: 0;
@@ -1785,8 +1834,7 @@ summary:hover {
     min-width: 0;
   }
 
-  .plays table {
-    width: 100%;
+  .plays {
     margin: 0;
   }
 
@@ -1830,8 +1878,7 @@ summary:hover {
     padding-left: 164px;
   }
 
-  .plays.one-station .station,
-  .plays td.ids {
+  .plays.one-station .station {
     display: none;
   }
 

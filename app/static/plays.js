@@ -22,6 +22,7 @@ import {
   status,
 } from "./common.js";
 
+const SHOW_IDS = "plays.show-ids";
 const filters = { station: params.get("station") ?? "", day: params.get("day") ?? "" };
 
 const station = stationSelect(filters.station, () => change({ station: station.value }));
@@ -39,6 +40,17 @@ const anyDay = el(
   "All days",
 );
 const results = el("section", {});
+const showIds = el("input", {
+  type: "checkbox",
+  role: "switch",
+  checked: localStorage.getItem(SHOW_IDS) === "true",
+  onchange: () => {
+    localStorage.setItem(SHOW_IDS, showIds.checked);
+    updateIds();
+  },
+});
+const updateIds = () => results.classList.toggle("show-ids", showIds.checked);
+updateIds();
 
 main.append(
   el("h1", {}, "Songs"),
@@ -48,6 +60,7 @@ main.append(
     station,
     el("div", { class: "group" }, previous, day, next),
     anyDay,
+    el("label", { class: "switch" }, "Show IDs", showIds),
   ),
   results,
 );
@@ -121,11 +134,7 @@ async function load() {
       }
     });
     results.replaceChildren(
-      el(
-        "div",
-        { class: filters.station ? "scroll plays one-station" : "scroll plays" },
-        el("table", {}, body),
-      ),
+      el("div", { class: filters.station ? "plays one-station" : "plays" }, el("table", {}, body)),
       footer,
     );
   });

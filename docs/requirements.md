@@ -175,7 +175,7 @@ On phones, the pages are in a bar at the bottom, the dashboard shows one top 10 
 | Width in pixels | Layout |
 |---|---|
 | Up to 640 (phones) | One column, with the pages in a bar at the bottom |
-| 641 to 900 (tablets) | The desktop layout, without the IDs in the song list |
+| 641 to 900 (tablets) | The desktop layout, without the IDs in the song list and their switch |
 | 901 to 1399 (such as 1280 × 720) | The desktop layout, over the full width |
 | 1400 to 1920 (such as 1920 × 1080) | The same, with long song lists in two columns |
 | Above 1920 (such as 2560 × 1440 or 4K) | The same, 1920 wide and centred |
@@ -190,7 +190,7 @@ Page data comes from `/api/...` as JSON. Every page shows the owner a warning wh
 
 **Station dashboard.** One per station, in the admin order. Shows the last 10 songs with times, linking to the song list with that station and today filled in. An open dashboard refreshes every five minutes and when a new day starts in the configured timezone. Next to each other: top 10 for this calendar month, this calendar year and lifetime, each linking to stats with the station and period filled in.
 
-**Song list.** Optional station and day filters. Shows 100 plays, newest first, with a **Load more** button for the next 100. If a day is set, it only loads from that day. Each row shows time, station, song, play links, radio ID, ISRC and Spotify ID (IDs if present). Unidentified songs get Spotify and YouTube search links, and a button to match them, as in all other lists.
+**Song list.** Optional station and day filters. Shows 100 plays, newest first, with a **Load more** button for the next 100. If a day is set, it only loads from that day. Each row shows time, station, song, play links, radio ID, ISRC and Spotify ID (IDs if present). The IDs are hidden until **Show IDs** is switched on, at the right of the filters. The browser remembers it. The list never scrolls sideways. Unidentified songs get Spotify and YouTube search links, and a button to match them, as in all other lists.
 
 **Stats.** Station filter and from/to dates (no times). Shortcuts, counting back from today: week, month, 3 months, 6 months, year, lifetime. Shows the number of plays and a bar graph:
 
