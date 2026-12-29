@@ -198,10 +198,11 @@ export function playsChart(data, { details = true } = {}) {
 
 /**
  * Requests per service, stacked. "colors" has a CSS variable per service, and "tick" gives the
- * text below a bar, if any.
+ * text below a bar, if any. "update" shows other bars in the same graph.
  */
 export function requestsChart({ bars, services, colors, tick, label }) {
   const canvas = el("canvas", { role: "img", "aria-label": label });
+  const requestsOf = (service) => bars.map(({ requests }) => requests[service] || null);
   const drawChart = () => {
     const { scales, tooltip } = look();
     Object.assign(scales.x, { stacked: true });
@@ -216,7 +217,7 @@ export function requestsChart({ bars, services, colors, tick, label }) {
         labels: bars.map(({ start }) => start),
         datasets: services.map((service, index) => ({
           label: service,
-          data: bars.map(({ requests }) => requests[service] || null),
+          data: requestsOf(service),
           backgroundColor: color(colors[index]),
           // A thin line between the parts of a bar
           borderColor: color("--page"),
@@ -250,7 +251,17 @@ export function requestsChart({ bars, services, colors, tick, label }) {
     });
   };
   const container = el("div", { class: "chart small" }, canvas);
-  return { container, destroy: keepDrawn(canvas, drawChart) };
+  const update = (next) => {
+    bars = next;
+    const chart = Chart.getChart(canvas);
+    if (!chart) return; // not drawn yet
+    chart.data.labels = bars.map(({ start }) => start);
+    services.forEach((service, index) => {
+      chart.data.datasets[index].data = requestsOf(service);
+    });
+    chart.update();
+  };
+  return { container, update, destroy: keepDrawn(canvas, drawChart) };
 }
 
 function fillTable(table, buckets, size, details) {

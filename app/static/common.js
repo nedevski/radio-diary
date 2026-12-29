@@ -209,7 +209,7 @@ export const formatDate = (moment) => dateFormat.format(moment);
 export const formatLongDate = (moment) => longDateFormat.format(moment);
 export const formatMoment = (moment) => `${formatDate(moment)}, ${formatTime(moment)}`;
 /** With seconds, for logs */
-const secondsFormat = new Intl.DateTimeFormat("en-GB", {
+export const secondsFormat = new Intl.DateTimeFormat("en-GB", {
   ...formats.time,
   second: "2-digit",
   timeZone,
