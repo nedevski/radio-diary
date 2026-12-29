@@ -51,7 +51,7 @@ The ISRC is the official ID. It identifies a recording, so it is optional and th
 1. Reuse a known artist + title, then a known radio ID for that station. A radio ID only counts if the artist or title is also similar, in case the station reuses IDs.
 2. Otherwise search Spotify with the radio's spelling.
 3. If that fails, search again with only the main artist, in Latin letters.
-4. Accept the first result where both artist and title are similar enough. The limit is 85%. On 128 real songs, the first wrong match appeared at 65%.
+4. Accept the first result where both artist and title are similar enough. The limit is 90%, raised from 85% after "Jealousy" matched "Jealous Guy" at 89%. It also leaves out some right songs, such as "Rolling Stones" for "The Rolling Stones", which can be matched by hand. On 128 real songs, the first wrong match appeared at 65%.
 5. If nothing matches, leave the ISRC empty and retry monthly. The song and its plays still count.
 
 - A different version or length still counts as the same song. There are no length or version checks.

@@ -9,7 +9,7 @@ import unicodedata
 from collections.abc import Iterable
 from difflib import SequenceMatcher
 
-SIMILAR = 0.85
+SIMILAR = 0.90
 
 LATIN = str.maketrans(
     dict(zip("абвгдезийклмнопрстуфхъьыэ", "abvgdeziyklmnoprstufhayye", strict=True))

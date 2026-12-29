@@ -89,6 +89,12 @@ def test_covers_are_not_accepted():
     assert best_track("AC / DC", "TOUCH TOO MUCH", [cover, real])[0] == real
 
 
+def test_titles_that_are_only_almost_the_same():
+    wrong, right = track("Frankie Miller", "Jealous Guy"), track("Frankie Miller", "Jealousy")
+    assert best_track("FRANKIE MILLER", "JEALOUSY", [wrong]) is None  # 89%
+    assert best_track("FRANKIE MILLER", "JEALOUSY", [wrong, right])[0] == right
+
+
 def test_match_on_the_second_search(db):
     add(db, "ГРАФА", "УТРЕ ОТНОВО")
     spotify = FakeSpotify([[], [track("Grafa", "Утре отново", "BGA0P2200001")]])
