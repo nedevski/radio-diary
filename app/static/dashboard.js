@@ -1,12 +1,11 @@
 import {
   api,
   el,
-  formatNumber,
   formatTime,
   main,
   params,
-  plural,
   query,
+  rankedList,
   show,
   songLinks,
   songName,
@@ -48,7 +47,8 @@ function recent(plays) {
 }
 
 function top(title, songs, stats) {
-  const most = songs[0]?.plays;
+  const list = rankedList();
+  list.add(songs.map(({ song, plays }) => [songName(song), plays]));
   return el(
     "section",
     { class: "card" },
@@ -58,22 +58,7 @@ function top(title, songs, stats) {
       el("h2", {}, title),
       el("a", { href: `stats${query({ station: station.id, ...stats })}` }, "Stats"),
     ),
-    songs.length
-      ? el(
-          "ol",
-          { class: "top" },
-          songs.map(({ song, plays }, index) =>
-            el(
-              "li",
-              {},
-              el("span", { class: "rank muted" }, index + 1),
-              songName(song),
-              el("span", { class: "count", title: plural(plays, "play") }, formatNumber(plays)),
-              el("span", { class: "meter", style: `--share: ${plays / most}` }),
-            ),
-          ),
-        )
-      : el("p", { class: "muted" }, "No songs yet."),
+    songs.length ? list.element : el("p", { class: "muted" }, "No songs yet."),
   );
 }
 

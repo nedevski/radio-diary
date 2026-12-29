@@ -27,6 +27,7 @@ HERE = Path(__file__).parent
 PAGES = {
     "/": ("dashboard", "Stations"),
     "/plays": ("plays", "Songs"),
+    "/stats": ("stats", "Stats"),
 }
 SECURITY_HEADERS = {
     # Song names come from other services, so scripts may only come from this app.

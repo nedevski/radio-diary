@@ -1,7 +1,7 @@
 """The JSON API behind the pages."""
 
-from datetime import date, datetime
-from typing import Annotated
+from datetime import date, datetime, timedelta
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, HTTPException, Query
 
@@ -12,6 +12,10 @@ from app.matching import Matcher
 
 Cursor = Annotated[str | None, Query(pattern=r"^[0-9]{1,15}_[0-9]{1,15}$")]
 Limit = Annotated[int, Query(ge=1, le=100)]
+Start = Annotated[date | None, Query(alias="from")]
+End = Annotated[date | None, Query(alias="to")]
+RangeName = Literal["week", "month", "3months", "6months", "year", "lifetime"]
+BucketSize = Literal["day", "week", "month"]
 
 
 def parse_cursor(cursor: str | None) -> tuple[int, int] | None:
@@ -80,6 +84,82 @@ def create_api(settings: Settings, db: Database, matcher: Matcher) -> APIRouter:
                     "year": stats.top_songs(conn, station, starts["year"]),
                     "lifetime": stats.top_songs(conn, station),
                 },
+            }
+
+    def resolve_period(conn, station, name, start, end) -> stats.Period:
+        """A named range counting back from today, or two dates."""
+        now = today()
+        if name is None and (start or end):
+            end = min(end or now, now)
+            period = stats.Period(start or stats.data_start(conn, station) or end, end)
+        elif name == "lifetime":
+            period = stats.Period(stats.data_start(conn, station) or now, now)
+        else:
+            period = stats.Period(now - timedelta(days=stats.RANGES[name or "month"] - 1), now)
+        if period.start > period.end:
+            raise HTTPException(422, "The first day is after the last day or in the future")
+        if period.start.year < 2000:
+            raise HTTPException(422, "The first day is too long ago")
+        return period
+
+    @api.get("/stats")
+    def get_stats(
+        station: int | None = None,
+        range: RangeName | None = None,
+        start: Start = None,
+        end: End = None,
+        bucket: BucketSize | None = None,
+        song: int | None = None,
+    ) -> dict:
+        """The bars and, unless it is about one song, the totals."""
+        with db.connect() as conn:
+            check_station(conn, station)
+            period = resolve_period(conn, station, range, start, end)
+            allowed = stats.allowed_buckets(period)
+            size = bucket if bucket in allowed else stats.default_bucket(period)
+            result = period.as_json() | {
+                "bucket": size,
+                "allowed_buckets": allowed,
+                "buckets": stats.buckets(
+                    conn, station, period, size, today(), settings.timezone, song
+                ),
+            }
+            if song is None:
+                result["totals"] = stats.totals(conn, station, period)
+                result["previous"] = stats.previous_totals(conn, station, period)
+            return result
+
+    @api.get("/stats/songs")
+    def stats_songs(
+        station: int | None = None,
+        range: RangeName | None = None,
+        start: Start = None,
+        end: End = None,
+        offset: Annotated[int, Query(ge=0, le=1_000_000)] = 0,
+        limit: Limit = 25,
+    ) -> dict:
+        with db.connect() as conn:
+            check_station(conn, station)
+            period = resolve_period(conn, station, range, start, end)
+            songs = stats.top_songs(
+                conn, station, period.start, period.end, limit=limit + 1, offset=offset
+            )
+            return {"songs": songs[:limit], "next": offset + limit if len(songs) > limit else None}
+
+    @api.get("/stats/details")
+    def stats_details(
+        station: int | None = None,
+        range: RangeName | None = None,
+        start: Start = None,
+        end: End = None,
+    ) -> dict:
+        with db.connect() as conn:
+            check_station(conn, station)
+            period = resolve_period(conn, station, range, start, end)
+            return {
+                "artists": stats.top_artists(conn, station, period),
+                "new_songs": stats.new_songs(conn, station, period),
+                "heatmap": stats.heatmap(conn, station, period),
             }
 
     return api

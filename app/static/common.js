@@ -3,6 +3,7 @@
 const PAGES = [
   ["./", "Stations"],
   ["plays", "Songs"],
+  ["stats", "Stats"],
 ];
 
 export const main = document.querySelector("main");
@@ -148,6 +149,11 @@ export const addDays = (day, count) => {
 export const formatNumber = (number) => number.toLocaleString("en-US");
 export const plural = (count, one, many = `${one}s`) =>
   `${formatNumber(count)} ${count === 1 ? one : many}`;
+/** The size of a change, without its direction. */
+export const percent = (change, base) => {
+  const share = Math.abs(change / base) * 100;
+  return share > 0 && share < 1 ? "<1%" : `${formatNumber(Math.round(share))}%`;
+};
 
 function warnings() {
   const syncing = status.sync_problems.map(
@@ -237,4 +243,27 @@ export function songName(song) {
     el("span", { class: "title" }, song.title),
     el("span", { class: "muted" }, song.artist),
   );
+}
+
+/** A numbered list with a bar for each count. The first entry has the highest count. */
+export function rankedList() {
+  const element = el("ol", { class: "top" });
+  let most;
+  const add = (entries) => {
+    for (const [name, plays, extra] of entries) {
+      most ??= plays;
+      element.append(
+        el(
+          "li",
+          {},
+          el("span", { class: "rank muted" }, element.children.length + 1),
+          name,
+          extra,
+          el("span", { class: "count", title: plural(plays, "play") }, formatNumber(plays)),
+          el("span", { class: "meter", style: `--share: ${plays / most}` }),
+        ),
+      );
+    }
+  };
+  return { element, add };
 }
