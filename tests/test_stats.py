@@ -82,32 +82,36 @@ def test_weeks(client, db, settings, today):
     assert [bar["no_data"] for bar in bars] == [True, False, False, False, False]
     assert bars[2]["top"] == {"artist": "A", "title": "x", "plays": 3}
     assert bars[3]["top"] is None
-    assert result["totals"] == {"plays": 9, "songs": 6, "artists": 2}
+    details = client.get("/api/stats/details?from=2026-12-23&to=2027-01-20").json()
+    assert details["totals"] == {"plays": 9, "songs": 6, "artists": 2}
 
 
-def test_named_ranges(client, db, settings, today):
-    fill(db, settings, [(1, START + day * DAY, "A", str(day)) for day in range(101)])
-    today("2027-04-09")
-    lengths = {}
-    for name in ("week", "month", "3months", "6months", "year", "lifetime"):
-        result = client.get(f"/api/stats?range={name}").json()
-        assert result["to"] == "2027-04-09"
-        lengths[name] = (D(result["to"]) - D(result["from"])).days + 1
-    assert lengths == {
-        "week": 7, "month": 30, "3months": 91, "6months": 182, "year": 365, "lifetime": 101,
-    }  # fmt: skip
-    assert client.get("/api/stats").json()["from"] == "2027-03-11"  # a month
+def test_missing_days(client, db, settings, today):
+    fill(db, settings, [(1, START + DAY, "A", "x"), (2, START + 3 * DAY, "A", "x")])
+    today("2027-01-05")
+
+    def days(params):
+        result = client.get(f"/api/stats?{params}").json()
+        return result["from"], result["to"]
+
+    # From the first play of the station until today
+    assert days("") == ("2026-12-31", "2027-01-05")
+    assert days("station=2") == ("2027-01-02", "2027-01-05")
+    assert days("from=2027-01-03&to=2028-01-01") == ("2027-01-03", "2027-01-05")
+    assert days("to=2027-01-01") == ("2026-12-31", "2027-01-01")
+    first_days = {s["id"]: s["first_day"] for s in client.get("/api/status").json()["stations"]}
+    assert (first_days[1], first_days[2]) == ("2026-12-31", "2027-01-02")
 
 
 def test_previous_period(client, db, settings, today):
     fill(db, settings, [(1, START + day * DAY, "A", str(day)) for day in range(20)])
     today("2027-01-18")
-    result = client.get("/api/stats?range=week").json()
+    result = client.get("/api/stats/details?from=2027-01-12&to=2027-01-18").json()
     assert result["previous"] == {
         "from": "2027-01-05", "to": "2027-01-11", "plays": 7, "songs": 7, "artists": 1,
     }  # fmt: skip
     # The earlier period would include the incomplete first day.
-    result = client.get("/api/stats?from=2027-01-09&to=2027-01-18").json()
+    result = client.get("/api/stats/details?from=2027-01-09&to=2027-01-18").json()
     assert result["previous"] is None
 
 
@@ -117,9 +121,32 @@ def test_one_song(client, db, settings, today):
     [play] = [
         play for play in client.get("/api/plays").json()["plays"] if play["song"]["title"] == "y"
     ]
-    result = client.get(f"/api/stats?range=lifetime&song={play['song']['id']}").json()
+    result = client.get(f"/api/stats?song={play['song']['id']}").json()
     assert [bar["plays"] for bar in result["buckets"]] == [1, 0, 0]
     assert "totals" not in result
+
+
+def test_heatmap_of_one_song(client, db, settings):
+    # START is midnight at the start of Wednesday 30 December.
+    plays = [
+        (1, START + 23 * HOUR, "A", "x"),
+        (2, START + 23 * HOUR, "A", "x"),
+        (1, START + 23 * HOUR + 1, "A", "other"),
+        (1, START + 24 * HOUR, "A", "x"),
+        (1, START + 25 * HOUR, "A", "other"),  # or the next one would be the same play
+        (1, START + 7 * DAY + 23 * HOUR, "A", "x"),
+        (3, START, "A", "x"),
+    ]
+    fill(db, settings, plays)
+    with db.connect() as conn:
+        conn.execute("UPDATE stations SET deleted_at = 1 WHERE id = 3")
+    songs = client.get("/api/stats/songs").json()["songs"]
+    [song_id] = [entry["song"]["id"] for entry in songs if entry["song"]["title"] == "x"]
+    heatmap = client.get(f"/api/songs/{song_id}").json()["heatmap"]
+    assert (len(heatmap), {len(hours) for hours in heatmap}) == (7, {24})
+    assert heatmap[2][23] == 3
+    assert heatmap[3][0] == 1
+    assert sum(map(sum, heatmap)) == 4
 
 
 def test_gaps(client, db, settings, today):
@@ -131,22 +158,21 @@ def test_gaps(client, db, settings, today):
             (START + DAY - HOUR, START + DAY + HOUR),
         )
     today("2027-01-03")
-    bars = client.get("/api/stats?range=lifetime").json()["buckets"]
+    bars = client.get("/api/stats").json()["buckets"]
     assert [bar["gaps"] for bar in bars] == [["Station 1"], ["Station 1"], [], [], []]
 
 
 def test_top_songs_pages(client, db, settings, today):
     fill(db, settings, [(1, START + i, "A", f"{i % 35}") for i in range(105)])
     today("2027-01-03")
-    first = client.get("/api/stats/songs?range=lifetime").json()
-    second = client.get(f"/api/stats/songs?range=lifetime&offset={first['next']}").json()
-    assert (len(first["songs"]), len(second["songs"]), second["next"]) == (30, 5, None)
+    first = client.get("/api/stats/songs").json()
+    second = client.get(f"/api/stats/songs?offset={first['next']}").json()
+    assert (len(first["songs"]), len(second["songs"]), second["next"]) == (20, 15, None)
     ids = {entry["song"]["id"] for entry in first["songs"] + second["songs"]}
     assert len(ids) == 35
 
 
 def test_details(client, db, settings, today):
-    # Wednesday 30 December: 23:00 and Thursday 31 December: 00:00
     plays = [
         (1, START + 23 * HOUR, "INNA & SEAN PAUL", "x"),
         (1, START + 24 * HOUR, "INNA FT. SOMEONE", "y"),
@@ -155,10 +181,7 @@ def test_details(client, db, settings, today):
     ]
     fill(db, settings, plays)
     today("2027-01-07")
-    details = client.get("/api/stats/details?range=lifetime").json()
-    assert details["heatmap"]["plays"][2][23] == 1
-    assert details["heatmap"]["plays"][3][0] == 1
-    assert details["heatmap"]["days"] == [1, 1, 2, 2, 1, 1, 1]
+    details = client.get("/api/stats/details").json()
     assert details["new_songs"] == {"available_from": "2027-01-29", "count": None, "songs": []}
     assert {(a["artist"], a["plays"]) for a in details["artists"]} == {
         ("INNA & SEAN PAUL", 1),
@@ -166,33 +189,32 @@ def test_details(client, db, settings, today):
     }
 
     today("2027-02-01")
-    new = client.get("/api/stats/details?range=lifetime").json()["new_songs"]
+    new = client.get("/api/stats/details").json()["new_songs"]
     assert new["count"] == 1
     assert new["songs"][0]["song"]["title"] == "song"
-    assert client.get("/api/stats/details?range=lifetime&station=1").json()["new_songs"] == new
+    assert client.get("/api/stats/details?station=1").json()["new_songs"] == new
 
 
 def test_artist_spellings_count_together(client, db, settings, today):
     plays = [(1, START, "ROBI", "x"), (1, START + 1, "Роби", "y"), (1, START + 2, "Z", "z")]
     fill(db, settings, plays)
     today("2026-12-31")
-    artists = client.get("/api/stats/details?range=lifetime").json()["artists"]
+    artists = client.get("/api/stats/details").json()["artists"]
     assert artists[0] == {"artist": "Роби", "plays": 2, "songs": 2}
 
 
 def test_no_data(client):
-    result = client.get("/api/stats?range=lifetime").json()
+    result = client.get("/api/stats/details").json()
     assert result["totals"] == {"plays": 0, "songs": 0, "artists": 0}
     assert result["previous"] is None
-    assert len(result["buckets"]) == 1
-    details = client.get("/api/stats/details").json()
-    assert details["artists"] == [] and details["heatmap"]["days"] == [0] * 7
+    assert result["artists"] == []
+    assert len(client.get("/api/stats").json()["buckets"]) == 1
     assert client.get("/api/stats/songs").json() == {"songs": [], "next": None}
 
 
 @pytest.mark.parametrize(
     "bad",
-    ["from=2026-12-02&to=2026-12-01", "from=3000-01-01", "from=0001-01-01", "range=x", "bucket=x"],
+    ["from=2026-12-02&to=2026-12-01", "from=3000-01-01", "from=0001-01-01", "bucket=x"],
 )
 def test_bad_parameters(client, bad):
     response = client.get(f"/api/stats?{bad}")

@@ -98,7 +98,7 @@ def test_every_address_needs_the_login_unless_listed(settings, db, public_app, m
 
 
 def test_visitors_get_no_private_fields(visiting):
-    for path in ("status", "plays", "dashboard?station=1", "songs/1", "stats/songs?range=lifetime"):
+    for path in ("status", "plays", "dashboard?station=1", "songs/1", "stats/songs"):
         response = visiting.get(f"/api/{path}")
         assert response.status_code == 200
         for private in ("favourite", "mount", "SECRET_M", '"me"', "inner detail", "rejected key"):

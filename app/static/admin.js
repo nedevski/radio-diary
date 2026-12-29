@@ -1,5 +1,6 @@
 // For the owner: how the matching is going, the stations, and why something does not work.
 
+import { plays } from "./admin-graphs.js";
 import { aliases } from "./admin-matching.js";
 import { health, stations } from "./admin-stations.js";
 import { requestsChart } from "./chart.js";
@@ -21,9 +22,11 @@ import {
 import { STATES, shape } from "./states.js";
 
 const REFRESH = 10_000;
-// The sections of each tab, in this order. Stations has its own, which do not update themselves.
+// The sections of each tab, in this order. Stations has its own, which do not update themselves,
+// and neither does the graph of all plays.
 const TABS = {
-  stats: { name: "Stats", sections: ["songs", "spotify", "requests"] },
+  stats: { name: "Stats", sections: ["songs", "spotify"] },
+  graphs: { name: "Graphs", sections: ["requests"] },
   stations: { name: "Stations" },
   system: { name: "System", sections: ["system", "blocks", "syncs", "log"] },
 };
@@ -38,7 +41,9 @@ const updates = el(
   "div",
   { class: "updated" },
   updated,
-  actionButton("Refresh", () => refresh()),
+  actionButton("Refresh", () =>
+    Promise.all([refresh(), currentTab === "graphs" && playsGraph.load()]),
+  ),
 );
 main.append(
   el("div", { class: "section-title" }, el("h1", {}, "Admin"), updates),
@@ -48,7 +53,14 @@ main.append(
 
 let currentTab = Object.hasOwn(TABS, params.get("tab")) ? params.get("tab") : "stats";
 
-/** All tabs stay on the page, and only one is shown. Stations is loaded when it is first opened. */
+const playsGraph = plays(() => remember());
+let playsLoaded = false;
+panes.graphs.append(playsGraph.node);
+
+const remember = () =>
+  setParams({ ...(currentTab === "graphs" && playsGraph.address()), tab: currentTab });
+
+/** All tabs stay on the page, and only one is shown. Some are loaded when they are first opened. */
 function showTab() {
   Object.keys(TABS).forEach((tab, index) => {
     if (tab === currentTab) tabLinks[index].setAttribute("aria-current", "page");
@@ -59,13 +71,17 @@ function showTab() {
   if (currentTab === "stations" && !panes.stations.hasChildNodes()) {
     panes.stations.append(stations(), health(), aliases());
   }
+  if (currentTab === "graphs" && !playsLoaded) {
+    playsLoaded = true;
+    playsGraph.load();
+  }
 }
 
 function openTab(event, tab) {
   if (event.ctrlKey || event.metaKey || event.shiftKey) return; // opens a new tab or window
   event.preventDefault();
   currentTab = tab;
-  setParams({ tab });
+  remember();
   showTab();
 }
 

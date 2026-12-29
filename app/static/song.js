@@ -1,4 +1,3 @@
-import { playsChart } from "./chart.js";
 import {
   api,
   el,
@@ -21,12 +20,9 @@ import {
   titleParts,
   withSpotifyId,
 } from "./common.js";
+import { heatmap } from "./heatmap.js";
+import { playsGraph } from "./plays-graph.js";
 
-const SIZES = [
-  ["day", "Daily"],
-  ["week", "Weekly"],
-  ["month", "Monthly"],
-];
 const id = params.get("id") ?? "";
 
 /** The song may have moved to another page, and its numbers may have changed. */
@@ -98,37 +94,13 @@ function totals(stations) {
 }
 
 function graph() {
-  const content = el("div");
-  const sizes = el(
-    "div",
-    { class: "choices", role: "group", "aria-label": "Bars" },
-    SIZES.map(([value, name]) =>
-      el("button", { type: "button", "data-value": value, onclick: () => load(value) }, name),
-    ),
-  );
-  let chart;
-  let request = 0;
-  const load = (bucket) => {
-    const current = ++request;
-    return show(content, async () => {
-      const data = await api(`stats${query({ song: id, range: "lifetime", bucket })}`);
-      if (current !== request) return;
-      for (const button of sizes.children) {
-        button.setAttribute("aria-pressed", button.dataset.value === data.bucket);
-        button.disabled = !data.allowed_buckets.includes(button.dataset.value);
-      }
-      chart?.destroy();
-      chart = playsChart(data, { details: false });
-      content.replaceChildren(chart.container);
-    });
-  };
+  const { node, load } = playsGraph({
+    title: () => "Plays over time",
+    values: () => ({ song: id }),
+    details: false,
+  });
   load();
-  return el(
-    "section",
-    {},
-    el("div", { class: "section-title" }, el("h2", {}, "Plays over time"), sizes),
-    content,
-  );
+  return node;
 }
 
 function history() {
@@ -216,12 +188,13 @@ function names(song, entries) {
 
 show(main, async () => {
   if (!id) throw new Error("This address has no song.");
-  const { song, stations, names: radioNames } = await api(`songs/${encodeURIComponent(id)}`);
+  const details = await api(`songs/${encodeURIComponent(id)}`);
+  const { song, stations, names: radioNames } = details;
   document.title = `${song.title} · Radio Diary`;
   const shown = title(song);
   main.replaceChildren(shown);
   addSpotifyLink(song, shown).catch(console.error);
-  if (stations.length) main.append(totals(stations), graph());
+  if (stations.length) main.append(totals(stations), graph(), heatmap(details.heatmap));
   else main.append(el("p", { class: "muted" }, "No current station has played this song."));
   main.append(names(song, radioNames));
   if (stations.length) main.append(history());

@@ -185,11 +185,11 @@ Expect about 650,000 plays a year with five stations.
 |---|---|
 | Dashboard | `/` for all stations, `/station/1` for one |
 | Song list | `/plays?station=1&day=2026-12-29`, also `&q=grafa`, `&artist=grafa` or `&song=<GUID>`, and `&status=review` when logged in |
-| Stats | `/stats?station=1&range=month` or `&from=…&to=…` |
+| Stats | `/stats?station=1&from=2026-12-01&to=2026-12-30` |
 | Song | `/song?id=<GUID>` |
 | Favourites, login only | `/favourites` |
 | Match songs, login only | `/match` |
-| Admin, login only | `/admin`, `/admin?tab=stations`, `/admin?tab=system` |
+| Admin, login only | `/admin`, `/admin?tab=graphs`, `/admin?tab=stations`, `/admin?tab=system` |
 | Login | `/login` |
 | Health check, no login | `/health` |
 
@@ -234,19 +234,15 @@ The status is a small shape left of the time, with its meaning as a tooltip. The
 
 If a matched song has no Spotify ID because of an error, only its tooltip says so. In all lists, only failed, yellow and purple songs have the match button. The shape changes right after matching. The row stays until the list is loaded again.
 
-**Stats.** Station filter and from/to dates (no times). Shortcuts, counting back from today: week, month, 3 months, 6 months, year, lifetime. Shows the number of plays and a bar graph:
+**Stats.** Station filter and from/to dates (no times). Everything on the page is about these days and that station:
 
-| Range | Default bars |
-|---|---|
-| Up to a month | Daily |
-| Up to a year | Weekly |
-| Longer | Monthly |
+- The number of plays, different songs and artists, compared with the previous period of the same length.
+- Top songs: 20 in two columns of 10, or one column on narrow screens. **Load more** adds the next 20 below them, in the same way.
+- Top artists, and songs heard for the first time (hidden for the first 30 days of data, when everything is new).
 
-Lifetime follows the same rule, based on how much data there is.
+Shortcuts only fill in the two dates: week, month, 3 months, 6 months and year count back from today, year to date starts on 1 January, and lifetime starts on the first day with plays of the chosen station. The address has the dates, so a bookmark always shows the same days. Old addresses with the name of a shortcut still work. Without dates, the page shows the last month.
 
-The bar size can be changed by hand. Weeks start on Monday. Hovering shows the dates, plays, different songs, top song and change from the previous bar. Incomplete weeks or months and data gaps are marked. Below the graph: top songs, top artists, songs heard for the first time (hidden for the first 30 days of data, when everything is new), comparison with the previous period, and an hour-by-weekday heatmap, where hours without plays are empty squares.
-
-**Song page.** Every play with date, time and station, a plays graph, the Spotify player and a favourite button. Opening it as the owner looks up a missing Spotify ID in the background. So does playing a song anywhere. If Spotify cannot be used, playing opens the search for the ISRC in a new tab. Also the radio spellings of the song, each with a way to correct its match.
+**Song page.** Every play with date, time and station, a plays graph, the Spotify player and a favourite button. Also a grid with the number of plays by weekday and hour, only of this song, for its lifetime and all stations. Hours without plays are empty squares. Opening it as the owner looks up a missing Spotify ID in the background. So does playing a song anywhere. If Spotify cannot be used, playing opens the search for the ISRC in a new tab. Also the radio spellings of the song, each with a way to correct its match.
 
 **Favourites.** Saved songs, with when and where each was last played.
 
@@ -254,15 +250,26 @@ The bar size can be changed by hand. Weeks start on Monday. Hovering shows the d
 
 **Footer.** On every page, also the login: "Radio Diary · Built by @nedevski · © 2026 · version 0.1 (29 Dec 2026)", with a link to the owner's GitHub page. The year is always the current one. The version and the day it was built are set by the pipeline. Other builds show "local build".
 
-**Admin.** Numbers are in boxes, graphs and tables in frames. It has three tabs, and the address remembers which one is open:
+**Admin.** Numbers are in boxes, graphs and tables in frames. It has four tabs, and the address remembers which one is open:
 
-- **Stats**: the number of songs: all, matched (on Spotify or Deezer), and with a Spotify link. Then the number for each status of the song list, except complete. These link to the song list with that filter. They count songs, while the list shows every play, and leaves out deleted stations. Then the status of Spotify with the requests to Spotify and Deezer in the last 24 hours, and graphs of these requests in the last 24 hours (per half hour) and the last 7 days (per 6 hours), with totals below them.
+- **Stats**: the number of songs: all, matched (on Spotify or Deezer), and with a Spotify link. Then the number for each status of the song list, except complete. These link to the song list with that filter. They count songs, while the list shows every play, and leaves out deleted stations. Then the status of Spotify with the requests to Spotify and Deezer in the last 24 hours.
+- **Graphs**: the plays of all songs, with the same filters as Stats, which are remembered in the address. Then the requests to Spotify and Deezer in the last 24 hours (per half hour) and the last 7 days (per 6 hours), with totals below them. The filters do not change these.
 - **Stations**: add, edit, reorder, pause, delete and test stations. Sync health. Artist aliases.
 - **System**: how long the app has been running and since when, database and backup sizes, and versions. Then Spotify's blocks, failed syncs and gaps, and the latest 200 log lines, at first only the warnings and errors. The log lines are kept in memory, so they start again with the app.
 
-Stats and System update themselves every 10 seconds while the page is visible, without reloading: the tab, scroll position, open details and the log filter stay as they are. If an update fails, the old data stays, with the time of the last update.
+Stats, System and the graphs of requests update themselves every 10 seconds while the page is visible, without reloading: the tab, scroll position, open details and the log filter stay as they are. If an update fails, the old data stays, with the time of the last update. The graph of plays is updated by its filters and by **Refresh**.
 
-**Filters.** Station, status and day are menus of the app's own, on Songs and Stats. The browser's fields cannot show icons, and use its own language for dates. Stations have their logos. Days are shown as dd/mm/yyyy, and weeks start on Monday, whatever the browser's language is.
+**Graph of plays.** On the admin page for all songs, and on the song page for one. The bars depend on the number of days:
+
+| Range | Default bars |
+|---|---|
+| Up to a month | Daily |
+| Up to a year | Weekly |
+| Longer | Monthly |
+
+The bar size can be changed by hand. Weeks start on Monday. Hovering shows the dates, plays and change from the previous bar, and for all songs also the different songs and the top song. Incomplete weeks or months and data gaps are marked.
+
+**Filters.** Station, status and day are menus of the app's own, on Songs, Stats and the tab Graphs of the admin page. The browser's fields cannot show icons, and use its own language for dates. Stations have their logos. Days are shown as dd/mm/yyyy, and weeks start on Monday, whatever the browser's language is.
 
 **Match songs.** Unidentified songs by station and play count, one open at a time with its suggestions. Stations can be hidden, and the browser remembers which. After saving, the next song opens.
 

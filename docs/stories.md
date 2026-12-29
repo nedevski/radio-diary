@@ -38,6 +38,7 @@ In order of implementation. Each story ends with something that runs. It is comm
 | 23 | Search in the song list | Done |
 | 24 | One admin page | Done |
 | 25 | All stations on the home page | Done |
+| 26 | Stats by date, and graphs on the admin page | Done |
 
 Deploy story 2 as soon as it works. The feeds only go back about two hours, so history starts on that day.
 
@@ -590,3 +591,19 @@ As the owner or a visitor, I want the home page to show the songs of all station
 - The top 10s of the month, year and lifetime count the plays on all stations together, and the links open Songs and Stats for all stations.
 - All tabs show the last 12 songs, on wide screens in two columns of six with a line between them.
 - A station's address is `/station/1`. The old `/?station=1` still opens the station.
+
+## 26. Stats by date, and graphs on the admin page
+
+As the owner, I want one filter that everything on the stats page follows, and the graphs about the app in one place.
+
+- The shortcuts on Stats only fill in the two dates, and everything on the page follows the dates and the station. **Year to date** is new.
+- Top songs has 20 songs in two columns of 10. **Load more** adds 20 more below them.
+- The graph of plays moves from Stats to the admin page, to the new tab **Graphs**, with the same filters. The graphs of requests to other services move there from the tab Stats, and keep their fixed periods.
+- Plays by weekday and hour moves from Stats to the song page, and counts only that song.
+
+**Decided**
+
+- The address has the dates and not the shortcut, so a bookmark does not move forward each day.
+- The grid of a song shows the number of plays. An average per hour would be close to zero almost everywhere.
+- The filters do not change the graphs of requests, which are not counted per station and are only kept for 30 days.
+- Visitors do not see the graph of all plays any more, as the admin page needs the login.

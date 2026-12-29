@@ -69,9 +69,11 @@ def station_logo(mount: str) -> str | None:
 
 
 def stations(conn: sqlite3.Connection) -> list[dict]:
+    """The stations that are not deleted, with the day of their first play."""
     rows = conn.execute(
-        "SELECT id, name, mount, active FROM stations WHERE deleted_at IS NULL "
-        "ORDER BY sort_order, id"
+        """SELECT id, name, mount, active,
+            (SELECT min(local_date) FROM plays WHERE station_id = st.id) AS first_day
+        FROM stations st WHERE deleted_at IS NULL ORDER BY sort_order, id"""
     )
     return [
         dict(row) | {"active": bool(row["active"]), "logo": station_logo(row["mount"])}

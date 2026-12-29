@@ -55,7 +55,6 @@ def top_songs(
 BUCKETS = ("day", "week", "month")
 MAX_BARS = 750
 NEW_SONGS_AFTER_DAYS = 30
-RANGES = {"week": 7, "month": 30, "3months": 91, "6months": 182, "year": 365}
 BUCKET_SQL = {
     "day": "p.local_date",
     "week": "date(p.local_date, 'weekday 0', '-6 days')",  # the Monday
@@ -257,23 +256,15 @@ def new_songs(
     }
 
 
-def heatmap(conn: sqlite3.Connection, station_id: int | None, period: Period) -> dict:
-    """Plays per weekday (Monday first) and hour, and how many of each weekday there were."""
-    where, values = period_filter(station_id, period.start, period.end)
+def heatmap(conn: sqlite3.Connection, song_id: str) -> list[list[int]]:
+    """How often a song was played per weekday (Monday first) and hour, on all stations."""
+    where, values = period_filter(None)
     plays = [[0] * 24 for _ in range(7)]
     for weekday, hour, count in conn.execute(
-        f"""SELECT strftime('%w', local_date), local_hour, sum(plays) FROM (
-            SELECT p.local_date, p.local_hour, count(*) AS plays FROM plays p
-            WHERE {where} GROUP BY p.local_date, p.local_hour
-        ) GROUP BY 1, 2""",  # noqa: S608 - only fixed text
-        values,
+        f"""SELECT strftime('%w', p.local_date), p.local_hour, count(*)
+        FROM radio_names n JOIN plays p ON p.radio_name_id = n.id
+        WHERE {where} AND n.song_id = ? GROUP BY 1, 2""",  # noqa: S608 - only fixed text
+        (*values, song_id),
     ):
         plays[(int(weekday) - 1) % 7][hour] = count
-    days = [0] * 7
-    first_day = data_start(conn, station_id)
-    if first_day is not None:
-        day = max(first_day, period.start)
-        while day <= period.end:
-            days[day.weekday()] += 1
-            day += timedelta(days=1)
-    return {"plays": plays, "days": days}
+    return plays

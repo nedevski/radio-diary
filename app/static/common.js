@@ -549,12 +549,18 @@ export function loadMore(first, fetchPage, addRows) {
   return footer;
 }
 
-/** A numbered list with a bar for each count. The first entry has the highest count. */
+/**
+ * A numbered list with a bar for each count. The first entry has the highest count. On wide
+ * screens, the entries that are added together are a block of two columns.
+ */
 export function rankedList() {
   const element = el("ol", { class: "top" });
   let most;
+  let rows = 0; // on wide screens
   const add = (entries) => {
-    for (const [name, plays, extra, star] of entries) {
+    const half = Math.ceil(entries.length / 2);
+    entries.forEach(([name, plays, extra, star], index) => {
+      const row = index % half;
       if (most === undefined) {
         most = plays;
         element.style.setProperty("--digits", formatNumber(most).length);
@@ -562,7 +568,10 @@ export function rankedList() {
       element.append(
         el(
           "li",
-          {},
+          {
+            class: rows > 0 && row === 0 && "next-block",
+            style: `--row: ${rows + row + 1}; --column: ${index < half ? 1 : 2}`,
+          },
           el("span", { class: "rank muted" }, element.children.length + 1),
           star,
           name,
@@ -571,10 +580,9 @@ export function rankedList() {
           el("span", { class: "count", title: plural(plays, "play") }, formatNumber(plays)),
         ),
       );
-    }
-    const count = element.children.length;
-    element.style.setProperty("--rank-digits", String(count).length);
-    element.style.setProperty("--rows", Math.ceil(count / 2)); // with two columns
+    });
+    rows += half;
+    element.style.setProperty("--rank-digits", String(element.children.length).length);
   };
   return { element, add };
 }

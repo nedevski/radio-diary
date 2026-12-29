@@ -105,7 +105,7 @@ def test_song_ids(client, db, settings):
 
 @pytest.mark.parametrize("bad", ["1", "9" * 30, "x", "%00", "ж"])
 def test_bad_song_ids(client, bad):
-    for path in (f"songs/{bad}", f"plays?song={bad}", f"stats?range=lifetime&song={bad}"):
+    for path in (f"songs/{bad}", f"plays?song={bad}", f"stats?song={bad}"):
         response = client.get(f"/api/{path}")
         assert response.status_code == 404
         assert "does not exist" in response.json()["detail"]
