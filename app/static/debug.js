@@ -87,7 +87,7 @@ function spotify({ configured, error, blocked_until, requests, pending, blocks }
   );
 }
 
-const SERVICE_COLORS = ["--bar", "--series-2", "--series-3"];
+const SERVICE_COLORS = ["--bar", "--series-2"];
 let charts = [];
 
 /** One graph, with the total of each service below it, which is also the legend. */

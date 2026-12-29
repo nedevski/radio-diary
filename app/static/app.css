@@ -38,7 +38,6 @@
   --bar: #257de0;
   --bar-hover: #1b64be;
   --series-2: #eb6834;
-  --series-3: #1baf7a;
   --good: #2f9e5b;
   --danger: #b92c2d;
   --star: #b87a00;
@@ -63,7 +62,6 @@
     --bar: #338ced;
     --bar-hover: #84b9f3;
     --series-2: #d95926;
-    --series-3: #199e70;
     --good: #4cc27c;
     --danger: #f08080;
     --star: #fbb315;
@@ -1151,10 +1149,6 @@ body:has(.player) .site-footer {
 
 .request-totals .series-2 {
   background: var(--series-2);
-}
-
-.request-totals .series-3 {
-  background: var(--series-3);
 }
 
 .note {

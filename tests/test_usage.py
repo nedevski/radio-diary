@@ -60,6 +60,7 @@ def test_history(db):
     add(
         db,
         (slot, SPOTIFY, 1),
+        (slot, RADIO, 5),  # saved, but not shown
         (slot - DAY + SLOT, SPOTIFY, 2),  # the first bar of the day
         (slot - DAY, SPOTIFY, 4),  # only in the week
         (moment(2026, 12, 23, 0), DEEZER, 8),
@@ -71,7 +72,9 @@ def test_history(db):
             [("a", now), ("a", now - 3 * DAY), ("a", now - 8 * DAY)],
         )
         found = history(conn, now, SOFIA)
+    assert found["services"] == (SPOTIFY, DEEZER)
     day, week = found["day"], found["week"]
+    assert day["bars"][-1]["requests"] == {SPOTIFY: 1, DEEZER: 0}
     assert len(day["bars"]) == 48
     assert totals(day, SPOTIFY)[0] == 2
     assert totals(day, SPOTIFY)[-1] == 1

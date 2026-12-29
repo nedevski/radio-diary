@@ -487,8 +487,8 @@ Not planned yet. Only do this if Spotify blocks the app again.
 As the owner, I want to see how many requests the app sends to other services, so that I can tell what leads to a block by Spotify.
 
 - The debug page has two small graphs without any controls: the last 24 hours per half hour, and the last 7 days per 6 hours.
-- Each bar is split into Spotify, Deezer and the radio feeds.
-- Below each graph is the total, and the total of each service. The week also has the average per day and the number of times Spotify blocked the app.
+- Each bar is split into Spotify and Deezer. Requests to the radio feeds are saved too, but not shown.
+- Below each graph is the total, and the total of each service shown. The week also has the average per day and the number of times Spotify blocked the app.
 - The database has one row per service and half hour, and keeps 30 days: at most 4,320 rows.
 
 **Decided**

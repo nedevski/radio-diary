@@ -14,7 +14,7 @@ log = logging.getLogger(__name__)
 SPOTIFY = "Spotify"
 DEEZER = "Deezer"
 RADIO = "Radio feeds"
-SERVICES = (SPOTIFY, DEEZER, RADIO)
+SHOWN = (SPOTIFY, DEEZER)  # in the graphs. The radio feeds are only saved.
 
 HOUR = 3600 * 1000
 DAY = 24 * HOUR
@@ -63,7 +63,7 @@ def history(conn: sqlite3.Connection, now: int, timezone: ZoneInfo) -> dict:
     first = conn.execute("SELECT min(started_at) FROM external_requests").fetchone()[0]
     counted = now - max(week[0], now if first is None else first)
     return {
-        "services": SERVICES,
+        "services": SHOWN,
         "day": {"bars": _bars(conn, day)},
         "week": {
             "bars": _bars(conn, week),
@@ -76,13 +76,12 @@ def history(conn: sqlite3.Connection, now: int, timezone: ZoneInfo) -> dict:
 
 
 def _bars(conn: sqlite3.Connection, starts: list[int]) -> list[dict]:
-    bars = [{"start": start, "requests": dict.fromkeys(SERVICES, 0)} for start in starts]
+    bars = [{"start": start, "requests": dict.fromkeys(SHOWN, 0)} for start in starts]
     rows = conn.execute(
         "SELECT started_at, service, requests FROM external_requests WHERE started_at >= ?",
         (starts[0],),
     )
-    for row in rows:
-        bars[bisect_right(starts, row["started_at"]) - 1]["requests"][row["service"]] += row[
-            "requests"
-        ]
+    for started_at, service, requests in rows:
+        if service in SHOWN:
+            bars[bisect_right(starts, started_at) - 1]["requests"][service] += requests
     return bars
