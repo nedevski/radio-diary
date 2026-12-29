@@ -2,7 +2,8 @@
 
 import asyncio
 import logging
-from collections.abc import Callable
+from collections.abc import AsyncIterator, Callable
+from contextlib import asynccontextmanager
 from pathlib import Path
 from urllib.parse import parse_qs, quote
 
@@ -13,6 +14,7 @@ from fastapi.staticfiles import StaticFiles
 from app.auth import COOKIE, SESSION_SECONDS, Auth, safe_next
 from app.config import Settings
 from app.db import Database
+from app.sync import Syncer, seed_stations
 
 log = logging.getLogger(__name__)
 
@@ -39,11 +41,26 @@ def page(name: str) -> Callable[[], FileResponse]:
 def create_app(settings: Settings) -> FastAPI:
     db = Database(settings.data_dir)
     db.migrate()
+    seed_stations(db, settings.stations)
     auth = Auth(settings)
+    syncer = Syncer(settings, db)
 
-    app = FastAPI(title="Radio song listener", docs_url=None, redoc_url=None, openapi_url=None)
+    @asynccontextmanager
+    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        syncer.start()
+        yield
+        await asyncio.to_thread(syncer.stop)
+
+    app = FastAPI(
+        title="Radio song listener",
+        docs_url=None,
+        redoc_url=None,
+        openapi_url=None,
+        lifespan=lifespan,
+    )
     app.state.settings = settings
     app.state.db = db
+    app.state.syncer = syncer
 
     @app.middleware("http")
     async def require_login(request: Request, call_next) -> Response:
@@ -63,10 +80,10 @@ def create_app(settings: Settings) -> FastAPI:
         return response
 
     @app.get("/health")
-    def health() -> dict:
-        with db.connect() as conn:
-            conn.execute("SELECT 1 FROM stations LIMIT 1").fetchone()
-        return {"status": "ok"}
+    def health() -> JSONResponse:
+        healthy = syncer.is_healthy()
+        status = "ok" if healthy else "no successful sync"
+        return JSONResponse({"status": status}, status_code=200 if healthy else 503)
 
     @app.post("/login")
     async def login(request: Request) -> Response:
