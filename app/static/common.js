@@ -133,7 +133,6 @@ function userMenu() {
       { class: "menu" },
       el("a", { href: "match", "aria-current": current === "match" && "page" }, "Match songs"),
       el("a", { href: "admin", "aria-current": current === "admin" && "page" }, "Admin"),
-      el("a", { href: "debug", "aria-current": current === "debug" && "page" }, "Debug"),
       el("form", { method: "post", action: "logout" }, el("button", {}, "Log out")),
     ),
   );

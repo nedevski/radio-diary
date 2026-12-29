@@ -67,7 +67,7 @@ def test_song_counts(client, db):
 
 
 def test_only_the_owner_sees_it(anonymous):
-    assert anonymous.get("/debug").headers["location"] == "login?next=debug"
+    assert anonymous.get("/admin").headers["location"] == "login?next=admin"
     assert anonymous.get("/api/admin/debug").status_code == 401
 
 

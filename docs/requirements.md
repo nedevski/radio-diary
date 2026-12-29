@@ -164,12 +164,12 @@ Expect about 650,000 plays a year with five stations.
 - Deleting a station stops the sync and hides it but keeps its history. Adding the same mount again restores it.
 - "All stations" includes paused stations but not deleted ones.
 - The default stations have a logo in `app/static/logos`, named after the mount, such as `RADIO_1AAC_L.svg`. They are square SVG files from the stations' own websites. A new file there is used after a restart. Stations without a file only show their name.
-- The logo is next to the station's name on all pages, except in warnings, the totals of a song and the debug page.
+- The logo is next to the station's name on all pages, except in warnings, the totals of a song and the tab System of the admin page.
 
 ## Access
 
 - Every address needs the login unless it is on the list in `app/access.py`. The server decides this before a request reaches the app. The pages also leave out what a visitor cannot use.
-- With `PUBLIC_ACCESS=true`, visitors can read Stations, Songs, Stats and the song page, and follow links to other sites. Matching, favourites, playing in the app, and the admin and debug pages stay with the owner.
+- With `PUBLIC_ACCESS=true`, visitors can read Stations, Songs, Stats and the song page, and follow links to other sites. Matching, favourites, playing in the app, and the admin page stay with the owner.
 - Answers to visitors leave out the username, favourites, station mounts, and sync and Spotify problems. The address of a logo does contain the mount, but only for stations that come with the app, whose mounts are public anyway. Answers are cached for a minute.
 - After 5 wrong logins in a row, from any address, nobody can log in for 30 minutes. Browsers that are already logged in and the public pages keep working. A successful login resets the count.
 - Visitors can make 120 requests a minute per address. Each address gets one new answer at a time, and at most four visitors use the database at once. Cached answers never wait. The owner has no limits once logged in.
@@ -189,8 +189,7 @@ Expect about 650,000 plays a year with five stations.
 | Song | `/song?id=<GUID>` |
 | Favourites, login only | `/favourites` |
 | Match songs, login only | `/match` |
-| Admin, login only | `/admin` |
-| Debug, login only | `/debug`, `/debug?tab=system` |
+| Admin, login only | `/admin`, `/admin?tab=stations`, `/admin?tab=system` |
 | Login | `/login` |
 | Health check, no login | `/health` |
 
@@ -201,14 +200,14 @@ On phones, the pages are in a bar at the bottom, the dashboard shows one top 10 
 | Width in pixels | Layout |
 |---|---|
 | Up to 640 (phones) | One column, with the pages in a bar at the bottom |
-| 641 to 900 (tablets) | The desktop layout, with fewer boxes next to each other on the debug page |
+| 641 to 900 (tablets) | The desktop layout, with fewer boxes next to each other on the admin page |
 | 901 to 1399 (such as 1280 × 720) | The desktop layout, over the full width |
 | 1400 to 1920 (such as 1920 × 1080) | The same, with long song lists in two columns |
 | Above 1920 (such as 2560 × 1440 or 4K) | The same, 1920 wide and centred |
 
 No page may scroll sideways as a whole. A wide table may scroll on its own.
 
-The right side of the header has the last sync, a star that opens Favourites, and a menu under the username with Match songs, Admin, Debug and Log out. Visitors only see the last sync and **Log in**.
+The right side of the header has the last sync, a star that opens Favourites, and a menu under the username with Match songs, Admin and Log out. Visitors only see the last sync and **Log in**.
 
 Page data comes from `/api/...` as JSON. Every page shows the owner a warning when syncing fails or Spotify rejects the keys. The container is unhealthy after two hours without a successful sync.
 
@@ -251,18 +250,17 @@ The bar size can be changed by hand. Weeks start on Monday. Hovering shows the d
 
 **Favourites.** Saved songs, with when and where each was last played.
 
-**Admin.** Add, edit, reorder, pause, delete and test stations. Artist aliases. Sync health.
-
 **Width.** Pages use the full width of the screen, up to 1920 pixels. The song list is at most 1280 wide and centred, below a header of the usual width. From 1400 pixels, long song lists have two columns. The order goes down the left column, and then continues in the right one.
 
 **Footer.** On every page, also the login: "Radio Diary · Built by @nedevski · © 2026 · version 0.1 (29 Dec 2026)", with a link to the owner's GitHub page. The year is always the current one. The version and the day it was built are set by the pipeline. Other builds show "local build".
 
-**Debug.** Numbers are in boxes, graphs and tables in frames. It has two tabs, and the address remembers which one is open:
+**Admin.** Numbers are in boxes, graphs and tables in frames. It has three tabs, and the address remembers which one is open:
 
 - **Stats**: the number of songs: all, matched (on Spotify or Deezer), and with a Spotify link. Then the number for each status of the song list, except complete. These link to the song list with that filter. They count songs, while the list shows every play, and leaves out deleted stations. Then the status of Spotify with the requests to Spotify and Deezer in the last 24 hours, and graphs of these requests in the last 24 hours (per half hour) and the last 7 days (per 6 hours), with totals below them.
+- **Stations**: add, edit, reorder, pause, delete and test stations. Sync health. Artist aliases.
 - **System**: how long the app has been running and since when, database and backup sizes, and versions. Then Spotify's blocks, failed syncs and gaps, and the latest 200 log lines, at first only the warnings and errors. The log lines are kept in memory, so they start again with the app.
 
-The page updates itself every 10 seconds while it is visible, without reloading: the tab, scroll position, open details and the log filter stay as they are. If an update fails, the old data stays, with the time of the last update.
+Stats and System update themselves every 10 seconds while the page is visible, without reloading: the tab, scroll position, open details and the log filter stay as they are. If an update fails, the old data stays, with the time of the last update.
 
 **Filters.** Station, status and day are menus of the app's own, on Songs and Stats. The browser's fields cannot show icons, and use its own language for dates. Stations have their logos. Days are shown as dd/mm/yyyy, and weeks start on Monday, whatever the browser's language is.
 

@@ -41,7 +41,6 @@ PAGES = {
     "/favourites": ("favourites", "Favourites"),
     "/match": ("match", "Match songs"),
     "/admin": ("admin", "Admin"),
-    "/debug": ("debug", "Debug"),
 }
 SECURITY_HEADERS = {
     # Song names come from other services, so scripts may only come from this app.

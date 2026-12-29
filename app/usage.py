@@ -1,4 +1,4 @@
-"""Counting the requests to other services, for the graphs on the debug page."""
+"""Counting the requests to other services, for the graphs on the admin page."""
 
 import logging
 import sqlite3

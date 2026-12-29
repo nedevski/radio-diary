@@ -1,4 +1,4 @@
-"""What the debug page shows: songs, Spotify's limits, sync problems, the system and the log."""
+"""What the tabs Stats and System of the admin page show, from song counts to the log."""
 
 import logging
 import platform

@@ -1233,7 +1233,8 @@ td code {
   clip-path: inset(50%);
 }
 
-.stack-gap[hidden] {
+.stack-gap[hidden],
+.updated[hidden] {
   display: none;
 }
 
@@ -1389,7 +1390,6 @@ h2 + :is(.boxes, .graphs, .panel) {
   font-size: 30px;
 }
 
-/* Debug */
 /* The uptime is longer than the other values, but as high */
 .boxes .tile strong:has(.unit) {
   font-size: 24px;
@@ -1807,7 +1807,7 @@ summary:hover {
   background: rgb(0 0 0 / 45%);
 }
 
-/* Admin */
+/* Stations on the admin page */
 .actions {
   display: flex;
   flex-wrap: wrap;
@@ -2448,7 +2448,7 @@ summary:hover {
   }
 }
 
-/* Debug page */
+/* The log on the admin page */
 .log-text {
   white-space: pre-wrap;
   overflow-wrap: anywhere;

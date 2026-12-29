@@ -65,7 +65,7 @@ def test_next_stays_in_the_app(target):
 
 
 @pytest.mark.parametrize(
-    "target", ["plays?station=1&day=2026-12-29", "?station=2", "admin", "match"]
+    "target", ["plays?station=1&day=2026-12-29", "?station=2", "admin?tab=stations", "match"]
 )
 def test_next_pages(target):
     assert safe_next(target) == f"./{target}"

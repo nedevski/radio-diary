@@ -17,7 +17,7 @@ def text(html):
 
 
 def test_on_every_page(client, build):
-    for path in ("/", "/debug", "/login", "/does/not/exist"):
+    for path in ("/", "/admin", "/login", "/does/not/exist"):
         page = client.get(path).text
         assert re.fullmatch(
             r"Radio Diary · Built by @nedevski · © 20\d\d · version 0\.12 \(29 Dec 2026\)",

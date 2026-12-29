@@ -36,6 +36,7 @@ In order of implementation. Each story ends with something that runs. It is comm
 | 21 | Match status in the song list | Done |
 | 22 | More statuses, and menus for the filters | Done |
 | 23 | Search in the song list | Done |
+| 24 | One admin page | Done |
 
 Deploy story 2 as soon as it works. The feeds only go back about two hours, so history starts on that day.
 
@@ -569,3 +570,12 @@ As the owner or a visitor, I want to find an artist or song by typing a part of 
 
 - Spelling by sound (`куин` for Queen) and typos are not supported. They need a dictionary or give many wrong results.
 - The names are compared in Python, without a search table that has to be kept up to date. With 650,000 plays and 20,000 names, suggestions took about 250 ms, and the first search after a start about 900 ms.
+
+## 24. One admin page
+
+As the owner, I want everything about running the app on one page, so that I do not have to choose between Admin and Debug.
+
+- The debug page is now the admin page, at `/admin`. It has the tabs **Stats**, **Stations** and **System**, and opens on Stats.
+- **Stations** is the old admin page: the stations, sync health and artist names.
+- **Debug** is gone from the menu, and `/debug` does not exist any more. Earlier stories still use the old names.
+- Stations does not update itself, so nothing changes while the owner is editing.
