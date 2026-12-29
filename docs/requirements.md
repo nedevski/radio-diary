@@ -51,11 +51,11 @@ The ISRC is the official ID. It identifies a recording, so it is optional and th
 1. Reuse a known artist + title, then a known radio ID for that station. A radio ID only counts if the artist or title is also similar, in case the station reuses IDs.
 2. Otherwise search Spotify with the radio's spelling.
 3. If that fails, search again with only the main artist, in Latin letters.
-4. Accept the first result where both artist and title are similar enough. The limit is 90%, raised from 85% after "Jealousy" matched "Jealous Guy" at 89%. It also leaves out some right songs, such as "Rolling Stones" for "The Rolling Stones", which can be matched by hand. On 128 real songs, the first wrong match appeared at 65%.
+4. Accept the result with the most similar artist and title. From 90% it is accepted. From 85% it also has to be within 15 seconds of the length on the radio: "Be With U" is "Be With You" (88%, 2 seconds apart), but "Jealousy" is not "Jealous Guy" (89%, 31 seconds apart). On 128 real songs, the first wrong match appeared at 65%.
 5. If nothing matches, leave the ISRC empty and retry monthly. The song and its plays still count.
 
-- A different version or length still counts as the same song. There are no length or version checks.
-- Before comparing: lowercase, remove punctuation and accents, convert Cyrillic to Latin, ignore text in brackets, and split joint artists (`/`, `,`, `&`, `x`, `FT.`, `И`).
+- A different version or length still counts as the same song. There are no version checks, and the length only counts between 85% and 90%.
+- Before comparing: lowercase, remove punctuation and accents, convert Cyrillic to Latin, ignore "The" at the start and text in brackets, and split joint artists (`/`, `,`, `&`, `x`, `FT.`, `И`).
 - Unidentified songs can be matched by hand: the app suggests tracks from Spotify and Deezer, and the owner selects one and confirms it. A Spotify link also works. The match applies to all radio spellings of the song.
 - A Deezer track is saved as the Spotify track with the same ISRC. If Spotify does not have it, the song keeps its Deezer ID and counts as identified.
 - A song can be marked as having no match, for jingles and shows. It is not looked up again.

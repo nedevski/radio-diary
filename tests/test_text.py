@@ -65,3 +65,9 @@ def test_scores():
     assert title_score("СУПЕР ЖЕНА", "СуперЖена") == 1
     assert title_score("WAKE UP WHEN SEPTEMBER ENDS", "Wake Me up When September Ends") > 0.9
     assert title_score("TEARS OF THE DRAGON", "Fear of the Dark - 2015 Remaster") < SIMILAR
+
+
+def test_the_in_artist_names():
+    assert artist_score("ROLLING STONES", ["The Rolling Stones"]) == 1
+    assert artist_score("THE THE", ["The The"]) == 1
+    assert artist_score("X & THE BEATLES", ["Beatles"]) == 1

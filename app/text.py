@@ -9,7 +9,8 @@ import unicodedata
 from collections.abc import Iterable
 from difflib import SequenceMatcher
 
-SIMILAR = 0.90
+SIMILAR = 0.85
+SURE = 0.90  # below this, songs also need about the same length
 
 LATIN = str.maketrans(
     dict(zip("абвгдезийклмнопрстуфхъьыэ", "abvgdeziyklmnoprstufhayye", strict=True))
@@ -39,8 +40,12 @@ def short_title(title: str) -> str:
     return short if clean(short) else title.strip()
 
 
+def _without_the(name: str) -> str:
+    return re.sub(r"^the\s+(?=\S)", "", name.strip(), flags=re.I)
+
+
 def title_key(title: str) -> str:
-    return _key(re.sub(r"^the\s+(?=\S)", "", short_title(title), flags=re.I))
+    return _key(_without_the(short_title(title)))
 
 
 def artist_key(artist: str) -> str:
@@ -52,9 +57,9 @@ def match_key(artist: str, title: str) -> str:
 
 
 def artist_keys(artist: str) -> set[str]:
-    """The full name and each artist in it."""
+    """The full name and each artist in it, without "The", for comparing."""
     parts = [artist, *ARTIST_SEPARATOR.split(artist)]
-    return {_key(part) for part in parts if clean(part)} or {_key(artist)}
+    return {_key(_without_the(part)) for part in parts if clean(part)} or {_key(artist)}
 
 
 def first_artist(artist: str) -> str:

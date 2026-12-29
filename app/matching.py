@@ -4,6 +4,7 @@ import logging
 import re
 import sqlite3
 import threading
+from statistics import median
 
 from app.db import Database
 from app.names import create_song
@@ -11,6 +12,7 @@ from app.spotify import KeysRejected, RateLimited, SpotifyClient, SpotifyError, 
 from app.sync import HOUR, now_ms
 from app.text import (
     SIMILAR,
+    SURE,
     artist_key,
     artist_score,
     clean,
@@ -23,6 +25,7 @@ from app.text import (
 
 log = logging.getLogger(__name__)
 
+SAME_LENGTH_SECONDS = 15
 RETRY_UNMATCHED = 30 * 24 * HOUR
 # After the first and second failed attempt. After the third, the song counts as unmatched.
 RETRY_FAILED = (HOUR, 24 * HOUR)
@@ -38,20 +41,48 @@ def search_texts(artist: str, title: str) -> list[str]:
     return [spelled, latin] if latin and latin != spelled.lower() else [spelled]
 
 
-def best_track(artist: str, title: str, tracks: list[Track]) -> tuple[Track, float] | None:
-    """The first track with a similar artist and title. Spotify returns the best ones first."""
+def best_track(
+    artist: str, title: str, tracks: list[Track], length: float | None = None
+) -> tuple[Track, float] | None:
+    """The track with the most similar artist and title. Of equal ones, Spotify's first.
+
+    If it is only fairly similar, its length also has to be about the one on the radio.
+    """
+    found = []
     for track in tracks:
         score = min(artist_score(artist, track.artists), title_score(title, track.title))
-        if score >= SIMILAR:
-            return track, score
-    return None
+        if score >= SURE or (score >= SIMILAR and _same_length(track, length)):
+            found.append((track, score))
+    return max(found, key=lambda match: match[1], default=None)
 
 
-def find_track(spotify: SpotifyClient, artist: str, title: str) -> tuple[Track, float] | None:
+def _same_length(track: Track, length: float | None) -> bool:
+    if track.duration_s is None or length is None:
+        return False
+    return abs(track.duration_s - length) <= SAME_LENGTH_SECONDS
+
+
+def find_track(
+    spotify: SpotifyClient, artist: str, title: str, length: float | None = None
+) -> tuple[Track, float] | None:
+    tracks = []
+    found = None
     for text in search_texts(artist, title):
-        if found := best_track(artist, title, spotify.search(text)):
-            return found
-    return None
+        tracks += spotify.search(text)
+        found = best_track(artist, title, tracks, length)
+        if found and found[1] >= SURE:
+            break
+    return found
+
+
+def radio_length(conn: sqlite3.Connection, song_id: str) -> float | None:
+    """How long a song usually is on the radio, in seconds."""
+    lengths = conn.execute(
+        """SELECT p.duration_s FROM radio_names n JOIN plays p ON p.radio_name_id = n.id
+        WHERE n.song_id = ? AND p.duration_s IS NOT NULL""",
+        (song_id,),
+    ).fetchall()
+    return median(row[0] for row in lengths) if lengths else None
 
 
 def apply_track(
@@ -273,8 +304,9 @@ class Matcher:
             if song is None:
                 return None
             artist = alias_for(conn, song["artist"]) or song["artist"]
+            length = radio_length(conn, song["id"])
         try:
-            return self._look_up(song, artist)
+            return self._look_up(song, artist, length)
         except sqlite3.OperationalError:
             raise  # about the database, not about this song
         except Exception as error:
@@ -315,10 +347,10 @@ class Matcher:
             (now_ms() + RETRY_UNMATCHED, song_id),
         )
 
-    def _look_up(self, song: sqlite3.Row, artist: str) -> float:
+    def _look_up(self, song: sqlite3.Row, artist: str, length: float | None) -> float:
         # A song only counts as unmatched after a real answer. Otherwise it stays in the queue.
         try:
-            found = find_track(self.spotify, artist, song["title"])
+            found = find_track(self.spotify, artist, song["title"], length)
         except RateLimited as error:
             log.warning("%s", error)
             return error.seconds

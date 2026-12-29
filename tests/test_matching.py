@@ -1,4 +1,5 @@
 import json
+from dataclasses import replace
 
 import pytest
 
@@ -89,10 +90,38 @@ def test_covers_are_not_accepted():
     assert best_track("AC / DC", "TOUCH TOO MUCH", [cover, real])[0] == real
 
 
-def test_titles_that_are_only_almost_the_same():
-    wrong, right = track("Frankie Miller", "Jealous Guy"), track("Frankie Miller", "Jealousy")
-    assert best_track("FRANKIE MILLER", "JEALOUSY", [wrong]) is None  # 89%
-    assert best_track("FRANKIE MILLER", "JEALOUSY", [wrong, right])[0] == right
+def test_fairly_similar_songs_need_the_same_length():
+    jealous = replace(track("Frankie Miller", "Jealous Guy"), duration_s=279)
+    with_you = replace(track("Enrique Iglesias", "Be With You"), duration_s=220)
+    assert best_track("FRANKIE MILLER", "JEALOUSY", [jealous], 248) is None
+    assert best_track("ENRIQUE IGLESIAS", "Be With U", [with_you], 218)[0] == with_you
+    assert best_track("ENRIQUE IGLESIAS", "Be With U", [with_you], 205)[0] == with_you
+    assert best_track("ENRIQUE IGLESIAS", "Be With U", [with_you], 204) is None
+    assert best_track("ENRIQUE IGLESIAS", "Be With U", [with_you]) is None  # unknown length
+    # The length does not matter if the names are the same.
+    assert best_track("ENRIQUE IGLESIAS", "Be With You", [with_you], 60)[0] == with_you
+
+
+def test_the_most_similar_track_wins():
+    tribute, real = track("Lez Zeppelin", "Immigrant Song"), track("Led Zeppelin", "Immigrant Song")
+    assert best_track("LED ZEPPELIN", "THE IMMIGRANT SONG", [tribute, real])[0] == real
+    live = track("Led Zeppelin", "Immigrant Song - Live")
+    assert best_track("LED ZEPPELIN", "IMMIGRANT SONG", [real, live])[0] == real
+
+
+def test_the_length_comes_from_the_radio(db):
+    song_id = add(db, "ENRIQUE IGLESIAS", "Be With U")
+    with db.connect() as conn:
+        assert matching.radio_length(conn, song_id) is None
+        conn.executemany(
+            """INSERT INTO plays (station_id, radio_name_id, started_at, local_date, local_hour,
+                duration_s) VALUES (1, 1, ?, '2026-12-29', 1, ?)""",
+            [(1, 218), (2, 219), (3, 20), (4, None)],
+        )
+        assert matching.radio_length(conn, song_id) == 218
+    answer = replace(track("Enrique Iglesias", "Be With You"), duration_s=220)
+    Matcher(db, FakeSpotify([[answer], []])).match_next()
+    assert songs(db)[0]["match_status"] == "matched"
 
 
 def test_match_on_the_second_search(db):

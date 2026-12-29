@@ -155,7 +155,7 @@ As the owner, I want small cover images saved on my server, so that songs have a
 **Acceptance criteria**
 
 - Covers are fetched in the background for new and existing songs, at most one lookup per second. This never delays syncing or matching, and works without Spotify keys.
-- Lookup order: ISRC, then artist and title with the same 90% rule as Spotify matches, then the artist's picture, then the music icon.
+- Lookup order: ISRC, then artist and title with the same rules as Spotify matches, then the artist's picture, then the music icon.
 - Images are resized to fit 200×200 and saved as WebP in `/data/covers`, with a target of 10 KB or less each.
 - Files are named `{song id}-{artist}-{title}.webp`, in lowercase Latin letters and shortened if long, such as `123-david-bowie-heroes.webp`. Artist pictures are shared between songs: `artist-david-bowie.webp`.
 - The database stores only the filename. Changing the song's name later does not break the link.
@@ -226,7 +226,7 @@ As the owner, I want to pick the right song from a list of suggestions, so that 
 **Picker**
 
 - It shows the radio's artist and title, and up to 10 suggestions with cover, artist, title, album, year if known, length, ISRC and a link to listen.
-- Suggestions come from Spotify and Deezer. Results with the same ISRC are shown once. The most similar come first, and none are hidden for being below the 90% limit. Results for a typed search keep the order of the services.
+- Suggestions come from Spotify and Deezer. Results with the same ISRC are shown once. The most similar come first, and none are hidden for being below the limit. Results for a typed search keep the order of the services.
 - The search text can be changed and searched again. A Spotify link can still be pasted.
 - Selecting a suggestion only highlights it. Nothing is saved until **Confirm**, which names the selected song. No suggestion is selected in advance.
 - It works with the keyboard and on a phone.
