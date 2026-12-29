@@ -429,8 +429,9 @@ As the owner, I want to see why something does not work, so that I do not have t
 - Every time Spotify blocks the app, the start, end, reason and the number of requests in the 24 hours before are saved in the database.
 - The app remembers after a restart how long Spotify asked to wait.
 - An open page updates itself every 10 seconds, without reloading.
-- At the top is the number of songs: all, matched, to be matched by hand, waiting to be matched, marked as having no match, and with a Spotify link. Below them are the songs that wait for Spotify.
-- The page also shows the requests to Spotify and Deezer in the last 24 hours, failed syncs and gaps, the size of the database and its backups, and the latest log lines.
+- It has two tabs, **Stats** and **System**.
+- **Stats** starts with the number of songs: all, matched, to be matched by hand, waiting to be matched, marked as having no match, and with a Spotify link. Below them are the songs that wait for Spotify.
+- **Stats** also shows the requests to Spotify and Deezer. **System** shows Spotify's blocks, failed syncs and gaps, the size of the database and its backups, and the latest log lines.
 - It never shows passwords or keys.
 
 **Decided**

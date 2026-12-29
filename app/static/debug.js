@@ -1,4 +1,4 @@
-// For the owner: why something does not work.
+// For the owner: how the matching is going, and why something does not work.
 
 import { requestsChart } from "./chart.js";
 import {
@@ -11,12 +11,22 @@ import {
   formatSeconds,
   formatTime,
   main,
+  params,
   percent,
   secondsFormat,
+  setParams,
 } from "./common.js";
 
 const REFRESH = 10_000;
-const content = el("div", { class: "stack-gap" });
+// The sections of each tab, in this order
+const TABS = {
+  stats: { name: "Stats", sections: ["songs", "spotify", "requests"] },
+  system: { name: "System", sections: ["system", "blocks", "syncs", "log"] },
+};
+const content = el("div");
+const tabLinks = Object.entries(TABS).map(([tab, { name }]) =>
+  el("a", { href: `debug?tab=${tab}`, onclick: (event) => openTab(event, tab) }, name),
+);
 const updated = el("span", { class: "muted" }, "Loading…");
 main.append(
   el(
@@ -30,8 +40,28 @@ main.append(
       actionButton("Refresh", () => refresh()),
     ),
   ),
+  el("nav", { class: "tabs small", "aria-label": "Debug" }, tabLinks),
   content,
 );
+
+let currentTab = params.get("tab") === "system" ? "system" : "stats";
+
+/** Both tabs stay on the page and up to date, and one is hidden. */
+function showTab() {
+  Object.keys(TABS).forEach((tab, index) => {
+    if (tab === currentTab) tabLinks[index].setAttribute("aria-current", "page");
+    else tabLinks[index].removeAttribute("aria-current");
+    if (content.children.length > 1) content.children[index].hidden = tab !== currentTab;
+  });
+}
+
+function openTab(event, tab) {
+  if (event.ctrlKey || event.metaKey || event.shiftKey) return; // opens a new tab or window
+  event.preventDefault();
+  currentTab = tab;
+  setParams({ tab });
+  showTab();
+}
 
 const size = (bytes) => `${(bytes / 1_000_000).toFixed(1)} MB`;
 
@@ -133,7 +163,7 @@ function spotifyState({ configured, error, blocked_until }) {
   return ["Working", "Songs can be looked up"];
 }
 
-function spotify({ requests, blocks, ...status }) {
+function spotify({ requests, ...status }) {
   const [state, note] = spotifyState(status);
   const light = el("i", { class: `light${state === "Working" ? "" : " problem"}` });
   return section(
@@ -145,11 +175,16 @@ function spotify({ requests, blocks, ...status }) {
       tile("Spotify requests", requests.Spotify, "Last 24 hours"),
       tile("Deezer requests", requests.Deezer, "Last 24 hours"),
     ),
-    el("h3", {}, "Spotify blocks"),
+  );
+}
+
+const blocks = (list) =>
+  section(
+    "Spotify blocks",
     panel(
       table(
         ["Started", "Until", "Length", "Reason", "Requests, 24 hours before"],
-        blocks.map((block) => [
+        list.map((block) => [
           formatSeconds(block.started_at),
           formatSeconds(block.ends_at),
           duration(block.started_at, block.ends_at),
@@ -160,7 +195,6 @@ function spotify({ requests, blocks, ...status }) {
       ),
     ),
   );
-}
 
 const SERVICE_COLORS = ["--bar", "--series-2"];
 
@@ -332,7 +366,8 @@ let loading;
 
 async function load() {
   try {
-    const data = await api("admin/debug");
+    const report = await api("admin/debug");
+    const data = { ...report, blocks: report.spotify.blocks };
     if (sections) {
       for (const [name, { update }] of Object.entries(sections)) update(data[name]);
     } else {
@@ -340,11 +375,20 @@ async function load() {
         songs: plain(songs, data.songs),
         requests: requests(data.requests),
         spotify: plain(spotify, data.spotify),
+        blocks: plain(blocks, data.blocks),
         syncs: plain(syncs, data.syncs),
         system: plain(system, data.system),
         log: log(data.log),
       };
-      content.replaceChildren(...Object.values(sections).map(({ node }) => node));
+      const tabs = Object.values(TABS).map(({ sections: names }) =>
+        el(
+          "div",
+          { class: "stack-gap" },
+          names.map((name) => sections[name].node),
+        ),
+      );
+      content.replaceChildren(...tabs);
+      showTab();
     }
     updatedAt = Date.now();
     updated.className = "muted";
@@ -369,4 +413,5 @@ function refresh() {
 const refreshIfVisible = () => document.hidden || refresh();
 setInterval(refreshIfVisible, REFRESH);
 document.addEventListener("visibilitychange", refreshIfVisible);
+showTab();
 refresh();

@@ -987,12 +987,29 @@ td code {
   box-shadow: 0 2px 0 var(--text);
 }
 
+/* Below a heading */
+.tabs.small {
+  gap: 6px 24px;
+  margin-top: -32px;
+  border-bottom: 1px solid var(--line);
+}
+
+.tabs.small a {
+  padding: 8px 0;
+  font-size: 16px;
+  letter-spacing: -0.01em;
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;
   height: 1px;
   overflow: hidden;
   clip-path: inset(50%);
+}
+
+.stack-gap[hidden] {
+  display: none;
 }
 
 .dashboard,
@@ -1793,6 +1810,16 @@ summary:hover {
   .tabs a {
     padding: 6px 0;
     font-size: 22px;
+  }
+
+  .tabs.small {
+    margin: -28px 0 -12px;
+    padding: 0;
+    overflow: visible;
+  }
+
+  .tabs.small a {
+    padding: 10px 0;
   }
 
   .dashboard,
