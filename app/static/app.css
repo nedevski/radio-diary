@@ -173,6 +173,11 @@ main {
   padding: 32px 20px 64px;
 }
 
+/* As on a 1280 x 720 screen, so that a song and its buttons stay close together */
+main.narrow {
+  max-width: 1280px;
+}
+
 h1 + .filters {
   margin-top: -20px;
 }
@@ -1433,6 +1438,12 @@ summary:hover {
   .plays td.ids,
   .filters .switch {
     display: none;
+  }
+}
+
+@media (min-width: 900.02px) {
+  .plays :is(.ids, .station) {
+    padding-right: 36px;
   }
 }
 

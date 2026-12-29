@@ -52,6 +52,7 @@ const showIds = el("input", {
 const updateIds = () => results.classList.toggle("show-ids", showIds.checked);
 updateIds();
 
+main.classList.add("narrow");
 main.append(
   el("h1", {}, "Songs"),
   el(
