@@ -23,6 +23,8 @@ In order of implementation. Each story ends with something that runs. It is comm
 | 8 | Song page and favourites | Done |
 | 9 | Manage stations | Done |
 | 10 | Manage matches and sync health | Done, needs a check with real keys |
+| 11 | Match songs by hand | Draft |
+| 11 | Save album art locally | Optional, planned (to do) |
 
 Deploy story 2 as soon as it works. The feeds only go back about two hours, so history starts on that day.
 
@@ -139,3 +141,111 @@ As the owner, I want to fix the few songs the code cannot match, so that the sta
 - A wrong match can be corrected the same way. Automatic lookups never overwrite a manual one.
 - Add and remove artist aliases. A new alias looks up that artist's unmatched songs again.
 - Match rate, last sync, gaps and errors per station.
+
+## 11. Save album art locally
+
+> **To do: planned, optional, not started.** Do not implement it until the owner decides to. Until then, [requirements.md](requirements.md) describes the app as it is.
+
+As the owner, I want small cover images saved on my server, so that songs have art without loading it from another service.
+
+**Today.** Matched songs already have covers. `songs.cover_url` holds the link to Spotify's smallest image (64 px) and the browser loads it from `i.scdn.co`. Unmatched songs show a music icon. This story is only worth doing to get art for unmatched songs, or to stop depending on Spotify's image links.
+
+**Acceptance criteria**
+
+- Covers are fetched in the background for new and existing songs, at most one lookup per second. This never delays syncing or matching, and works without Spotify keys.
+- Lookup order: ISRC, then artist and title with the same 85% rule as Spotify matches, then the artist's picture, then the music icon.
+- Images are resized to fit 200×200 and saved as WebP in `/data/covers`, with a target of 10 KB or less each.
+- Files are named `{song id}-{artist}-{title}.webp`, in lowercase Latin letters and shortened if long, such as `123-david-bowie-heroes.webp`. Artist pictures are shared between songs: `artist-david-bowie.webp`.
+- The database stores only the filename. Changing the song's name later does not break the link.
+- Correcting or removing a match fetches the art again. Merging songs keeps one cover. Files that no song uses are deleted.
+- If nothing is found, retry monthly. Network errors and rate limits are retried sooner and do not count as "not found".
+- A missing file is fetched again.
+- Covers need the login. Pages no longer load images from Spotify.
+
+**Source: Deezer**
+
+Spotify's images cannot be used. Its [terms](https://developer.spotify.com/terms) allow only temporary caching of cover art, not permanent copies. Checked on 2026-12-29, without a key:
+
+| Request | Result |
+|---|---|
+| `https://api.deezer.com/track/isrc:<ISRC>` | The track with that ISRC |
+| `https://api.deezer.com/search?q=<artist title>&limit=<n>` | Tracks in `data`, also for Cyrillic searches. Empty if nothing is found |
+
+- An unknown ISRC returns HTTP 200 with `{"error": {"type": "DataException", "message": "no data", "code": 800}}`. Check the body, not only the status.
+- In search results, `album.cover_medium` and `artist.picture_medium` are 250 px JPEGs, enough to resize to 200 px.
+- Not checked: Deezer's terms, which need a login to read, its rate limits, and how many of our songs it finds.
+- Alternative: [Cover Art Archive](https://musicbrainz.org/doc/Cover_Art_Archive/API). It needs no key and has 250 px images, but needs a MusicBrainz lookup first and may know fewer Bulgarian songs.
+
+**Disk space for 5,000 songs**
+
+| Images | Space | Based on |
+|---|---|---|
+| 200 px WebP | Up to 50 MB | The 10 KB target |
+| 300 px WebP | 100 to 130 MB | An estimate, not tested |
+| 300 px JPEG, not compressed further | 190 MB | 60 Spotify covers, 38 KB on average |
+
+200 px is the owner's choice. The largest cover in the app is 88 px, so it is sharp on high-resolution screens too.
+
+**What to change**
+
+- Database: a new migration that adds the filename and the next retry time to `songs`, and drops `cover_url`.
+- `app/matching.py`: `apply_track`, `merge` and `unlink` set or remove the cover. Delete files only after the transaction has succeeded.
+- A new background thread for covers, started and stopped with the others in `app/main.py`.
+- An address that serves the files. It needs the login by default. Do not put it under `/static/`, which is public.
+- `app/main.py`: remove `https://i.scdn.co` from the `Content-Security-Policy`.
+- `cover_url` is also used in `app/spotify.py`, `app/queries.py`, `app/static/common.js`, `app/static/song.js` and the tests.
+- `requirements.txt`: add Pillow, for resizing.
+- `requirements.md`: the database, the number of background threads (now two), and Deezer under "Not planned".
+- `deployment.md`: covers are not in the database backups, but are downloaded again.
+- No new settings are expected.
+
+**Decide before starting**
+
+1. Is Deezer acceptable, after reading its terms?
+2. Without an album cover, show the artist's picture or only the music icon? The criteria above assume the picture.
+3. Should a wrong cover be replaceable by hand? The criteria above leave it out.
+
+**Smaller alternative.** If covers stay on Spotify, one fix is still useful: the song page shows the 64 px image at 88 px, so it is slightly blurry. Use Spotify's next size, normally 300 px, on that page and keep 64 px in the lists. It takes no space on the server.
+
+## 11. Match songs by hand
+
+As the owner, I want to pick the right song from a list of suggestions, so that I can work through the unidentified songs quickly and without mistakes.
+
+**Matching page**
+
+- **Match songs** in the user menu opens `/match`. It replaces the list of unmatched songs on the admin page.
+- It lists unidentified songs, the most played first, with how many are left. Without Spotify keys, it also lists the songs that are still pending.
+- One song is open at a time, with its suggestions already loaded. After saving, the next one opens, so each song takes two clicks: select and confirm.
+- **Skip** goes to the next song and changes nothing.
+- **No match** is for jingles, shows and songs that cannot be found. The song leaves the list and is never looked up automatically again. Its plays still count, and it can still be matched from the song page.
+
+**Picker**
+
+- It shows the radio's artist and title, and up to 10 suggestions with cover, artist, title, album, year if known, length, ISRC and a link to listen.
+- Suggestions come from Spotify and Deezer. Results with the same ISRC are shown once. The most similar come first, and none are hidden for being below the 85% limit.
+- The search text can be changed and searched again. A Spotify link can still be pasted.
+- Selecting a suggestion only highlights it. Nothing is saved until **Confirm**, which names the selected song. No suggestion is selected in advance.
+- It works with the keyboard and on a phone.
+- If one service fails or has no keys, the other's suggestions are still shown, with a message.
+
+**Saving**
+
+- The match is saved as set by hand, with its ISRC, and automatic lookups never change it.
+- All radio spellings of an unidentified song get the match, and so do all their past and future plays. If the match is already a known song, the two are merged and favourites are kept.
+- When a wrong match is corrected, only the chosen radio spelling moves, as now.
+- A Deezer song is looked up on Spotify by its ISRC. If Spotify has it, the song gets the Spotify link and player. If not, it is saved with its ISRC, cover and a Deezer link, and counts as identified everywhere, including the match rate.
+- If Spotify cannot be reached during that lookup, nothing is saved and the selection is kept, so that confirming again is enough.
+
+**Other pages**
+
+- Unidentified songs have a match button in the song list, dashboard, stats and favourites, and on the song page. It opens the same picker without leaving the page, and the row updates after saving.
+- Songs that already have a match do not get the button in lists. **Wrong song?** on the song page opens the same picker.
+
+**Technical notes**
+
+- Spotify and Deezer both return the ISRC in search results. Deezer needs no key (checked 2026-12-29), so there are no new settings. YouTube stays a link for listening, not a source.
+- New column `songs.deezer_id`. Code that uses `spotify_id` to decide whether a song is identified must change, including merging and the match rate.
+- The content security policy must allow cover images from Deezer.
+- Searches by hand use the same Spotify limit of one call per second. Deezer is only called when the owner opens the picker or confirms a match.
+- Tests use saved Spotify and Deezer answers and cover merging, a Deezer song with and without a Spotify version, **No match**, and one service failing.
+- Update [requirements.md](requirements.md) in the same change: Deezer is no longer under "Not planned", and the rules, database and pages sections change.
