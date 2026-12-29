@@ -198,7 +198,7 @@ export function playsChart(data, { details = true } = {}) {
 
 /**
  * Requests per service, stacked. "colors" has a CSS variable per service, and "tick" gives the
- * text below a bar, if any. "update" shows other bars in the same graph.
+ * text below a bar, if any, and is told whether the graph is narrow. "update" shows other bars in the same graph.
  */
 export function requestsChart({ bars, services, colors, tick, label }) {
   const canvas = el("canvas", { role: "img", "aria-label": label });
@@ -208,7 +208,7 @@ export function requestsChart({ bars, services, colors, tick, label }) {
     Object.assign(scales.x, { stacked: true });
     Object.assign(scales.x.ticks, {
       autoSkip: false,
-      callback: (_, index) => tick(bars[index].start),
+      callback: (_, index) => tick(bars[index].start, canvas.clientWidth < 400),
     });
     scales.y.stacked = true;
     return new Chart(canvas, {

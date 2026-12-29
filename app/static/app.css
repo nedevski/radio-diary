@@ -522,13 +522,16 @@ h1 + .filters {
 }
 
 /* Changes what is shown, not which songs, so it is apart from the filters */
-.filters .switch {
+.switch {
   display: flex;
   align-items: center;
   gap: 10px;
   min-height: 38px;
-  margin-left: auto;
   cursor: pointer;
+}
+
+.filters .switch {
+  margin-left: auto;
 }
 
 .switch input {
@@ -1117,6 +1120,112 @@ body:has(.player) .site-footer {
   font-size: 13px;
 }
 
+.boxes {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px;
+}
+
+h2 + :is(.boxes, .graphs, .panel) {
+  margin-top: 16px;
+}
+
+.boxes.three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.boxes .tile {
+  padding: 14px 18px 16px;
+  border-radius: 12px;
+  background: var(--fill);
+}
+
+.boxes .tile strong {
+  font-size: 30px;
+}
+
+/* Debug */
+.panel {
+  min-width: 0;
+  padding: 14px 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.panel h3,
+.panel p {
+  margin: 0;
+}
+
+.panel tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.panel td:first-child {
+  white-space: nowrap;
+}
+
+details > .panel {
+  margin-top: 10px;
+}
+
+.graphs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr));
+  gap: 12px;
+}
+
+.light {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 10px;
+  border-radius: 50%;
+  background: var(--good);
+  vertical-align: 0.15em;
+}
+
+.light.problem {
+  background: var(--warning-line);
+}
+
+.log-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 20px;
+  margin-bottom: 6px;
+  font-size: 13px;
+}
+
+.log .scroll {
+  max-height: 480px;
+}
+
+.log th {
+  position: sticky;
+  top: 0;
+  background: var(--page);
+}
+
+.level {
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--fill);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.level.warning {
+  background: var(--warning-surface);
+  color: var(--text);
+}
+
+.level.error {
+  color: var(--danger);
+}
+
 .chart {
   position: relative;
   height: 320px;
@@ -1474,6 +1583,10 @@ summary:hover {
 
 /* Tablets: the titles need the room more than the IDs do */
 @media (max-width: 900px) {
+  .boxes {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
   .plays td.ids,
   .filters .switch {
     display: none;
@@ -1764,6 +1877,23 @@ summary:hover {
 
   .tile > :first-child {
     font-size: 13px;
+  }
+
+  .boxes {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .boxes.three {
+    grid-template-columns: 1fr;
+  }
+
+  .panel td:first-child {
+    white-space: normal;
+  }
+
+  .boxes .tile {
+    padding: 12px 14px;
   }
 
   .song-tiles {

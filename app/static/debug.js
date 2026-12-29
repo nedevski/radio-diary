@@ -11,7 +11,7 @@ import {
   formatSeconds,
   formatTime,
   main,
-  plural,
+  percent,
   secondsFormat,
 } from "./common.js";
 
@@ -43,7 +43,7 @@ function duration(from, to) {
 
 /**
  * Change only what is different, so that an update keeps the scroll position, open details and
- * selected text. Attributes are not compared.
+ * selected text. Of the attributes, only the class is compared.
  */
 function patch(node, next) {
   if (node.nodeName !== next.nodeName) {
@@ -51,6 +51,7 @@ function patch(node, next) {
   } else if (node.nodeType === Node.TEXT_NODE) {
     if (node.data !== next.data) node.data = next.data;
   } else {
+    if (node.className !== next.className) node.className = next.className;
     const old = [...node.childNodes];
     const children = [...next.childNodes];
     children.forEach((child, index) => {
@@ -88,49 +89,75 @@ function table(names, rows, none) {
   );
 }
 
-const songs = ({ total, matched, unmatched, pending, no_match, with_spotify, waiting }) =>
-  section(
-    "Songs",
-    table(
-      [
-        "Total",
-        "Matched",
-        "Need matching by hand",
-        "Waiting to be matched",
-        "Marked as no match",
-        "With a Spotify link",
-      ],
-      [[total, matched, unmatched, pending, no_match, with_spotify].map(formatNumber)],
-    ),
-    el("h3", {}, "Waiting for Spotify"),
-    table(
-      ["Not found on Deezer", "Weak match on Deezer", "Only the link missing"],
-      [[waiting.not_on_deezer, waiting.weak, waiting.without_link].map(formatNumber)],
-    ),
+/** A number or a short text in a box, with an explanation. */
+const tile = (label, value, note) =>
+  el(
+    "div",
+    { class: "tile" },
+    el("span", { class: "muted" }, label),
+    el("strong", {}, typeof value === "number" ? formatNumber(value) : value),
+    el("span", { class: "muted" }, note),
   );
 
-function spotify({ configured, error, blocked_until, requests, blocks }) {
-  let state = "Working";
-  if (!configured) state = "No keys in .env";
-  else if (blocked_until) state = `Blocked until ${formatMoment(blocked_until)}`;
-  else if (error) state = error;
+const panel = (...children) => el("div", { class: "panel" }, ...children);
+
+function songs({ total, matched, unmatched, pending, no_match, with_spotify, waiting }) {
+  const share = (count) => (total ? `${percent(count, total)} of all songs` : "No songs yet");
+  return section(
+    "Songs",
+    el(
+      "div",
+      { class: "tiles boxes" },
+      tile("Total", total, "Different songs"),
+      tile("Matched", matched, share(matched)),
+      tile("With Spotify link", with_spotify, share(with_spotify)),
+      tile("Waiting", pending, "To be matched"),
+      tile("To do by hand", unmatched, el("a", { href: "match" }, "Match songs")),
+      tile("No match", no_match, "Marked by hand"),
+    ),
+    el("h3", {}, "Waiting for Spotify"),
+    el(
+      "div",
+      { class: "tiles boxes three" },
+      tile("Not found on Deezer", waiting.not_on_deezer, "Still without a match"),
+      tile("Weak match", waiting.weak, "May be another version on Deezer"),
+      tile("Only the link missing", waiting.without_link, "Matched on Deezer"),
+    ),
+  );
+}
+
+function spotifyState({ configured, error, blocked_until }) {
+  if (!configured) return ["No keys", "Set them in .env"];
+  if (blocked_until) return ["Blocked", `Until ${formatMoment(blocked_until)}`];
+  if (error) return ["Problem", error];
+  return ["Working", "Songs can be looked up"];
+}
+
+function spotify({ requests, blocks, ...status }) {
+  const [state, note] = spotifyState(status);
+  const light = el("i", { class: `light${state === "Working" ? "" : " problem"}` });
   return section(
     "Spotify and Deezer",
-    table(
-      ["Spotify status", "Spotify requests, last 24 hours", "Deezer requests, last 24 hours"],
-      [[state, formatNumber(requests.Spotify), formatNumber(requests.Deezer)]],
+    el(
+      "div",
+      { class: "tiles boxes three" },
+      tile("Spotify status", [light, state], note),
+      tile("Spotify requests", requests.Spotify, "Last 24 hours"),
+      tile("Deezer requests", requests.Deezer, "Last 24 hours"),
     ),
     el("h3", {}, "Spotify blocks"),
-    table(
-      ["Started", "Until", "Length", "Reason", "Requests, 24 hours before"],
-      blocks.map((block) => [
-        formatSeconds(block.started_at),
-        formatSeconds(block.ends_at),
-        duration(block.started_at, block.ends_at),
-        block.reason ?? "Not given",
-        block.requests === null ? "Unknown" : formatNumber(block.requests),
-      ]),
-      "Spotify has not blocked the app.",
+    panel(
+      table(
+        ["Started", "Until", "Length", "Reason", "Requests, 24 hours before"],
+        blocks.map((block) => [
+          formatSeconds(block.started_at),
+          formatSeconds(block.ends_at),
+          duration(block.started_at, block.ends_at),
+          block.reason ?? "Not given",
+          block.requests === null ? "Unknown" : formatNumber(block.requests),
+        ]),
+        "Spotify has not blocked the app.",
+      ),
     ),
   );
 }
@@ -174,7 +201,7 @@ function requestGraph(title, data, services, tick) {
   });
   const totals = requestTotals(data, services);
   return {
-    node: el("div", {}, el("h3", {}, title), chart.container, totals),
+    node: panel(el("h3", {}, title), chart.container, totals),
     update(next) {
       chart.update(next.bars);
       patch(totals, requestTotals(next, services));
@@ -183,18 +210,21 @@ function requestGraph(title, data, services, tick) {
 }
 
 function requests({ services, day, week }) {
-  const everyThreeHours = (moment) => {
+  const someHours = (moment, narrow) => {
     const time = formatTime(moment);
-    return time.endsWith(":00") && Number(time.slice(0, 2)) % 3 === 0 ? time : "";
+    return time.endsWith(":00") && Number(time.slice(0, 2)) % (narrow ? 6 : 3) === 0 ? time : "";
   };
-  const midnight = (moment) =>
-    formatTime(moment) === "00:00" ? formatDate(moment).replace(/ \d{4}$/, "") : "";
-  const lastDay = requestGraph("Last 24 hours", day, services, everyThreeHours);
+  // Every day, or every second day if there is less room
+  const midnight = (moment, narrow) =>
+    formatTime(moment) === "00:00" && !(narrow && Math.round(moment / 86_400_000) % 2)
+      ? formatDate(moment).replace(/ \d{4}$/, "")
+      : "";
+  const lastDay = requestGraph("Last 24 hours", day, services, someHours);
   const lastWeek = requestGraph("Last 7 days", week, services, midnight);
   return {
     node: section(
       "Requests to other services",
-      el("div", { class: "columns" }, lastDay.node, lastWeek.node),
+      el("div", { class: "graphs" }, lastDay.node, lastWeek.node),
     ),
     update(next) {
       lastDay.update(next.day);
@@ -206,60 +236,82 @@ function requests({ services, day, week }) {
 const syncs = (runs) =>
   section(
     "Sync problems",
-    table(
-      ["Time", "Station", "Problem"],
-      runs.map(({ ran_at, station, error, gap_from, gap_to }) => [
-        formatSeconds(ran_at),
-        station,
-        error ??
-          `Songs may be missing for ${duration(gap_from, gap_to)}, from ${formatMoment(gap_from)}`,
-      ]),
-      "No failed syncs or gaps.",
+    panel(
+      table(
+        ["Time", "Station", "Problem"],
+        runs.map(({ ran_at, station, error, gap_from, gap_to }) => [
+          formatSeconds(ran_at),
+          station,
+          error ??
+            `Songs may be missing for ${duration(gap_from, gap_to)}, from ${formatMoment(gap_from)}`,
+        ]),
+        "No failed syncs or gaps.",
+      ),
     ),
   );
 
 const system = ({ started_at, python, sqlite, schema, database_bytes, backups }) =>
   section(
     "System",
-    table(
-      ["Started", "Database", "Schema", "Python", "SQLite"],
-      [[formatSeconds(started_at), size(database_bytes), schema, python, sqlite]],
+    el(
+      "div",
+      { class: "tiles boxes" },
+      tile("Started", formatTime(started_at), formatDate(started_at)),
+      tile("Database", size(database_bytes), "All songs and plays"),
+      tile("Backups", backups.length, size(backups.reduce((sum, { bytes }) => sum + bytes, 0))),
+      tile("Schema", schema, "Database version"),
+      tile("Python", python, "Runs the app"),
+      tile("SQLite", sqlite, "Runs the database"),
     ),
     el(
       "details",
       {},
-      el("summary", {}, plural(backups.length, "backup")),
-      table(
-        ["File", "Size"],
-        backups.map(({ name, bytes }) => [name, size(bytes)]),
-        "No backups yet.",
+      el("summary", {}, "Show the backups"),
+      panel(
+        table(
+          ["File", "Size"],
+          backups.map(({ name, bytes }) => [name, size(bytes)]),
+          "No backups yet.",
+        ),
       ),
     ),
   );
 
+const LEVELS = { WARNING: "warning", ERROR: "error", CRITICAL: "error" };
+
 function log(lines) {
   const problems = el("input", { type: "checkbox", checked: true, onchange: () => fill() });
-  const body = el("div");
+  const body = el("div", { class: "log" });
   const fill = () => {
     const shown = lines.filter(({ level }) => !problems.checked || level !== "INFO");
     const latest = table(
       ["Time", "Level", "Message"],
       shown.map(({ time, level, text }) => [
         formatSeconds(time),
-        level,
+        el("span", { class: `level ${LEVELS[level] ?? ""}` }, level),
         el("span", { class: "log-text" }, text),
       ]),
       "Nothing to show.",
     );
-    patch(body, el("div", {}, latest));
+    patch(body, el("div", { class: "log" }, latest));
   };
   fill();
   return {
     node: section(
       "Log",
-      el("p", { class: "muted" }, "The latest 200 lines since the app started, newest first."),
-      el("label", {}, problems, " Only warnings and errors"),
-      body,
+      panel(
+        el(
+          "div",
+          { class: "log-options" },
+          el(
+            "span",
+            { class: "muted" },
+            "The latest 200 lines since the app started, newest first",
+          ),
+          el("label", { class: "switch" }, "Only warnings and errors", problems),
+        ),
+        body,
+      ),
     ),
     update(next) {
       lines = next;
