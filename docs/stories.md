@@ -33,6 +33,7 @@ In order of implementation. Each story ends with something that runs. It is comm
 | 18 | Spotify lookups per station | Potential, only if Spotify blocks the app again |
 | 19 | Graphs of outside requests | Done |
 | 20 | Deezer while Spotify is blocked | Done, needs a check once Spotify can be used again |
+| 21 | Match status in the song list | Done |
 
 Deploy story 2 as soon as it works. The feeds only go back about two hours, so history starts on that day.
 
@@ -529,3 +530,15 @@ As the owner, I want songs identified by Deezer while Spotify blocks the app, so
 - The app does not limit its requests to Spotify. Long blocks are fine, and the debug page shows them.
 - Deezer's terms have not been checked. The owner accepts this.
 - Songs that Spotify did not find are not looked up on Deezer: it found none of 31.
+
+## 21. Match status in the song list
+
+As the owner, I want to see and filter the status of each match in the song list, so that I can find and fix the songs that need me.
+
+- Each play has a dot left of the time, in the colors listed in [requirements.md](requirements.md#pages). Complete songs have none.
+- The owner can filter by status, together with station and day. The filter is in the address. Visitors only see the dots, and the server refuses the filter for them.
+- Weak matches can be checked with the match button: keep the match, choose another song or mark it as having no match. This applies to all radio spellings of the song.
+- A weak match stays weak until Spotify's search by name or the owner confirms it. Matches that lost the mark before this story do not get it back.
+- Songs that wait to be looked up have no match button.
+- The IDs and their switch are gone from the song list. A **Refresh** button takes their place. The IDs stay on the song page.
+- The numbers on the debug page link to the song list with the filter filled in.

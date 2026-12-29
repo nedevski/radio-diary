@@ -240,6 +240,13 @@ def test_unknown_addresses(visiting, client, path):
         assert http.get(f"/api{path}").json() == {"detail": "This address does not exist"}
 
 
+def test_visitors_see_the_status_but_cannot_filter_by_it(visiting):
+    assert visiting.get("/api/plays").json()["plays"][0]["song"]["state"] == "review"
+    assert visiting.get("/api/plays?status=review").status_code == 403
+    assert visiting.post("/login", data=LOGIN).status_code == 303
+    assert len(visiting.get("/api/plays?status=review").json()["plays"]) == 1
+
+
 def test_public_parameters_match_the_api(public_app):
     """A parameter that is missing in the list would give visitors the wrong answer."""
     routes = create_api(public_app.state.settings, public_app.state.db, public_app.state.matcher)

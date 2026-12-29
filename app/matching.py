@@ -13,6 +13,7 @@ from typing import NamedTuple
 from app.db import Database
 from app.deezer import DeezerClient, DeezerError
 from app.names import create_song
+from app.queries import STATE
 from app.spotify import KeysRejected, RateLimited, SpotifyClient, SpotifyError, Track
 from app.sync import HOUR, now_ms
 from app.text import (
@@ -204,17 +205,19 @@ def link_by_hand(conn: sqlite3.Connection, name_id: int, track: Track) -> str:
     """Say which track a radio name is. Returns the ID of its song.
 
     A song that is not identified yet gets the track with all its names. If it already has
-    another track, only this name is wrong, so it moves to a song of its own first.
+    another track, only this name is wrong, so it moves to a song of its own first. A weak match
+    is uncertain as a whole, so all its names get the track.
     """
     name = _radio_name(conn, name_id)
-    song_id = _separate(conn, name) if name["identified"] else name["song_id"]
+    certain = name["identified"] and not name["weak"]
+    song_id = _separate(conn, name) if certain else name["song_id"]
     return apply_track(conn, song_id, track, "manual")
 
 
 def unlink(conn: sqlite3.Connection, name_id: int) -> str:
     """Say that a radio name has no right track, for good. Returns the ID of its song.
 
-    As with links, this is about the whole song if it is not identified yet.
+    As with links, this is about the whole song if it is not identified yet, or weak.
     """
     name = _radio_name(conn, name_id)
     if not name["identified"]:
@@ -223,7 +226,7 @@ def unlink(conn: sqlite3.Connection, name_id: int) -> str:
             (name["song_id"],),
         )
         return name["song_id"]
-    song_id = _separate(conn, name)
+    song_id = name["song_id"] if name["weak"] else _separate(conn, name)
     main = main_artist(name["artist_raw"])
     conn.execute(
         """UPDATE songs SET artist = ?, title = ?, main_artist = ?, artist_key = ?, title_key = ?,
@@ -244,7 +247,7 @@ def unlink(conn: sqlite3.Connection, name_id: int) -> str:
 
 def _radio_name(conn: sqlite3.Connection, name_id: int) -> sqlite3.Row:
     return conn.execute(
-        """SELECT n.id, n.song_id, n.artist_raw, n.title_raw,
+        """SELECT n.id, n.song_id, n.artist_raw, n.title_raw, s.weak,
             s.spotify_id IS NOT NULL OR s.deezer_id IS NOT NULL AS identified
         FROM radio_names n JOIN songs s ON s.id = n.song_id WHERE n.id = ?""",
         (name_id,),
@@ -503,7 +506,7 @@ class Matcher:
     def _look_up_on_spotify(self, song: sqlite3.Row) -> str:
         """Returns the song's ID, which is another one if it was merged."""
         # A song only counts as unmatched after a real answer. Otherwise it stays in the queue.
-        found = None
+        found, weak = None, False
         if song["deezer_id"] is None or (song["weak"] and song["match_status"] == "matched"):
             artist, title, length = self._names(song)
             found = find_track(
@@ -519,11 +522,13 @@ class Matcher:
                 None,
             )
             if same:
+                # The same track as on Deezer, so a weak match is not confirmed by it.
                 found = Match(replace(same, deezer_id=song["deezer_id"]), 1, False)
+                weak = bool(song["weak"])
         self.error = None
         self._errors = 0
         if found:
-            return self._save(song, found._replace(weak=False), "Spotify")
+            return self._save(song, found._replace(weak=weak), "Spotify")
         with self.db.transaction() as conn:
             if self._unchanged(conn, song):
                 self._not_on_spotify(conn, song)
@@ -560,9 +565,9 @@ class Matcher:
 
     @staticmethod
     def _not_on_spotify(conn: sqlite3.Connection, song: sqlite3.Row) -> None:
-        """Try again in a month. A song from Deezer stays identified."""
+        """Try again in a month. A song from Deezer stays identified, and weak if it was."""
         conn.execute(
-            """UPDATE songs SET next_lookup_at = ?, failed_lookups = 0, weak = 0, match_status =
+            """UPDATE songs SET next_lookup_at = ?, failed_lookups = 0, match_status =
                 CASE WHEN match_status = 'pending' THEN 'unmatched' ELSE match_status END
             WHERE id = ?""",
             (now_ms() + RETRY_UNMATCHED, song["id"]),
@@ -588,14 +593,14 @@ class Matcher:
 
 
 def waiting_songs(conn: sqlite3.Connection) -> dict[str, int]:
-    """How many songs wait for each step of the lookups on Spotify."""
+    """How many songs wait for each step of the lookups on Spotify, or cannot be found there."""
     row = conn.execute(
         f"""SELECT count(*) FILTER (WHERE s.match_status = 'pending') AS pending,
             count(*) FILTER (WHERE s.match_status = 'pending' AND s.deezer_checked_at IS NOT NULL)
                 AS not_on_deezer,
-            count(*) FILTER (WHERE {WEAK}) AS weak,
-            count(*) FILTER (WHERE {WITHOUT_LINK} AND NOT ({WEAK}) AND s.isrc IS NOT NULL
-                AND s.next_lookup_at IS NULL) AS without_link
+            count(*) FILTER (WHERE {STATE} = 'weak') AS weak,
+            count(*) FILTER (WHERE {STATE} = 'no_link') AS without_link,
+            count(*) FILTER (WHERE {STATE} = 'not_on_spotify') AS not_on_spotify
         FROM songs s"""  # noqa: S608 - only fixed text
     ).fetchone()
     return dict(row)

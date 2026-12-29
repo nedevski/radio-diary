@@ -41,6 +41,12 @@
   --good: #2f9e5b;
   --danger: #b92c2d;
   --star: #b87a00;
+  --state-waiting: #a1a1aa;
+  --state-review: #f5b90b;
+  --state-weak: #9333ea;
+  --state-no-link: #6cc0fa;
+  --state-not-on-spotify: #1d4fc4;
+  --state-no-match: #dc3b3c;
   --warning-line: #fbb315;
   --warning-surface: #fff6e0;
   --shadow: 0 1px 2px rgb(0 0 0 / 6%), 0 8px 28px rgb(0 0 0 / 12%);
@@ -65,6 +71,11 @@
     --good: #4cc27c;
     --danger: #f08080;
     --star: #fbb315;
+    --state-waiting: #85858f;
+    --state-weak: #b46cf5;
+    --state-no-link: #7ccbff;
+    --state-not-on-spotify: #2f62e0;
+    --state-no-match: #ef5350;
     --warning-surface: #332a12;
     --shadow: 0 0 0 1px #333338, 0 8px 28px rgb(0 0 0 / 60%);
   }
@@ -521,7 +532,6 @@ h1 + .filters {
   gap: 2px;
 }
 
-/* Changes what is shown, not which songs, so it is apart from the filters */
 .switch {
   display: flex;
   align-items: center;
@@ -530,7 +540,8 @@ h1 + .filters {
   cursor: pointer;
 }
 
-.filters .switch {
+/* Apart from the filters */
+.filters .refresh {
   margin-left: auto;
 }
 
@@ -891,8 +902,9 @@ td:last-child {
 }
 
 .plays td:first-child {
-  width: 66px;
+  width: 84px;
   padding-left: 10px;
+  white-space: nowrap;
   border-radius: 12px 0 0 12px;
 }
 
@@ -925,7 +937,7 @@ td.star {
 }
 
 /* As narrow as their text, so that they stay at the right and the song gets the rest */
-.plays :is(.ids, .station) {
+.plays .station {
   width: 1%;
   white-space: nowrap;
 }
@@ -934,8 +946,38 @@ td.star {
   flex-wrap: nowrap;
 }
 
-section:not(.show-ids) > .plays .ids {
-  display: none;
+/* The status of the match, before the time */
+.state {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 10px;
+  border-radius: 50%;
+  vertical-align: 0.1em;
+}
+
+.state.waiting {
+  background: var(--state-waiting);
+}
+
+.state.review {
+  background: var(--state-review);
+}
+
+.state.weak {
+  background: var(--state-weak);
+}
+
+.state.no_link {
+  background: var(--state-no-link);
+}
+
+.state.not_on_spotify {
+  background: var(--state-not-on-spotify);
+}
+
+.state.no_match {
+  background: var(--state-no-match);
 }
 
 .ids {
@@ -948,10 +990,6 @@ section:not(.show-ids) > .plays .ids {
   display: inline-block;
   margin-right: 10px;
   white-space: nowrap;
-}
-
-.plays .ids span:last-child {
-  display: block;
 }
 
 .ids code,
@@ -1148,6 +1186,10 @@ h2 + :is(.boxes, .graphs, .panel) {
 
 .boxes.three {
   grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.boxes.four {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 .boxes .tile {
@@ -1610,20 +1652,19 @@ summary:hover {
   margin: 0;
 }
 
-/* Tablets: the titles need the room more than the IDs do */
+/* Tablets */
 @media (max-width: 900px) {
   .boxes {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
-  .plays td.ids,
-  .filters .switch {
-    display: none;
+  .boxes.four {
+    grid-template-columns: 1fr 1fr;
   }
 }
 
 @media (min-width: 900.02px) {
-  .plays :is(.ids, .station) {
+  .plays .station {
     padding-right: 36px;
   }
 }
@@ -1881,6 +1922,19 @@ summary:hover {
     min-width: 0;
   }
 
+  /* Next to the day, so that both drop-down lists have enough room */
+  .filters:has(.refresh) > select {
+    flex: 1 1 calc(50% - 5px);
+  }
+
+  .filters:has(.refresh) > .group {
+    flex: 1 1 calc(100% - 120px);
+  }
+
+  .filters :is(.refresh, .any-day) {
+    order: 1;
+  }
+
   .any-day:disabled {
     display: none;
   }
@@ -2064,7 +2118,7 @@ summary:hover {
   }
 
   .plays .time {
-    flex: 0 0 44px;
+    flex: 0 0 60px;
   }
 
   :is(.stack, .plays) td.star {
@@ -2081,7 +2135,7 @@ summary:hover {
     flex-basis: 100%;
     order: 1;
     margin-top: -2px;
-    padding-left: 110px;
+    padding-left: 126px;
     color: var(--muted);
     font-size: 13px;
   }
@@ -2096,7 +2150,7 @@ summary:hover {
   }
 
   .plays td.star ~ td.station {
-    padding-left: 164px;
+    padding-left: 180px;
   }
 
   .plays.one-station .station {

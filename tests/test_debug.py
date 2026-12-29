@@ -63,7 +63,13 @@ def test_song_counts(client, db):
         "unmatched": 2,
         "no_match": 1,
         "with_spotify": 3,
-        "waiting": {"pending": 1, "not_on_deezer": 0, "weak": 0, "without_link": 0},
+        "waiting": {
+            "pending": 1,
+            "not_on_deezer": 0,
+            "weak": 0,
+            "without_link": 0,
+            "not_on_spotify": 1,
+        },
     }
 
 

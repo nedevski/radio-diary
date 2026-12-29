@@ -371,14 +371,14 @@ function openPlayer(song) {
   document.body.append(player);
 }
 
-/** Songs that may still get a match. The ones without a match for good are not included. */
-const isUnidentified = ({ status: state }) => state === "pending" || state === "unmatched";
+/** Songs that need the owner: nothing was found, or the match is uncertain. */
+export const needsReview = ({ state }) => state === "review" || state === "weak";
 
 /** An element that shows a song, and is drawn again when the song gets a match on this page. */
 export function songElement(song, render) {
   const node = render(song);
-  if (isUnidentified(song)) {
-    node.dataset.unidentified = song.id;
+  if (needsReview(song)) {
+    node.dataset.review = song.id;
     node.addEventListener("matched", ({ detail }) => node.replaceWith(render(detail) || ""));
   }
   return node;
@@ -390,16 +390,16 @@ export async function openPicker(options) {
   pickerDialog(options);
 }
 
-/** Finds the right song for an unidentified one. Nothing for other songs. */
+/** Finds the right song for one that needs a review. Nothing for other songs. */
 export function matchButton(song, { withText = false } = {}) {
-  if (!isOwner || !isUnidentified(song)) return false;
+  if (!isOwner || !needsReview(song)) return false;
   return songElement(song, (current) => {
     if (current !== song) return false;
     const button = iconButton("match", "Find the right song", () =>
       openPicker({
         song,
         onsaved: (saved) => {
-          for (const node of document.querySelectorAll(`[data-unidentified="${song.id}"]`)) {
+          for (const node of document.querySelectorAll(`[data-review="${song.id}"]`)) {
             node.dispatchEvent(new CustomEvent("matched", { detail: saved }));
           }
         },

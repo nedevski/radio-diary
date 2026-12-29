@@ -129,6 +129,10 @@ const tile = (label, value, note) =>
     el("span", { class: "muted" }, note),
   );
 
+/** The song list, which shows every play of the songs with this status. */
+const showSongs = (status, text = "Show songs") =>
+  el("a", { href: `plays?status=${status}` }, text);
+
 const panel = (...children) => el("div", { class: "panel" }, ...children);
 
 function songs({ total, matched, unmatched, pending, no_match, with_spotify, waiting }) {
@@ -141,17 +145,18 @@ function songs({ total, matched, unmatched, pending, no_match, with_spotify, wai
       tile("Total", total, "Different songs"),
       tile("Matched", matched, share(matched)),
       tile("With Spotify link", with_spotify, share(with_spotify)),
-      tile("Waiting", pending, "To be matched"),
-      tile("To do by hand", unmatched, el("a", { href: "match" }, "Match songs")),
-      tile("No match", no_match, "Marked by hand"),
+      tile("Waiting", pending, showSongs("waiting")),
+      tile("To do by hand", unmatched, showSongs("review")),
+      tile("No match", no_match, showSongs("no_match")),
     ),
-    el("h3", {}, "Waiting for Spotify"),
+    el("h3", {}, "Without a certain match on Spotify"),
     el(
       "div",
-      { class: "tiles boxes three" },
+      { class: "tiles boxes four" },
       tile("Not found on Deezer", waiting.not_on_deezer, "Still without a match"),
-      tile("Weak match", waiting.weak, "May be another version on Deezer"),
-      tile("Only the link missing", waiting.without_link, "Matched on Deezer"),
+      tile("Weak match", waiting.weak, showSongs("weak", "Check songs")),
+      tile("Only the link missing", waiting.without_link, showSongs("no_link")),
+      tile("Not on Spotify", waiting.not_on_spotify, showSongs("not_on_spotify")),
     ),
   );
 }

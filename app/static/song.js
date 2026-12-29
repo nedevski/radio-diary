@@ -178,12 +178,19 @@ async function addSpotifyLink(song, shown) {
 /** The names behind this song, each of which can be moved to the right one. */
 function names(song, entries) {
   const identified = Boolean(song.spotify_id || song.deezer_id);
+  const weak = song.state === "weak"; // the whole song is changed
   const correct = ({ id: nameId, artist, title: name }) =>
     el(
       "button",
       {
         type: "button",
-        onclick: () => openPicker({ song: { artist, title: name }, nameId, identified, onsaved }),
+        onclick: () =>
+          openPicker({
+            song: weak ? song : { artist, title: name },
+            nameId,
+            identified: identified && !weak,
+            onsaved,
+          }),
       },
       identified ? "Wrong song?" : "Find the right song",
     );

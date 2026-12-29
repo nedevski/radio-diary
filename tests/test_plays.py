@@ -5,6 +5,7 @@ import pytest
 
 from app.config import parse_stations
 from app.feed import Entry
+from app.queries import STATES
 from app.sync import save_entries
 
 DAY = 24 * 3600 * 1000
@@ -72,7 +73,16 @@ def test_exactly_one_page(client, db, settings):
 
 
 @pytest.mark.parametrize(
-    "bad", ["day=yesterday", "before=x", "before=1_2;", "limit=0", "limit=101", "station=x"]
+    "bad",
+    [
+        "day=yesterday",
+        "before=x",
+        "before=1_2;",
+        "limit=0",
+        "limit=101",
+        "station=x",
+        "status=x",
+    ],
 )
 def test_bad_parameters(client, bad):
     assert client.get(f"/api/plays?{bad}").status_code == 422
@@ -86,6 +96,38 @@ def test_deleted_station_is_hidden(client, db, settings):
     assert titles(client.get("/api/plays")) == ["kept"]
     assert client.get("/api/plays?station=2").status_code == 404
     assert client.get("/api/plays?station=9").status_code == 404
+
+
+def test_status_of_the_match(client, db, settings):
+    # match_status, spotify_id, deezer_id, isrc, weak, next_lookup_at, failed_lookups
+    songs = {
+        "waiting": ("pending", None, None, None, 0, None, 0),
+        "waiting after an error": ("pending", None, None, None, 0, 5, 1),
+        "review": ("unmatched", None, None, None, 0, 5, 0),
+        "no_match": ("manual", None, None, None, 0, None, 0),
+        "complete": ("matched", "S1", None, "I1", 0, None, 0),
+        "complete by hand": ("manual", "S2", 2, "I2", 0, None, 0),
+        "no_link": ("matched", None, 3, "I3", 0, None, 0),
+        "no_link after an error": ("matched", None, 4, "I4", 0, 5, 1),
+        "not_on_spotify": ("matched", None, 5, "I5", 0, 5, 0),
+        "not_on_spotify without ISRC": ("matched", None, 6, None, 0, None, 0),
+        "weak": ("matched", None, 7, "I7", 1, None, 0),
+        "weak with a link": ("matched", "S8", 8, "I8", 1, None, 0),
+    }
+    fill(db, settings, [(1, START + i, "A", title) for i, title in enumerate(songs)])
+    with db.connect() as conn:
+        conn.executemany(
+            """UPDATE songs SET match_status = ?, spotify_id = ?, deezer_id = ?, isrc = ?,
+                weak = ?, next_lookup_at = ?, failed_lookups = ? WHERE title = ?""",
+            [(*values, title) for title, values in songs.items()],
+        )
+    for play in client.get("/api/plays").json()["plays"]:
+        assert play["song"]["state"] == play["song"]["title"].split()[0]
+    for state in STATES:
+        found = titles(client.get(f"/api/plays?status={state}&station=1&day=2026-12-30"))
+        assert found == [title for title in reversed(songs) if title.split()[0] == state]
+    page = client.get("/api/plays?status=weak&limit=1").json()
+    assert titles(client.get(f"/api/plays?status=weak&before={page['next']}")) == ["weak"]
 
 
 def test_status(client, db, settings):

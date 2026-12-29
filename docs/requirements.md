@@ -59,7 +59,7 @@ The ISRC is the official ID. It identifies a recording, so it is optional and th
 - Unidentified songs can be matched by hand: the app suggests tracks from Spotify and Deezer, and the owner selects one and confirms it. A Spotify link also works. The match applies to all radio spellings of the song.
 - A Deezer track is saved as the Spotify track with the same ISRC. If Spotify does not have it or cannot answer, the song keeps its Deezer ID and counts as identified. A missing Spotify ID is added later.
 - A song can be marked as having no match, for jingles and shows. It is not looked up again.
-- A wrong match can be corrected the same way, or removed, for one radio spelling at a time. The app never replaces a match that was set by hand.
+- A wrong match can be corrected the same way, or removed, for one radio spelling at a time, except for weak matches. The app never replaces a match that was set by hand.
 - Artist aliases cover names that similarity cannot match, such as `ЕЛ ЗЕТ` and `LZ`.
 - Two radio spellings are the same song if they resolve to the same ISRC, the same Spotify or Deezer track, or the same artist and title there. The ISRC alone is not enough, because Spotify often lists several for one song.
 - No AI. Automatic matches need no approval.
@@ -78,6 +78,8 @@ Deezer is used if Spotify asks to wait for more than five minutes, does not answ
 - Each new song is looked up on Deezer once, one song per second. It gets its ISRC, Deezer ID and cover, and counts as identified.
 - Besides the usual searches, there is one with the artist in Latin and the title in Cyrillic letters, as in "Grafa - Утре отново". Deezer has many Bulgarian songs that way.
 - A match is weak if its similarity is below 90% or it has a sign of another version.
+- It stays weak until Spotify's search by name finds a match, or the owner confirms it. Finding the same ISRC on Spotify adds the link, but does not confirm it. Neither does an answer that Spotify does not have the song.
+- Matching a weak song by hand, or marking it as having no match, applies to all its radio spellings, because the whole match is uncertain.
 - Songs that Deezer does not find keep waiting for Spotify.
 
 When Spotify can be used again, this is the order:
@@ -108,7 +110,7 @@ songs
   artist_key, title_key,   -- cleaned, for comparing
   isrc UNIQUE NULL, spotify_id NULL, cover_url NULL,
   deezer_id NULL,          -- for matches from Deezer
-  weak,                    -- a match from Deezer that may be another version
+  weak,                    -- a match from Deezer that may be another version, until confirmed
   deezer_checked_at NULL,  -- when Deezer did not find it
   match_status,            -- pending | matched | unmatched | manual
   match_score NULL, next_lookup_at NULL,
@@ -182,7 +184,7 @@ Expect about 650,000 plays a year with five stations.
 | Page | Address |
 |---|---|
 | Station dashboard | `/`, `/?station=1` |
-| Song list | `/plays?station=1&day=2026-12-29` |
+| Song list | `/plays?station=1&day=2026-12-29`, also `&status=review` when logged in |
 | Stats | `/stats?station=1&range=month` or `&from=…&to=…` |
 | Song | `/song?id=<GUID>` |
 | Favourites, login only | `/favourites` |
@@ -192,14 +194,14 @@ Expect about 650,000 plays a year with five stations.
 | Login | `/login` |
 | Health check, no login | `/health` |
 
-On phones, the pages are in a bar at the bottom, the dashboard shows one top 10 at a time, and IDs are hidden. Everything else stays available. Tablets also leave the IDs out of the song list.
+On phones, the pages are in a bar at the bottom, the dashboard shows one top 10 at a time, and IDs are hidden. Everything else stays available.
 
 **Screen sizes.** The layout depends on the width of the browser window:
 
 | Width in pixels | Layout |
 |---|---|
 | Up to 640 (phones) | One column, with the pages in a bar at the bottom |
-| 641 to 900 (tablets) | The desktop layout, without the IDs in the song list and their switch |
+| 641 to 900 (tablets) | The desktop layout, with fewer boxes next to each other on the debug page |
 | 901 to 1399 (such as 1280 × 720) | The desktop layout, over the full width |
 | 1400 to 1920 (such as 1920 × 1080) | The same, with long song lists in two columns |
 | Above 1920 (such as 2560 × 1440 or 4K) | The same, 1920 wide and centred |
@@ -214,7 +216,21 @@ Page data comes from `/api/...` as JSON. Every page shows the owner a warning wh
 
 **Station dashboard.** One per station, in the admin order. Shows the last 10 songs with times, linking to the song list with that station and today filled in. An open dashboard refreshes every five minutes and when a new day starts in the configured timezone. Next to each other: top 10 for this calendar month, this calendar year and lifetime, each linking to stats with the station and period filled in.
 
-**Song list.** Optional station and day filters. Shows 100 plays, newest first, with a **Load more** button for the next 100. If a day is set, it only loads from that day. Each row shows time, station, song, play links, radio ID, ISRC and Spotify ID (IDs if present). The IDs are hidden until **Show IDs** is switched on, at the right of the filters. The browser remembers it. The station and the links are at the right edge, with the IDs to their left, so switching the IDs only changes the room for the song. The list never scrolls sideways. Unidentified songs get Spotify and YouTube search links, and a button to match them, as in all other lists.
+**Song list.** Optional station and day filters, and for the owner a status filter. Shows 100 plays, newest first, with a **Load more** button for the next 100. If a day is set, it only loads from that day. Each row shows the status of the match, time, song, station and play links. The station and the links are at the right edge. The list never scrolls sideways. **Refresh**, at the right of the filters, loads the list again from the newest play and keeps the filters. Songs without a match get Spotify and YouTube search links.
+
+The status is a dot left of the time, with its meaning as a tooltip. Visitors see the dots too, but cannot filter by them. A song has one status:
+
+| Dot | Status | In the address |
+|---|---|---|
+| None | Complete: matched, with a Spotify ID | `complete` |
+| Gray | Waiting to be looked up | `waiting` |
+| Yellow | Not found, to be matched by hand | `review` |
+| Purple | Weak match, to be checked by hand | `weak` |
+| Light blue | Matched, but not looked up on Spotify yet | `no_link` |
+| Dark blue | Matched, but Spotify does not have it | `not_on_spotify` |
+| Red | Marked by hand as having no match | `no_match` |
+
+In all lists, only yellow and purple songs have the match button. The dot changes right after matching. The row stays until the list is loaded again.
 
 **Stats.** Station filter and from/to dates (no times). Shortcuts, counting back from today: week, month, 3 months, 6 months, year, lifetime. Shows the number of plays and a bar graph:
 
@@ -240,7 +256,7 @@ The bar size can be changed by hand. Weeks start on Monday. Hovering shows the d
 
 **Debug.** Numbers are in boxes, graphs and tables in frames. It has two tabs, and the address remembers which one is open:
 
-- **Stats**: the number of songs: all, matched (on Spotify or Deezer), with a Spotify link, waiting to be matched, to be matched by hand, and marked as having no match. Then how many wait for each step of the lookups on Spotify, the status of Spotify with the requests to Spotify and Deezer in the last 24 hours, and graphs of these requests in the last 24 hours (per half hour) and the last 7 days (per 6 hours), with totals below them.
+- **Stats**: the number of songs: all, matched (on Spotify or Deezer), with a Spotify link, waiting to be matched, to be matched by hand, and marked as having no match. Then the songs that Deezer did not find either, weak matches, and those that only lack the Spotify link or are not on Spotify. The numbers with a status link to the song list with that filter. They count songs, while the list shows every play, and leaves out deleted stations. Then the status of Spotify with the requests to Spotify and Deezer in the last 24 hours, and graphs of these requests in the last 24 hours (per half hour) and the last 7 days (per 6 hours), with totals below them.
 - **System**: how long the app has been running and since when, database and backup sizes, and versions. Then Spotify's blocks, failed syncs and gaps, and the latest 200 log lines, at first only the warnings and errors. The log lines are kept in memory, so they start again with the app.
 
 The page updates itself every 10 seconds while it is visible, without reloading: the tab, scroll position, open details and the log filter stay as they are. If an update fails, the old data stays, with the time of the last update.

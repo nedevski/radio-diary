@@ -62,6 +62,7 @@ def test_deezer_is_used_while_spotify_is_blocked(db, clock):
             "not_on_deezer": 1,
             "weak": 0,
             "without_link": 2,
+            "not_on_spotify": 0,
         }
 
 
@@ -128,7 +129,18 @@ def test_a_weak_song_that_is_not_found_gets_its_link_by_isrc(db):
     assert matcher.match_next() == 0
     assert matcher.match_next() is None
     assert spotify.searches == ["QUEEN INNUENDO", "isrc:GB1"]
-    assert (songs(db)[0]["spotify_id"], songs(db)[0]["weak"]) == ("S1", 0)
+    # It is the same track, so it still has to be checked.
+    assert (songs(db)[0]["spotify_id"], songs(db)[0]["weak"]) == ("S1", 1)
+
+
+def test_a_weak_song_that_is_not_on_spotify_stays_weak(db):
+    save(db, add(db, "QUEEN", "INNUENDO"), INNUENDO, weak=True)
+    matcher = new_matcher(db, FakeSpotify([[], []]))
+    assert matcher.match_next() == 0
+    assert matcher.match_next() is None
+    [song] = songs(db)
+    assert (song["spotify_id"], song["weak"], song["match_status"]) == (None, 1, "matched")
+    assert song["next_lookup_at"] > matching.now_ms()
 
 
 def test_a_better_match_replaces_a_weak_one_when_merging(db):

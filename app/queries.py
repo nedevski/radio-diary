@@ -5,10 +5,23 @@ from collections import Counter
 from collections.abc import Collection
 from pathlib import Path
 
-SONG_COLUMNS = """s.id AS song_id, s.artist, s.title, s.isrc, s.spotify_id, s.deezer_id,
+# How far the match of a song is, which is the dot in the song list. A weak match stays weak until
+# it is confirmed, also if Spotify has the track. The last lookup of a "not_on_spotify" song ended
+# with an answer. After a failed one, it is still "no_link".
+STATES = ("complete", "waiting", "review", "weak", "no_link", "not_on_spotify", "no_match")
+STATE = """CASE
+    WHEN s.spotify_id IS NULL AND s.deezer_id IS NULL THEN CASE s.match_status
+        WHEN 'pending' THEN 'waiting' WHEN 'manual' THEN 'no_match' ELSE 'review' END
+    WHEN s.weak THEN 'weak'
+    WHEN s.spotify_id IS NOT NULL THEN 'complete'
+    WHEN s.isrc IS NULL OR (s.next_lookup_at IS NOT NULL AND s.failed_lookups = 0)
+        THEN 'not_on_spotify'
+    ELSE 'no_link' END"""
+SONG_COLUMNS = f"""s.id AS song_id, s.artist, s.title, s.isrc, s.spotify_id, s.deezer_id,
     s.cover_url, s.match_status, s.favorited_at,
     s.spotify_id IS NULL AND s.deezer_id IS NOT NULL AND s.next_lookup_at IS NOT NULL
-        AS not_on_spotify"""
+        AS not_on_spotify,
+    {STATE} AS state"""
 # The stations that have a logo, by mount
 LOGOS = {file.stem for file in (Path(__file__).parent / "static" / "logos").glob("*.svg")}
 
@@ -24,6 +37,7 @@ def song(row: sqlite3.Row) -> dict:
         "cover_url": row["cover_url"],
         "not_on_spotify": bool(row["not_on_spotify"]),
         "status": row["match_status"],
+        "state": row["state"],
         "favourite": row["favorited_at"] is not None,
     }
 
@@ -86,6 +100,7 @@ def plays(
     station_id: int | None = None,
     day: str | None = None,
     song_id: str | None = None,
+    state: str | None = None,
     before: tuple[int, int] | None = None,
     limit: int = 100,
 ) -> dict:
@@ -100,6 +115,17 @@ def plays(
     if song_id is not None:
         where.append("n.song_id = ?")
         values.append(song_id)
+    if state == "complete":
+        # Most plays, so it is faster to go through them from the newest.
+        where.append(f"{STATE} = ?")
+        values.append(state)
+    elif state is not None:
+        # Few songs, so their plays are looked up instead of going through all plays.
+        where.append(
+            f"""p.radio_name_id IN (SELECT n.id FROM radio_names n
+                JOIN songs s ON s.id = n.song_id WHERE {STATE} = ?)"""  # noqa: S608 - only fixed text
+        )
+        values.append(state)
     if before is not None:
         where.append("(p.started_at, p.id) < (?, ?)")
         values.extend(before)

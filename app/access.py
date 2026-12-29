@@ -37,7 +37,7 @@ PERIOD = ("station", "range", "from", "to")
 PUBLIC_API = {
     "/api/status": (),
     "/api/dashboard": ("station",),
-    "/api/plays": ("station", "day", "song", "before", "limit"),
+    "/api/plays": ("station", "day", "song", "status", "before", "limit"),
     "/api/stats": (*PERIOD, "bucket", "song"),
     "/api/stats/songs": (*PERIOD, "offset", "limit"),
     "/api/stats/details": PERIOD,

@@ -144,6 +144,24 @@ def test_remove_a_match(client, db, matcher):
     assert link(client, 2).json() == {"song_id": song_id}  # but can still be linked
 
 
+def test_weak_matches_are_changed_for_all_names(client, db, matcher):
+    def make_weak():
+        with db.connect() as conn:
+            conn.execute("UPDATE songs SET weak = 1, match_status = 'matched' WHERE id = 1")
+
+    make_weak()
+    assert link(client, 2).json() == {"song_id": "1"}
+    song = client.get("/api/songs/1").json()["song"]
+    assert (song["title"], song["state"]) == ("Numb", "complete")
+    make_weak()
+    assert link(client, 1).json() == {"song_id": "1"}  # the same track confirms it
+    assert client.get("/api/songs/1").json()["song"]["state"] == "complete"
+    make_weak()
+    assert client.delete("/api/admin/names/2/track").json() == {"song_id": "1"}
+    assert client.get("/api/songs/1").json()["song"]["state"] == "no_match"
+    assert names(db)[1] == names(db)[2] == "1"
+
+
 def test_link_errors(client, db, matcher):
     before = songs(db)
     for choice in ({"spotify_id": "x"}, {"deezer_id": 0}, {"spotify_id": RIGHT.id, "deezer_id": 1}):

@@ -18,6 +18,7 @@ Start = Annotated[date | None, Query(alias="from")]
 End = Annotated[date | None, Query(alias="to")]
 RangeName = Literal["week", "month", "3months", "6months", "year", "lifetime"]
 BucketSize = Literal["day", "week", "month"]
+State = Literal[queries.STATES]
 
 NO_SONG = "This song does not exist. It may have been merged with another spelling."
 
@@ -75,12 +76,17 @@ def create_api(settings: Settings, db: Database, matcher: Matcher) -> APIRouter:
 
     @api.get("/plays")
     def plays(
+        request: Request,
         station: int | None = None,
         day: date | None = None,
         song: str | None = None,
+        status: State | None = None,
         before: Cursor = None,
         limit: Limit = 100,
     ) -> dict:
+        """Plays, newest first. Only the owner can filter by the status of the match."""
+        if status is not None and not request.state.owner:
+            raise HTTPException(403, "Log in to filter by status")
         with db.connect() as conn:
             check_station(conn, station)
             check_song(conn, song)
@@ -89,6 +95,7 @@ def create_api(settings: Settings, db: Database, matcher: Matcher) -> APIRouter:
                 station_id=station,
                 day=day.isoformat() if day else None,
                 song_id=song,
+                state=status,
                 before=parse_cursor(before),
                 limit=limit,
             )

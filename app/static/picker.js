@@ -7,6 +7,7 @@ import {
   deezerLink,
   el,
   iconButton,
+  needsReview,
   query,
   show,
   spotifyLink,
@@ -44,9 +45,16 @@ function suggestion(entry, onselect) {
 
 /**
  * The search box, suggestions and buttons. "first" is a request that was already made, and
- * "onsaved" gets the song that the name belongs to now, also if it has no match.
+ * "onsaved" gets the song that the name belongs to now, also if it has no match. An uncertain
+ * match is "current", and can be kept.
  */
-export function picker({ nameId, first = fetchSuggestions(nameId), buttons = [], onsaved }) {
+export function picker({
+  nameId,
+  first = fetchSuggestions(nameId),
+  buttons = [],
+  current: uncertain,
+  onsaved,
+}) {
   let selected;
   const text = el("input", {
     required: true,
@@ -62,13 +70,12 @@ export function picker({ nameId, first = fetchSuggestions(nameId), buttons = [],
     onsaved(song);
   }
 
+  const choose = ({ spotify_id, deezer_id }) =>
+    save({ method: "PUT", body: spotify_id ? { spotify_id } : { deezer_id } });
   const confirm = actionButton(
     "",
     async () => {
-      if (!selected) return;
-      const { spotify_id, deezer_id } = selected;
-      const body = spotify_id ? { spotify_id } : { deezer_id };
-      await save({ method: "PUT", body });
+      if (selected) await choose(selected);
     },
     { type: "submit", class: "primary" },
   );
@@ -137,6 +144,7 @@ export function picker({ nameId, first = fetchSuggestions(nameId), buttons = [],
           "div",
           { class: "group" },
           buttons,
+          uncertain && actionButton("Keep this match", () => choose(uncertain)),
           actionButton("No match", () => save({ method: "DELETE" }), {
             title: "For jingles, shows and songs that cannot be found. Removes a wrong match.",
           }),
@@ -146,7 +154,7 @@ export function picker({ nameId, first = fetchSuggestions(nameId), buttons = [],
   );
 }
 
-/** The picker on top of the page, for one name or for all names of an unidentified song. */
+/** The picker on top of the page, for one name or for all names of a song that needs a review. */
 export function pickerDialog({ song, nameId, identified = false, onsaved }) {
   const content = el("div", {});
   const dialog = el(
@@ -169,17 +177,33 @@ export function pickerDialog({ song, nameId, identified = false, onsaved }) {
   dialog.showModal();
   show(content, async () => {
     let id = nameId;
+    let current = song.state === "weak" && song;
+    let names = [];
     if (!id) {
       const details = await api(`songs/${song.id}`);
-      if (details.song.spotify_id || details.song.deezer_id) {
-        throw new Error("This song was identified in the meantime. Reload the page to see it.");
+      if (!needsReview(details.song)) {
+        throw new Error("This song was matched in the meantime. Refresh the page to see it.");
       }
-      id = details.names[0].id;
+      current = details.song.state === "weak" && details.song;
+      names = details.names;
+      id = names[0].id;
     }
     const saved = (result) => {
       dialog.close();
       onsaved(result);
     };
-    content.replaceChildren(picker({ nameId: id, onsaved: saved }));
+    const radio = names.map(({ artist, title }) => `${artist} - ${title}`).join(" · ");
+    content.replaceChildren(
+      current
+        ? el(
+            "p",
+            { class: "muted" },
+            `Matched with ${current.artist} - ${current.title}, which may be wrong. `,
+            radio && `On the radio: ${radio}. `,
+            "Your choice applies to all radio names of this song.",
+          )
+        : "",
+      picker({ nameId: id, current, onsaved: saved }),
+    );
   });
 }
