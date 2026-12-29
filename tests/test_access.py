@@ -22,6 +22,7 @@ PUBLIC = {
     "/plays",
     "/stats",
     "/song",
+    "/song/{song_id}",
     "/station/{station_id:int}",
     "/api/status",
     "/api/dashboard",

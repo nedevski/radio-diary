@@ -528,7 +528,7 @@ function name(song) {
     el(
       "span",
       { class: "label" },
-      el("a", { class: "title", href: `song?id=${song.id}` }, titleParts(song.title)),
+      el("a", { class: "title", href: `song/${song.id}` }, titleParts(song.title)),
       el("span", { class: "muted" }, song.artist),
     ),
   );

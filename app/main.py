@@ -38,7 +38,8 @@ PAGES = {
     "/station/{station_id:int}": ("dashboard", "Stations"),
     "/plays": ("plays", "Songs"),
     "/stats": ("stats", "Stats"),
-    "/song": ("song", "Song"),
+    "/song/{song_id}": ("song", "Song"),
+    "/song": ("song", "Song"),  # old addresses, /song?id=…
     "/favourites": ("favourites", "Favourites"),
     "/match": ("match", "Match songs"),
     "/admin": ("admin", "Admin"),

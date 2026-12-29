@@ -90,7 +90,9 @@ def test_changes_need_the_login(anonymous):
 
 
 def test_pages(client):
-    assert 'src="static/song.js"' in client.get("/song?id=1").text
+    for address in ("/song/01a2c29b-57f0-70e7-a45e-52fc643c25c9", "/song?id=1"):
+        assert 'src="static/song.js"' in client.get(address).text
+    assert '<base href="../" />' in client.get("/song/1").text
     assert 'src="static/favourites.js"' in client.get("/favourites").text
 
 

@@ -186,14 +186,14 @@ Expect about 650,000 plays a year with five stations.
 | Dashboard | `/` for all stations, `/station/1` for one |
 | Song list | `/plays?station=1&day=2026-12-29`, also `&q=grafa`, `&artist=grafa` or `&song=<GUID>`, and `&status=review` when logged in |
 | Stats | `/stats?station=1&from=2026-12-01&to=2026-12-30` |
-| Song | `/song?id=<GUID>` |
+| Song | `/song/<GUID>` |
 | Favourites, login only | `/favourites` |
 | Match songs, login only | `/match` |
 | Admin, login only | `/admin`, `/admin?tab=graphs`, `/admin?tab=stations`, `/admin?tab=system` |
 | Login | `/login` |
 | Health check, no login | `/health` |
 
-On phones, the pages are in a bar at the bottom, the dashboard shows one top 10 at a time, and IDs are hidden. Everything else stays available.
+On phones, the pages are in a bar at the bottom, and the dashboard shows one top 10 at a time. Everything else stays available.
 
 **Screen sizes.** The layout depends on the width of the browser window:
 
@@ -242,7 +242,7 @@ If a matched song has no Spotify ID because of an error, only its tooltip says s
 
 Shortcuts only fill in the two dates: week, month, 3 months, 6 months and year count back from today, year to date starts on 1 January, and lifetime starts on the first day with plays of the chosen station. The address has the dates, so a bookmark always shows the same days. Old addresses with the name of a shortcut still work. Without dates, the page shows the last month.
 
-**Song page.** Every play with date, time and station, a plays graph, the Spotify player and a favourite button. Also a grid with the number of plays by weekday and hour, only of this song, for its lifetime and all stations. Hours without plays are empty squares. Opening it as the owner looks up a missing Spotify ID in the background. So does playing a song anywhere. If Spotify cannot be used, playing opens the search for the ISRC in a new tab. Also the radio spellings of the song, each with a way to correct its match.
+**Song page.** At the top, in one row on wide screens: the cover (up to 250 pixels), title and artist with the buttons below them, then the total plays with the count for each station above the last play, and at the right the info icon above the star. The Spotify, YouTube and Deezer buttons have the colors of their brands. On narrower screens, the numbers are below. The info icon shows the ISRC and the Spotify or Deezer ID while the mouse is on it. A click keeps them open, until another click or **Escape**. Old addresses, `/song?id=<GUID>`, still work. Below: every play with date, time and station, a plays graph, the Spotify player and a favourite button. Also a grid with the number of plays by weekday and hour, only of this song, for its lifetime and all stations. Hours without plays are empty squares. Opening it as the owner looks up a missing Spotify ID in the background. So does playing a song anywhere. If Spotify cannot be used, playing opens the search for the ISRC in a new tab. Also the radio spellings of the song, each with a way to correct its match.
 
 **Favourites.** Saved songs, with when and where each was last played.
 

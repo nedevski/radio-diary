@@ -39,6 +39,7 @@ In order of implementation. Each story ends with something that runs. It is comm
 | 24 | One admin page | Done |
 | 25 | All stations on the home page | Done |
 | 26 | Stats by date, and graphs on the admin page | Done |
+| 27 | Larger header on the song page | Done |
 
 Deploy story 2 as soon as it works. The feeds only go back about two hours, so history starts on that day.
 
@@ -607,3 +608,18 @@ As the owner, I want one filter that everything on the stats page follows, and t
 - The grid of a song shows the number of plays. An average per hour would be close to zero almost everywhere.
 - The filters do not change the graphs of requests, which are not counted per station and are only kept for 30 days.
 - Visitors do not see the graph of all plays any more, as the admin page needs the login.
+
+## 27. Larger header on the song page
+
+As the owner or a visitor, I want the song page to start with a large cover and title, so that I see at once which song it is.
+
+- A song's address is `/song/<GUID>`. The old `/song?id=<GUID>` still opens the song, and changes to the new address.
+- The cover, title and artist are larger. The cover is up to 250 pixels, the size of the images from Deezer.
+- At 1920 × 1080, everything is in one row: the cover, the names with the buttons below them, the total plays above the last play, and the info icon above the star.
+- The IDs are behind an info icon, in a tooltip of the app's own. It opens with the mouse, and a click keeps it open. On phones, a tap opens it, where the IDs were hidden before.
+- The Spotify, YouTube and Deezer buttons have the colors of their brands, as they are the main buttons for visitors.
+- **First played** is gone. The rest of the page stays as it is.
+
+**Decided**
+
+- The saved Spotify covers have only 64 pixels. The song page loads the same cover with 300 pixels from Spotify, and uses the small one if that fails. The lists keep the small one.

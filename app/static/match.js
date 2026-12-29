@@ -144,7 +144,7 @@ function draw() {
         const identified = saved.spotify_id || saved.deezer_id;
         result.replaceChildren(
           identified ? "Saved: " : "No match: ",
-          el("a", { href: `song?id=${saved.id}` }, `${saved.artist} - ${saved.title}`),
+          el("a", { href: `song/${saved.id}` }, `${saved.artist} - ${saved.title}`),
         );
         if (run !== loading) return start(); // the filter changed while saving
         remove(entry);

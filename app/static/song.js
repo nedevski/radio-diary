@@ -6,10 +6,12 @@ import {
   formatMoment,
   formatNumber,
   formatTime,
+  icon,
   isOwner,
   loadMore,
   main,
   openPicker,
+  page,
   params,
   playButton,
   plural,
@@ -23,42 +25,101 @@ import {
 import { heatmap } from "./heatmap.js";
 import { playsGraph } from "./plays-graph.js";
 
-const id = params.get("id") ?? "";
+const oldId = params.get("id"); // from the old address, "song?id=…"
+if (oldId) {
+  location.replace(`song/${encodeURIComponent(oldId)}`);
+  await new Promise(() => {}); // the page is being left
+}
+const id = decodeURIComponent(page.split("/")[1] ?? "");
 
 /** The song may have moved to another page, and its numbers may have changed. */
 const onsaved = (saved) => {
-  location.href = `song?id=${saved.id}`;
+  if (saved.id === id) location.reload();
+  else location.href = `song/${saved.id}`;
 };
 
-function title(song) {
+/** Up to 250 pixels, the size of Deezer's covers. */
+function largeCover({ cover_url: saved }) {
+  if (!saved) return false;
+  // Spotify's saved covers have 64 pixels. The same cover with 300 has another start of its name.
+  const src = saved.replace("/ab67616d00004851", "/ab67616d00001e02");
+  const image = el("img", { src, alt: "", width: 250, height: 250 });
+  if (src !== saved) {
+    image.addEventListener("error", () => image.setAttribute("src", saved), { once: true });
+  }
+  return image;
+}
+
+/** An icon with the IDs of the song. They stay open after a click, so that they can be copied. */
+function idsButton(song) {
   const ids = [
     ["ISRC", song.isrc],
     ["Spotify", song.spotify_id],
     ["Deezer", !song.spotify_id && song.deezer_id],
   ].filter(([, value]) => value);
+  if (!ids.length) return false;
+
+  let pinned = false;
+  const tip = el(
+    "dl",
+    { class: "ids-tip", id: "ids-tip", hidden: true },
+    ids.map(([label, value]) => [el("dt", {}, label), el("dd", {}, el("code", {}, value))]),
+  );
+  const button = el(
+    "button",
+    {
+      type: "button",
+      class: "icon-button",
+      "aria-label": "Song IDs",
+      "aria-expanded": "false",
+      "aria-controls": "ids-tip",
+    },
+    icon("info"),
+  );
+  const node = el("span", { class: "ids-info" }, button, tip);
+
+  const open = (shown) => {
+    tip.hidden = !shown;
+    button.setAttribute("aria-expanded", shown);
+    if (!shown) return;
+    // Keep it inside the window. It is measured outside the left edge, as anything outside the
+    // right edge makes the page wider on phones.
+    const width = document.documentElement.clientWidth;
+    tip.style.left = `${-width}px`;
+    const box = tip.getBoundingClientRect();
+    const left = box.left + width; // below the icon
+    tip.style.left = `${Math.max(8, Math.min(left, width - 8 - box.width)) - left}px`;
+  };
+  const pin = (on) => {
+    pinned = on;
+    open(on);
+  };
+  button.addEventListener("click", () => pin(!pinned));
+  // A finger only taps, which is a click.
+  node.addEventListener("pointerenter", ({ pointerType }) => pointerType !== "touch" && open(true));
+  node.addEventListener("pointerleave", () => pinned || open(false));
+  document.addEventListener("click", ({ target }) => {
+    if (pinned && !node.contains(target)) pin(false);
+  });
+  document.addEventListener("keydown", ({ key }) => key === "Escape" && pin(false));
+  return node;
+}
+
+/** Everything about the song that is above the graph. */
+function header(song, stations) {
   return el(
     "div",
     { class: "song-title" },
-    song.cover_url && el("img", { src: song.cover_url, alt: "", width: 88, height: 88 }),
+    largeCover(song),
     el(
       "div",
-      {},
+      { class: "song-names" },
       el("h1", {}, titleParts(song.title)),
       el("p", { class: "artist" }, song.artist),
-      ids.length > 0 &&
-        el(
-          "span",
-          { class: "ids" },
-          ids.map(([label, value]) => el("span", {}, `${label} `, el("code", {}, value))),
-        ),
     ),
-    el(
-      "div",
-      { class: "group" },
-      playButton(song),
-      favouriteButton(song),
-      songLinks(song, { withText: true }),
-    ),
+    el("div", { class: "group" }, playButton(song), songLinks(song, { withText: true })),
+    stations.length > 0 && totals(stations),
+    el("div", { class: "song-icons" }, idsButton(song), favouriteButton(song)),
   );
 }
 
@@ -68,23 +129,17 @@ const tile = (label, value, note) =>
     { class: "tile" },
     el("span", { class: "muted" }, label),
     el("strong", {}, value),
-    note && el("span", { class: "muted" }, note),
+    el("span", { class: "muted" }, note),
   );
 
 function totals(stations) {
   const plays = stations.reduce((sum, station) => sum + station.plays, 0);
-  const first = stations.reduce((a, b) => (b.first_played < a.first_played ? b : a));
   const last = stations.reduce((a, b) => (b.last_played > a.last_played ? b : a));
   const counts = stations.map(({ name, plays: count }) => `${name}: ${formatNumber(count)}`);
   return el(
     "div",
-    { class: "tiles song-tiles" },
-    tile("Plays", formatNumber(plays), counts.join(" · ")),
-    tile(
-      "First played",
-      formatDate(first.first_played),
-      `${formatTime(first.first_played)}, ${first.name}`,
-    ),
+    { class: "song-tiles" },
+    tile("Total plays", formatNumber(plays), counts.join(" · ")),
     tile(
       "Last played",
       formatDate(last.last_played),
@@ -139,12 +194,12 @@ function history() {
 }
 
 /** Look up a missing Spotify ID in the background, and show it. */
-async function addSpotifyLink(song, shown) {
+async function addSpotifyLink(song, stations, shown) {
   const found = isOwner && (await withSpotifyId(song));
   if (!found) return;
   // The app may have found out that it is the same song as another one.
-  if (found.id !== song.id) location.replace(`song?id=${found.id}`);
-  else shown.replaceWith(title(found));
+  if (found.id !== song.id) location.replace(`song/${found.id}`);
+  else shown.replaceWith(header(found, stations));
 }
 
 /** The names behind this song, each of which can be moved to the right one. */
@@ -191,10 +246,10 @@ show(main, async () => {
   const details = await api(`songs/${encodeURIComponent(id)}`);
   const { song, stations, names: radioNames } = details;
   document.title = `${song.title} · Radio Diary`;
-  const shown = title(song);
+  const shown = header(song, stations);
   main.replaceChildren(shown);
-  addSpotifyLink(song, shown).catch(console.error);
-  if (stations.length) main.append(totals(stations), graph(), heatmap(details.heatmap));
+  addSpotifyLink(song, stations, shown).catch(console.error);
+  if (stations.length) main.append(graph(), heatmap(details.heatmap));
   else main.append(el("p", { class: "muted" }, "No current station has played this song."));
   main.append(names(song, radioNames));
   if (stations.length) main.append(history());

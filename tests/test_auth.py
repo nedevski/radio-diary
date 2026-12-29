@@ -62,7 +62,16 @@ def test_expired_session(settings, db, monkeypatch):
 
 @pytest.mark.parametrize(
     "target",
-    ["https://evil.example", "//evil.example", "/x", "plays\n", "", "station/", "station//x"],
+    [
+        "https://evil.example",
+        "//evil.example",
+        "/x",
+        "plays\n",
+        "",
+        "station/",
+        "station//x",
+        "song//x",
+    ],
 )
 def test_next_stays_in_the_app(target):
     assert safe_next(target) == "./"
@@ -70,7 +79,14 @@ def test_next_stays_in_the_app(target):
 
 @pytest.mark.parametrize(
     "target",
-    ["plays?station=1&day=2026-12-29", "?station=2", "admin?tab=stations", "match", "station/12"],
+    [
+        "plays?station=1&day=2026-12-29",
+        "?station=2",
+        "admin?tab=stations",
+        "match",
+        "station/12",
+        "song/01a2-c3",
+    ],
 )
 def test_next_pages(target):
     assert safe_next(target) == f"./{target}"
