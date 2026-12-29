@@ -207,7 +207,7 @@ On phones, the pages are in a bar at the bottom, and the dashboard shows one top
 
 No page may scroll sideways as a whole. A wide table may scroll on its own.
 
-The right side of the header has the last sync, a star that opens Favourites, and a menu under the username with Match songs, Admin and Log out. Visitors only see the last sync and **Log in**.
+The right side of the header has the last sync, and a menu under the username with Favourites, Match songs, Admin and Log out, each with an icon. Visitors only see the last sync and **Log in**.
 
 Page data comes from `/api/...` as JSON. Every page shows the owner a warning when syncing fails or Spotify rejects the keys. The container is unhealthy after two hours without a successful sync.
 

@@ -40,6 +40,7 @@ In order of implementation. Each story ends with something that runs. It is comm
 | 25 | All stations on the home page | Done |
 | 26 | Stats by date, and graphs on the admin page | Done |
 | 27 | Larger header on the song page | Done |
+| 28 | Favourites in the user menu | Done |
 
 Deploy story 2 as soon as it works. The feeds only go back about two hours, so history starts on that day.
 
@@ -623,3 +624,10 @@ As the owner or a visitor, I want the song page to start with a large cover and 
 **Decided**
 
 - The saved Spotify covers have only 64 pixels. The song page loads the same cover with 300 pixels from Spotify, and uses the small one if that fails. The lists keep the small one.
+
+## 28. Favourites in the user menu
+
+As the owner, I want all my own pages in one menu, so that the header is calmer.
+
+- **Favourites** is the first entry of the menu under the username. The star in the header is gone.
+- Every entry of the menu has an icon: Favourites, Match songs, Admin and Log out.

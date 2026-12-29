@@ -280,6 +280,14 @@ h1 + .filters {
   mask-image: url("icons/info.svg");
 }
 
+.icon-admin {
+  mask-image: url("icons/admin.svg");
+}
+
+.icon-log-out {
+  mask-image: url("icons/log-out.svg");
+}
+
 .icon-close {
   mask-image: url("icons/close.svg");
 }
@@ -368,14 +376,6 @@ h1 + .filters {
   background: var(--warning-line);
 }
 
-.site-header > .icon-button {
-  margin-inline: -14px -20px;
-}
-
-.site-header > .icon-button[aria-current] {
-  color: var(--text);
-}
-
 .log-in {
   padding: 6px 0;
   font-weight: 500;
@@ -460,6 +460,16 @@ h1 + .filters {
 
 .menu a[aria-current] {
   font-weight: 600;
+}
+
+.user-menu .menu :is(a, button) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.user-menu .menu .icon {
+  color: var(--muted);
 }
 
 .warnings {
@@ -2148,10 +2158,6 @@ summary:hover {
 
   .last-sync {
     flex: 1;
-  }
-
-  .site-header > .icon-button {
-    margin-inline: 0 -8px;
   }
 
   /* The pages are within reach of a thumb */

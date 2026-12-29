@@ -118,6 +118,8 @@ export function closeOutside(menu) {
 }
 
 function userMenu() {
+  const link = (href, symbol, name) =>
+    el("a", { href, "aria-current": current === href && "page" }, icon(symbol), name);
   const menu = el(
     "details",
     { class: "user-menu" },
@@ -131,9 +133,14 @@ function userMenu() {
     el(
       "div",
       { class: "menu" },
-      el("a", { href: "match", "aria-current": current === "match" && "page" }, "Match songs"),
-      el("a", { href: "admin", "aria-current": current === "admin" && "page" }, "Admin"),
-      el("form", { method: "post", action: "logout" }, el("button", {}, "Log out")),
+      link("favourites", "star", "Favourites"),
+      link("match", "match", "Match songs"),
+      link("admin", "admin", "Admin"),
+      el(
+        "form",
+        { method: "post", action: "logout" },
+        el("button", {}, icon("log-out"), "Log out"),
+      ),
     ),
   );
   return closeOutside(menu);
@@ -165,20 +172,7 @@ function header() {
 
 /** The right side of the header, which depends on the login. */
 function account() {
-  if (!isOwner) return [el("a", { class: "log-in", href: loginAddress() }, "Log in")];
-  const here = current === "favourites";
-  const favourites = el(
-    "a",
-    {
-      class: "icon-button favourites-link",
-      href: "favourites",
-      title: "Favourites",
-      "aria-label": "Favourites",
-      "aria-current": here && "page",
-    },
-    icon(here ? "star-filled" : "star"),
-  );
-  return [favourites, userMenu()];
+  return isOwner ? userMenu() : el("a", { class: "log-in", href: loginAddress() }, "Log in");
 }
 
 document.body.prepend(header());
@@ -192,7 +186,7 @@ if (!status) throw new Error("The page cannot be shown without the app's status.
 
 /** False for visitors. The server refuses what they may not do; this only leaves it out. */
 export const isOwner = Boolean(status.user);
-document.querySelector(".site-header").append(...account());
+document.querySelector(".site-header").append(account());
 
 const timeZone = status.timezone;
 const formats = {
