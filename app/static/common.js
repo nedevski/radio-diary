@@ -528,6 +528,9 @@ export function rankedList() {
         ),
       );
     }
+    const count = element.children.length;
+    element.style.setProperty("--rank-digits", String(count).length);
+    element.style.setProperty("--rows", Math.ceil(count / 2)); // with two columns
   };
   return { element, add };
 }

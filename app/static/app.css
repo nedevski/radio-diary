@@ -716,7 +716,8 @@ button.cover:is(:hover, :focus-visible)::after {
 }
 
 .rank {
-  width: 20px;
+  flex: none;
+  width: max(20px, var(--rank-digits) * 1ch);
 }
 
 .top li {
@@ -1395,13 +1396,22 @@ summary:hover {
 
 /* Wide screens: two columns, so that a song and its buttons stay close together */
 @media (min-width: 1400px) {
-  :is(.recent, .top):not(.columns *) {
+  .recent:not(.columns *) {
     columns: 2;
     column-gap: 68px;
   }
 
-  :is(.recent, .top):not(.columns *) li {
+  .recent:not(.columns *) li {
     break-inside: avoid;
+  }
+
+  /* Down the left column, then the right one. Both share their rows, so they stay aligned. */
+  .top:not(.columns *) {
+    display: grid;
+    grid-template-rows: repeat(var(--rows), auto);
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    column-gap: 68px;
   }
 
   .match-card .suggestions {
