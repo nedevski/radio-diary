@@ -1,6 +1,6 @@
 # Requirements
 
-A private app that records what Bulgarian radio stations play, links the songs to Spotify and shows play statistics. It is a personal project: one user, not exposed to the internet.
+A private app that records what Bulgarian radio stations play, links the songs to Spotify (or Deezer, if matched by hand) and shows play statistics. It is a personal project: one user, not exposed to the internet.
 
 The work is split into stories in [stories.md](stories.md). Local setup is in [development.md](development.md) and installation in [deployment.md](deployment.md).
 
@@ -61,7 +61,7 @@ The ISRC is the official ID. It identifies a recording, so it is optional and th
 - A song can be marked as having no match, for jingles and shows. It is not looked up again.
 - A wrong match can be corrected the same way, or removed, for one radio spelling at a time. The app never replaces a match that was set by hand.
 - Artist aliases cover names that similarity cannot match, such as `ЕЛ ЗЕТ` and `LZ`.
-- Two radio spellings are the same song if they resolve to the same ISRC, the same Spotify track, or the same Spotify artist and title. The ISRC alone is not enough, because Spotify often lists several for one song.
+- Two radio spellings are the same song if they resolve to the same ISRC, the same Spotify or Deezer track, or the same artist and title there. The ISRC alone is not enough, because Spotify often lists several for one song.
 - No AI. Automatic matches need no approval.
 - Be gentle with Spotify: one search per second at most, each song looked up once, and wait as long as `Retry-After` says. If the key is rejected, show a warning and keep the songs queued. Do not mark them as unmatched.
 
@@ -164,7 +164,7 @@ The bar size can be changed by hand. Weeks start on Monday. Hovering shows the d
 
 **Admin.** Add, edit, reorder, pause, delete and test stations. Artist aliases. Sync health.
 
-**Match songs.** Unidentified songs by station and play count, one open at a time with its suggestions. Stations can be hidden. After saving, the next song opens.
+**Match songs.** Unidentified songs by station and play count, one open at a time with its suggestions. Stations can be hidden, and the browser remembers which. After saving, the next song opens.
 
 ## Not planned
 
