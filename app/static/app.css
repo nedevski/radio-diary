@@ -914,7 +914,9 @@ td.star {
   padding-right: 10px;
 }
 
-.plays .station {
+/* As narrow as their text, so that they stay at the right and the song gets the rest */
+.plays :is(.ids, .station) {
+  width: 1%;
   white-space: nowrap;
 }
 
@@ -1506,10 +1508,6 @@ summary:hover {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     column-gap: 24px;
-  }
-
-  .plays td.name {
-    width: 45%;
   }
 }
 
