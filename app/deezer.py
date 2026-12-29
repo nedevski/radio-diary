@@ -2,7 +2,9 @@
 
 import httpx
 
+from app.db import Database
 from app.spotify import Track, clean_isrc, readable_tracks, release_year
+from app.usage import DEEZER, count_request
 
 API_URL = "https://api.deezer.com"
 NO_DATA = 800
@@ -31,8 +33,9 @@ def parse_track(data: dict) -> Track:
 
 
 class DeezerClient:
-    def __init__(self, http: httpx.Client | None = None):
+    def __init__(self, http: httpx.Client | None = None, db: Database | None = None):
         self._http = http or httpx.Client(timeout=20)
+        self._db = db
 
     def search(self, text: str) -> list[Track]:
         data = self._get("/search", {"q": text, "limit": 10}) or {}
@@ -43,6 +46,8 @@ class DeezerClient:
         return next(iter(readable_tracks([data] if data else [], parse_track)), None)
 
     def _get(self, path: str, params: dict) -> dict | None:
+        if self._db:
+            count_request(self._db, DEEZER)
         try:
             response = self._http.get(f"{API_URL}{path}", params=params)
             response.raise_for_status()

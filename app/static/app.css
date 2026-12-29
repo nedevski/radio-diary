@@ -37,6 +37,8 @@
   --accent: #2370cd;
   --bar: #257de0;
   --bar-hover: #1b64be;
+  --series-2: #eb6834;
+  --series-3: #1baf7a;
   --good: #2f9e5b;
   --danger: #b92c2d;
   --star: #b87a00;
@@ -60,6 +62,8 @@
     --accent: #6aabf1;
     --bar: #338ced;
     --bar-hover: #84b9f3;
+    --series-2: #d95926;
+    --series-3: #199e70;
     --good: #4cc27c;
     --danger: #f08080;
     --star: #fbb315;
@@ -1118,6 +1122,39 @@ body:has(.player) .site-footer {
 .chart {
   position: relative;
   height: 320px;
+}
+
+.chart.small {
+  height: 200px;
+  margin-top: 16px;
+}
+
+/* Also the legend of the graph above it */
+.request-totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin: 12px 0 0;
+  padding: 0;
+  font-size: 13px;
+  list-style: none;
+}
+
+.request-totals i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 3px;
+  background: var(--bar);
+}
+
+.request-totals .series-2 {
+  background: var(--series-2);
+}
+
+.request-totals .series-3 {
+  background: var(--series-3);
 }
 
 .note {

@@ -182,7 +182,9 @@ class Syncer:
                 "DELETE FROM sync_runs WHERE ran_at < ? AND gap_from IS NULL",
                 (now_ms() - KEEP_RUNS,),
             )
-            conn.execute("DELETE FROM spotify_usage WHERE hour < ?", (now_ms() - KEEP_RUNS,))
+            conn.execute(
+                "DELETE FROM external_requests WHERE started_at < ?", (now_ms() - KEEP_RUNS,)
+            )
         self.db.daily_backup(datetime.now(self.settings.timezone).date().isoformat())
 
     def is_healthy(self) -> bool:

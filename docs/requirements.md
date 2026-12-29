@@ -119,8 +119,9 @@ sync_runs
 spotify_blocks             -- each time Spotify asked to wait; the latest is kept to after a restart
   id, client_id, started_at, ends_at, reason NULL, requests NULL   -- in the 24 hours before
 
-spotify_usage              -- requests to Spotify per hour, for 30 days
-  hour PRIMARY KEY, requests
+external_requests          -- requests to Spotify, Deezer and the radio feeds, for 30 days
+  started_at, service, requests   -- per half hour
+  PRIMARY KEY (started_at, service)
 
 ended_sessions             -- logged out, so a copied cookie stops working
   id PRIMARY KEY, expires_at   -- UTC, seconds; removed on startup once expired
@@ -214,7 +215,7 @@ The bar size can be changed by hand. Weeks start on Monday. Hovering shows the d
 
 **Footer.** On every page, also the login: "Radio Diary · Built by @nedevski · © 2026 · version 0.1 (29 Dec 2026)", with a link to the owner's GitHub page. The year is always the current one. The version and the day it was built are set by the pipeline. Other builds show "local build".
 
-**Debug.** Why something does not work: Spotify's blocks and the number of requests, failed syncs and gaps, database and backup sizes, and the latest 200 log lines. The log lines are kept in memory, so they start again with the app.
+**Debug.** Why something does not work: graphs of the requests to Spotify, Deezer and the radio feeds in the last 24 hours (per half hour) and the last 7 days (per 6 hours), with totals below them, Spotify's blocks, failed syncs and gaps, database and backup sizes, and the latest 200 log lines, at first only the warnings and errors. The log lines are kept in memory, so they start again with the app.
 
 **Match songs.** Unidentified songs by station and play count, one open at a time with its suggestions. Stations can be hidden, and the browser remembers which. After saving, the next song opens.
 

@@ -202,7 +202,7 @@ def test_the_wait_is_remembered_after_a_restart(db, monkeypatch):
         assert (block["started_at"], block["ends_at"]) == (1_000_000, 69_967_000)
         assert (block["reason"], block["requests"]) == ("QUOTA_EXCEEDED", 1)
         # Only the requests that were sent, without the ones for a token
-        assert conn.execute("SELECT sum(requests) FROM spotify_usage").fetchone()[0] == 3
+        assert conn.execute("SELECT sum(requests) FROM external_requests").fetchone()[0] == 3
 
 
 @pytest.mark.parametrize("body", ["", "text", "[]", '{"error": "x"}', '{"error": {"status": 429}}'])

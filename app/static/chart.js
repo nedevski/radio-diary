@@ -1,7 +1,7 @@
-// The plays graph: one bar per day, week or month.
+// The graphs: plays per day, week or month, and requests to other services.
 
 import "./vendor/chart.umd.js";
-import { el, formatDay, formatNumber, percent, plural } from "./common.js";
+import { el, formatDate, formatDay, formatNumber, formatTime, percent, plural } from "./common.js";
 
 const { Chart } = globalThis;
 Chart.defaults.font.family = "Onest, system-ui, sans-serif";
@@ -74,13 +74,60 @@ const gapMarks = {
   },
 };
 
+/** What all graphs have in common, in the current colors. */
+function look() {
+  const muted = color("--muted");
+  const line = color("--line");
+  return {
+    scales: {
+      x: {
+        grid: { display: false },
+        border: { color: line },
+        ticks: { color: muted, maxRotation: 0, autoSkipPadding: 16 },
+      },
+      y: {
+        beginAtZero: true,
+        border: { display: false },
+        grid: { color: line },
+        ticks: { color: muted, precision: 0, maxTicksLimit: 6 },
+      },
+    },
+    tooltip: {
+      padding: 12,
+      cornerRadius: 10,
+      bodySpacing: 4,
+      backgroundColor: color("--text"),
+      titleColor: color("--page"),
+      bodyColor: color("--page"),
+    },
+  };
+}
+
+/** Draw a graph, now and when the colors change. Returns how to remove it. */
+function keepDrawn(canvas, drawChart) {
+  let chart;
+  const redraw = () => {
+    chart?.destroy();
+    chart = drawChart();
+  };
+  // The canvas needs a size and the font, so it is drawn once both are there.
+  requestAnimationFrame(async () => {
+    await document.fonts.load("12px Onest");
+    if (canvas.isConnected) redraw();
+  });
+  dark.addEventListener("change", redraw);
+  return () => {
+    dark.removeEventListener("change", redraw);
+    chart?.destroy();
+  };
+}
+
 function draw(canvas, { buckets, bucket: size }, details) {
   const lines = (index) => {
     const bar = details ? buckets[index] : { ...buckets[index], top: null };
     return describe(bar, buckets[index - 1]);
   };
-  const muted = color("--muted");
-  const line = color("--line");
+  const { scales, tooltip } = look();
   return new Chart(canvas, {
     type: "bar",
     plugins: [gapMarks],
@@ -103,30 +150,13 @@ function draw(canvas, { buckets, bucket: size }, details) {
       animation: false,
       layout: { padding: { top: 14 } },
       interaction: { mode: "index", intersect: false },
-      scales: {
-        x: {
-          grid: { display: false },
-          border: { color: line },
-          ticks: { color: muted, maxRotation: 0, autoSkipPadding: 16 },
-        },
-        y: {
-          beginAtZero: true,
-          border: { display: false },
-          grid: { color: line },
-          ticks: { color: muted, precision: 0, maxTicksLimit: 6 },
-        },
-      },
+      scales,
       plugins: {
         gapMarks: { bars: buckets },
         legend: { display: false },
         tooltip: {
+          ...tooltip,
           displayColors: false,
-          padding: 12,
-          cornerRadius: 10,
-          bodySpacing: 4,
-          backgroundColor: color("--text"),
-          titleColor: color("--page"),
-          bodyColor: color("--page"),
           callbacks: {
             title: ([{ dataIndex }]) => fullLabel(buckets[dataIndex], size),
             label: ({ dataIndex, chart }) =>
@@ -163,22 +193,64 @@ export function playsChart(data, { details = true } = {}) {
     ),
   );
 
-  let chart;
-  const redraw = () => {
-    chart?.destroy();
-    chart = draw(canvas, data, details);
+  return { container, destroy: keepDrawn(canvas, () => draw(canvas, data, details)) };
+}
+
+/**
+ * Requests per service, stacked. "colors" has a CSS variable per service, and "tick" gives the
+ * text below a bar, if any.
+ */
+export function requestsChart({ bars, services, colors, tick, label }) {
+  const canvas = el("canvas", { role: "img", "aria-label": label });
+  const drawChart = () => {
+    const { scales, tooltip } = look();
+    Object.assign(scales.x, { stacked: true });
+    Object.assign(scales.x.ticks, {
+      autoSkip: false,
+      callback: (_, index) => tick(bars[index].start),
+    });
+    scales.y.stacked = true;
+    return new Chart(canvas, {
+      type: "bar",
+      data: {
+        labels: bars.map(({ start }) => start),
+        datasets: services.map((service, index) => ({
+          label: service,
+          data: bars.map(({ requests }) => requests[service] || null),
+          backgroundColor: color(colors[index]),
+          // A thin line between the parts of a bar
+          borderColor: color("--page"),
+          borderWidth: { top: 1 },
+          maxBarThickness: 24,
+          categoryPercentage: 0.9,
+          barPercentage: 0.9,
+        })),
+      },
+      options: {
+        maintainAspectRatio: false,
+        animation: false,
+        interaction: { mode: "index", intersect: false },
+        scales,
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            ...tooltip,
+            boxPadding: 6,
+            callbacks: {
+              title: ([{ dataIndex }]) => {
+                const { start } = bars[dataIndex];
+                const end = bars[dataIndex + 1]?.start;
+                return `${formatDate(start)}, ${formatTime(start)} – ${end ? formatTime(end) : "now"}`;
+              },
+              label: ({ dataset, raw }) => `${dataset.label}: ${formatNumber(raw ?? 0)}`,
+            },
+          },
+        },
+      },
+    });
   };
-  // The canvas needs a size and the font, so it is drawn once both are there.
-  requestAnimationFrame(async () => {
-    await document.fonts.load("12px Onest");
-    if (canvas.isConnected) redraw();
-  });
-  dark.addEventListener("change", redraw);
-  const destroy = () => {
-    dark.removeEventListener("change", redraw);
-    chart?.destroy();
-  };
-  return { container, destroy };
+  const container = el("div", { class: "chart small" }, canvas);
+  return { container, destroy: keepDrawn(canvas, drawChart) };
 }
 
 function fillTable(table, buckets, size, details) {

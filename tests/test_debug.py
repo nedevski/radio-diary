@@ -17,7 +17,8 @@ def test_report(client, db):
                 VALUES (1, 3, 1, 5, 6);
             INSERT INTO spotify_blocks (client_id, started_at, ends_at, reason, requests)
                 VALUES ('secret id', 1, 2, 'QUOTA_EXCEEDED', 700);
-            INSERT INTO spotify_usage VALUES ({now - 1000}, 3), ({now - 90_000_000}, 9);"""
+            INSERT INTO external_requests VALUES ({now - 1000}, 'Spotify', 3),
+                ({now - 1000}, 'Deezer', 4), ({now - 90_000_000}, 'Spotify', 9);"""
         )
     client.app.state.recent.handle(logging.LogRecord("x", 30, "", 1, "hello %s", ("me",), None))
     response = client.get("/api/admin/debug")

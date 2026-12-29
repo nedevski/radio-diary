@@ -1,12 +1,15 @@
 // For the owner: why something does not work.
 
+import { requestsChart } from "./chart.js";
 import {
   actionButton,
   api,
   el,
+  formatDate,
   formatMoment,
   formatNumber,
   formatSeconds,
+  formatTime,
   main,
   plural,
   show,
@@ -84,6 +87,70 @@ function spotify({ configured, error, blocked_until, requests, pending, blocks }
   );
 }
 
+const SERVICE_COLORS = ["--bar", "--series-2", "--series-3"];
+let charts = [];
+
+/** One graph, with the total of each service below it, which is also the legend. */
+function requestGraph(title, { bars, days, blocks }, services, tick) {
+  const totals = services.map((service) =>
+    bars.reduce((sum, { requests }) => sum + requests[service], 0),
+  );
+  const total = totals.reduce((sum, count) => sum + count, 0);
+  const average = (count) =>
+    days && el("span", { class: "muted" }, ` · ${formatNumber(Math.round(count / days))} a day`);
+  const chart = requestsChart({
+    bars,
+    services,
+    colors: SERVICE_COLORS,
+    tick,
+    label: `Requests, ${title.toLowerCase()}. The totals are below.`,
+  });
+  charts.push(chart);
+  return el(
+    "div",
+    {},
+    el("h3", {}, title),
+    chart.container,
+    el(
+      "ul",
+      { class: "request-totals" },
+      el("li", {}, "Total ", el("strong", {}, formatNumber(total)), average(total)),
+      services.map((service, index) =>
+        el(
+          "li",
+          {},
+          el("i", { class: `series-${index + 1}` }),
+          `${service} `,
+          el("strong", {}, formatNumber(totals[index])),
+          average(totals[index]),
+        ),
+      ),
+      blocks !== undefined &&
+        el("li", {}, "Spotify blocks ", el("strong", {}, formatNumber(blocks))),
+    ),
+  );
+}
+
+function requests({ services, day, week }) {
+  for (const chart of charts) chart.destroy();
+  charts = [];
+  const everyThreeHours = (moment) => {
+    const time = formatTime(moment);
+    return time.endsWith(":00") && Number(time.slice(0, 2)) % 3 === 0 ? time : "";
+  };
+  const midnight = (moment) =>
+    formatTime(moment) === "00:00" ? formatDate(moment).replace(/ \d{4}$/, "") : "";
+  return section(
+    "Requests to other services",
+    el(
+      "div",
+      { class: "columns" },
+      requestGraph("Last 24 hours", day, services, everyThreeHours),
+      requestGraph("Last 7 days", week, services, midnight),
+    ),
+  );
+}
+
 const syncs = (runs) =>
   section(
     "Sync problems",
@@ -119,7 +186,7 @@ const system = ({ started_at, python, sqlite, schema, database_bytes, backups })
   );
 
 function log(lines) {
-  const problems = el("input", { type: "checkbox", onchange: () => fill() });
+  const problems = el("input", { type: "checkbox", checked: true, onchange: () => fill() });
   const body = el("div");
   const fill = () => {
     const shown = lines.filter(({ level }) => !problems.checked || level !== "INFO");
@@ -148,6 +215,7 @@ const load = () =>
   show(content, async () => {
     const data = await api("admin/debug");
     content.replaceChildren(
+      requests(data.requests),
       spotify(data.spotify),
       syncs(data.syncs),
       system(data.system),

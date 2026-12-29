@@ -31,6 +31,7 @@ In order of implementation. Each story ends with something that runs. It is comm
 | 16 | New name and footer | Done, the version appears after the first run on GitHub |
 | 17 | Station logos | Done |
 | 18 | Spotify lookups per station | Potential, only if Spotify blocks the app again |
+| 19 | Graphs of outside requests | Done |
 
 Deploy story 2 as soon as it works. The feeds only go back about two hours, so history starts on that day.
 
@@ -480,3 +481,19 @@ Not planned yet. Only do this if Spotify blocks the app again.
 
 - `:no-spotify` after a mount in `STATIONS` turns the switch off. BG Radio has it in `.env.example`: `BG Radio:BG_RADIOAAC_L:no-spotify`.
 - It only counts on first start, like the rest of `STATIONS`. Existing databases keep the switch on for all stations until the owner changes it.
+
+## 19. Graphs of outside requests
+
+As the owner, I want to see how many requests the app sends to other services, so that I can tell what leads to a block by Spotify.
+
+- The debug page has two small graphs without any controls: the last 24 hours per half hour, and the last 7 days per 6 hours.
+- Each bar is split into Spotify, Deezer and the radio feeds.
+- Below each graph is the total, and the total of each service. The week also has the average per day and the number of times Spotify blocked the app.
+- The database has one row per service and half hour, and keeps 30 days: at most 4,320 rows.
+
+**Decided**
+
+- Each request is counted at once, in the half hour it was sent. Saving the count after each sync would lose it if the app restarts in between, and the bars would depend on `SYNC_INTERVAL_MINUTES`.
+- Only requests that were sent count, so not those held back while Spotify blocks the app. Requests for a Spotify token, about one an hour, are left out.
+- Until there is a full week of counts, the average is over the days there are.
+- Other programs that use the same Spotify key are not counted.

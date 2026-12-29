@@ -3,7 +3,6 @@
 import logging
 import math
 import re
-import sqlite3
 import threading
 import time
 from collections.abc import Callable
@@ -12,6 +11,7 @@ from dataclasses import dataclass
 import httpx
 
 from app.db import Database
+from app.usage import SPOTIFY, count_request, requests_last_day
 
 log = logging.getLogger(__name__)
 
@@ -19,7 +19,6 @@ TOKEN_URL = "https://accounts.spotify.com/api/token"  # noqa: S105 - an address,
 API_URL = "https://api.spotify.com/v1"
 MARKET = "BG"
 SECONDS_BETWEEN_CALLS = 1.0
-HOUR = 3600 * 1000
 TRACK_LINK = re.compile(
     r"(?:https?://open\.spotify\.com/(?:intl-[a-z-]+/)?(?:embed/)?track/|spotify:track:)?"
     r"([A-Za-z0-9]{22})(?:[/?#].*)?"
@@ -102,13 +101,6 @@ def parse_track_link(link: str) -> str | None:
     return match[1] if match else None
 
 
-def requests_last_day(conn: sqlite3.Connection) -> int:
-    since = int(time.time() * 1000) - 24 * HOUR
-    return conn.execute(
-        "SELECT coalesce(sum(requests), 0) FROM spotify_usage WHERE hour > ?", (since,)
-    ).fetchone()[0]
-
-
 def refusal_reason(response: httpx.Response) -> str | None:
     """Why Spotify refused more requests. Without a reason, they only came too fast."""
     try:
@@ -170,18 +162,8 @@ class SpotifyClient:
                     int(now * 1000),
                     math.ceil(self._blocked_until * 1000),
                     reason,
-                    requests_last_day(conn),
+                    requests_last_day(conn, SPOTIFY),
                 ),
-            )
-
-    def _count_request(self) -> None:
-        if self._db is None:
-            return
-        with self._db.connect() as conn:
-            conn.execute(
-                """INSERT INTO spotify_usage (hour, requests) VALUES (?, 1)
-                ON CONFLICT DO UPDATE SET requests = requests + 1""",
-                (int(time.time()) // 3600 * HOUR,),
             )
 
     def search(self, text: str) -> list[Track]:
@@ -199,7 +181,6 @@ class SpotifyClient:
         with self._lock:
             for attempt in (1, 2):
                 headers = {"Authorization": f"Bearer {self._get_token()}"}
-                self._count_request()
                 response = self._call("GET", f"{API_URL}{path}", params=params, headers=headers)
                 if response.status_code == 401 and attempt == 1:
                     self._token = ""  # it may have expired early
@@ -234,6 +215,8 @@ class SpotifyClient:
         if blocked > 0:
             raise RateLimited(math.ceil(blocked))
         time.sleep(max(0.0, self._last_call + SECONDS_BETWEEN_CALLS - time.monotonic()))
+        if self._db and url != TOKEN_URL:
+            count_request(self._db, SPOTIFY)
         try:
             response = self._http.request(method, url, **options)
         except httpx.HTTPError as error:

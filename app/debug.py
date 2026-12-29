@@ -5,11 +5,10 @@ import platform
 import sqlite3
 from collections import deque
 
-from app import queries
+from app import queries, usage
 from app.db import Database
 from app.matching import Matcher
-from app.spotify import requests_last_day
-from app.sync import Syncer
+from app.sync import Syncer, now_ms
 
 LOG_LINES = 200
 ROWS = 50
@@ -59,7 +58,7 @@ def report(db: Database, matcher: Matcher, syncer: Syncer, recent: RecentLog) ->
                 "configured": matcher.spotify.configured,
                 "error": matcher.error,
                 "blocked_until": matcher.spotify.blocked_until,
-                "requests": requests_last_day(conn),
+                "requests": usage.requests_last_day(conn, usage.SPOTIFY),
                 "pending": queries.pending_songs(conn),
                 "blocks": _rows(
                     conn,
@@ -67,6 +66,7 @@ def report(db: Database, matcher: Matcher, syncer: Syncer, recent: RecentLog) ->
                     ORDER BY id DESC LIMIT ?""",
                 ),
             },
+            "requests": usage.history(conn, now_ms(), syncer.settings.timezone),
             "syncs": _rows(
                 conn,
                 """SELECT st.name AS station, r.ran_at, r.error, r.gap_from, r.gap_to

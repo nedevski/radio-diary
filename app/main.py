@@ -21,11 +21,13 @@ from app.config import Settings
 from app.db import Database
 from app.debug import RecentLog
 from app.deezer import DeezerClient
+from app.feed import Entry, fetch
 from app.footer import footer
 from app.limits import LoginLock
 from app.matching import Matcher
 from app.spotify import SpotifyClient
 from app.sync import Syncer, seed_stations
+from app.usage import RADIO, count_request
 
 log = logging.getLogger(__name__)
 
@@ -72,9 +74,14 @@ def create_app(settings: Settings) -> FastAPI:
     lock = LoginLock(WRONG_LOGINS, LOCK_SECONDS)
     spotify = SpotifyClient(settings.spotify_client_id, settings.spotify_client_secret, db=db)
     matcher = Matcher(db, spotify)
-    deezer = DeezerClient()
+    deezer = DeezerClient(db=db)
     recent = RecentLog()
-    syncer = Syncer(settings, db, on_new_plays=matcher.notify)
+
+    def fetch_feed(mount: str) -> list[Entry]:
+        count_request(db, RADIO)
+        return fetch(mount)
+
+    syncer = Syncer(settings, db, fetch_feed, on_new_plays=matcher.notify)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
