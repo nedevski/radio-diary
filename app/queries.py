@@ -1,5 +1,6 @@
 """Reading stations, songs and plays for the pages."""
 
+import json
 import sqlite3
 from collections import Counter
 from collections.abc import Collection
@@ -118,11 +119,16 @@ def plays(
     station_id: int | None = None,
     day: str | None = None,
     song_id: str | None = None,
+    artist: str | None = None,
+    names: list[int] | None = None,
     state: str | None = None,
     before: tuple[int, int] | None = None,
     limit: int = 100,
 ) -> dict:
-    """Plays, newest first. "next" continues after the last one, whatever is added meanwhile."""
+    """Plays, newest first. "next" continues after the last one, whatever is added meanwhile.
+
+    "artist" is the key of a main artist, and "names" are the IDs of radio names.
+    """
     where, values = ["st.deleted_at IS NULL"], []
     if station_id is not None:
         where.append("p.station_id = ?")
@@ -133,6 +139,15 @@ def plays(
     if song_id is not None:
         where.append("n.song_id = ?")
         values.append(song_id)
+    if artist is not None:
+        where.append(
+            """p.radio_name_id IN (SELECT n.id FROM radio_names n
+                JOIN songs s ON s.id = n.song_id WHERE s.artist_key = ?)"""
+        )
+        values.append(artist)
+    if names is not None:
+        where.append("p.radio_name_id IN (SELECT value FROM json_each(?))")
+        values.append(json.dumps(names))
     if state == "complete":
         # Most plays, so it is faster to go through them from the newest.
         where.append(f"{STATE} = ?")
@@ -183,6 +198,13 @@ def one_song(conn: sqlite3.Connection, song_id: str) -> dict | None:
         (song_id,),
     ).fetchone()
     return song(row) if row else None
+
+
+def artist_name(conn: sqlite3.Connection, key: str) -> str | None:
+    """One spelling of a main artist."""
+    return conn.execute(
+        "SELECT max(main_artist) FROM songs WHERE artist_key = ?", (key,)
+    ).fetchone()[0]
 
 
 def song_details(conn: sqlite3.Connection, song_id: str) -> dict | None:

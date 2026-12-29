@@ -28,12 +28,15 @@ function loginAddress() {
   return `login?next=${encodeURIComponent(page)}`;
 }
 
-/** Call the API. A body makes it a POST, unless another method is given. */
-export async function api(path, { body, method = body ? "POST" : "GET" } = {}) {
+/**
+ * Call the API. A body makes it a POST, unless another method is given. "signal" can cancel it.
+ */
+export async function api(path, { body, method = body ? "POST" : "GET", signal } = {}) {
   let response;
   try {
     response = await fetch(`api/${path}`, {
       method,
+      signal,
       headers: body && { "Content-Type": "application/json" },
       body: body && JSON.stringify(body),
     });

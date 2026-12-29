@@ -184,7 +184,7 @@ Expect about 650,000 plays a year with five stations.
 | Page | Address |
 |---|---|
 | Station dashboard | `/`, `/?station=1` |
-| Song list | `/plays?station=1&day=2026-12-29`, also `&status=review` when logged in |
+| Song list | `/plays?station=1&day=2026-12-29`, also `&q=grafa`, `&artist=grafa` or `&song=<GUID>`, and `&status=review` when logged in |
 | Stats | `/stats?station=1&range=month` or `&from=…&to=…` |
 | Song | `/song?id=<GUID>` |
 | Favourites, login only | `/favourites` |
@@ -216,7 +216,7 @@ Page data comes from `/api/...` as JSON. Every page shows the owner a warning wh
 
 **Station dashboard.** One per station, in the admin order. Shows the last 10 songs with times, linking to the song list with that station and today filled in. An open dashboard refreshes every five minutes and when a new day starts in the configured timezone. Next to each other: top 10 for this calendar month, this calendar year and lifetime, each linking to stats with the station and period filled in.
 
-**Song list.** Optional station and day filters, and for the owner a status filter. Shows 100 plays, newest first, with a **Load more** button for the next 100. If a day is set, it only loads from that day. Each row shows the status of the match, time, song, station and play links. The station and the links are at the right edge. The list never scrolls sideways. **Refresh**, at the right of the filters, loads the list again from the newest play and keeps the filters. Songs without a match get Spotify and YouTube search links.
+**Song list.** A [search field](#searching), optional station and day filters, and for the owner a status filter. Shows 100 plays, newest first, with a **Load more** button for the next 100. If a day is set, it only loads from that day. Each row shows the status of the match, time, song, station and play links. The station and the links are at the right edge. The list never scrolls sideways. **Refresh**, at the right of the filters, loads the list again from the newest play and keeps the filters. Songs without a match get Spotify and YouTube search links.
 
 The status is a small shape left of the time, with its meaning as a tooltip. The filter shows the shapes too. Visitors see the shapes in the list, but cannot filter by them. A song has one status:
 
@@ -267,6 +267,17 @@ The page updates itself every 10 seconds while it is visible, without reloading:
 **Filters.** Station, status and day are menus of the app's own, on Songs and Stats. The browser's fields cannot show icons, and use its own language for dates. Stations have their logos. Days are shown as dd/mm/yyyy, and weeks start on Monday, whatever the browser's language is.
 
 **Match songs.** Unidentified songs by station and play count, one open at a time with its suggestions. Stations can be hidden, and the browser remembers which. After saving, the next song opens.
+
+## Searching
+
+- The search looks at the artist and title, in the spelling of the radio and in that of Spotify or Deezer.
+- Each word has to be the start of a word in the name, in any order: `mad vo` finds "Madonna - Vogue", but `donna` does not.
+- Case, accents and punctuation do not matter, and neither do spaces between short words: `acdc` finds "AC / DC".
+- Cyrillic and Latin letters are the same, in both directions: `графа` and `grafa` find the same songs.
+- Common ways to write Bulgarian in Latin letters also work, such as `lubov`, `shturcite` and `6turcite`, and so do double letters: `мадона` finds "Madonna". In the suggestions, these come after the exact matches.
+- Suggestions are up to 2 artists and 5 songs, the most played first. They do not depend on the filters.
+- An artist includes the songs where they are the main artist, as in the top artists. Songs where they are a guest are only found by text.
+- A search is up to 100 characters. Suggestions start at two.
 
 ## Not planned
 

@@ -6,7 +6,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel
 
-from app import queries, stats
+from app import queries, search, stats
 from app.config import Settings
 from app.db import Database
 from app.matching import Matcher
@@ -14,6 +14,7 @@ from app.sync import now_ms
 
 Cursor = Annotated[str | None, Query(pattern=r"^[0-9]{1,15}_[0-9]{1,15}$")]
 Limit = Annotated[int, Query(ge=1, le=100)]
+Text = Annotated[str, Query(min_length=1, max_length=100)]
 Start = Annotated[date | None, Query(alias="from")]
 End = Annotated[date | None, Query(alias="to")]
 RangeName = Literal["week", "month", "3months", "6months", "year", "lifetime"]
@@ -80,25 +81,44 @@ def create_api(settings: Settings, db: Database, matcher: Matcher) -> APIRouter:
         station: int | None = None,
         day: date | None = None,
         song: str | None = None,
+        artist: Annotated[str | None, Query(max_length=300)] = None,
+        q: Text | None = None,
         status: State | None = None,
         before: Cursor = None,
         limit: Limit = 100,
     ) -> dict:
-        """Plays, newest first. Only the owner can filter by the status of the match."""
+        """Plays, newest first. Only the owner can filter by the status of the match.
+
+        "chosen" is the name of the song or artist they are limited to.
+        """
         if status is not None and not request.state.owner:
             raise HTTPException(403, "Log in to filter by status")
         with db.connect() as conn:
             check_station(conn, station)
             check_song(conn, song)
-            return queries.plays(
+            found = queries.plays(
                 conn,
                 station_id=station,
                 day=day.isoformat() if day else None,
                 song_id=song,
+                artist=artist,
+                names=search.radio_names(conn, q) if q is not None else None,
                 state=status,
                 before=parse_cursor(before),
                 limit=limit,
             )
+            chosen = None
+            if song is not None:
+                chosen = "{artist} - {title}".format_map(queries.one_song(conn, song))
+            elif artist is not None:
+                chosen = queries.artist_name(conn, artist)
+            return found | {"chosen": chosen}
+
+    @api.get("/search")
+    def suggestions(q: Text) -> dict:
+        """A few artists and songs, while the name is being typed."""
+        with db.connect() as conn:
+            return search.suggestions(conn, q)
 
     @api.get("/dashboard")
     def dashboard(station: int) -> dict:

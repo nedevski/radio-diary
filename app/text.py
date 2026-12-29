@@ -17,6 +17,23 @@ LATIN = str.maketrans(
     | {"ж": "zh", "ц": "ts", "ч": "ch", "ш": "sh", "щ": "sht", "ю": "yu", "я": "ya"}
     | {"&": " and ", "№": "", "'": "", "’": ""}
 )
+# In this order. Letters only disappear inside a word, so that "ya" does not find
+# every "a", and "zz" not every "z".
+LOOSE = [
+    (re.compile(pattern), letters)
+    for pattern, letters in (
+        ("sh", "6"),
+        ("ch", "4"),
+        ("zh", "j"),
+        ("t[sz]", "c"),
+        ("ph", "f"),
+        ("w", "v"),
+        ("ck", "k"),
+        ("(?<=[a-z0-9])[yi]+(?=[au])", ""),
+        ("y", "i"),
+        (r"(?<=[a-z0-9])([a-z])\1+", r"\1"),
+    )
+]
 ARTIST_SEPARATOR = re.compile(r"\s*(?:[/,&;]|\bx\b|\bft\b\.?|\bfeat\b\.?|\band\b|\bи\b)\s*", re.I)
 GUEST_SEPARATOR = re.compile(r"\s*[/,;]\s*|\s+(?:x|ft\.?|feat\.?)\s+", re.I)
 
@@ -38,6 +55,17 @@ def clean(text: str) -> str:
     text = unicodedata.normalize("NFKD", latin)
     text = "".join(char for char in text if not unicodedata.combining(char))
     return re.sub(r"[\W_]+", " ", text).strip()
+
+
+def loose(cleaned: str) -> str:
+    """Cleaned text without the differences between ways to write Bulgarian in Latin letters.
+
+    "Shturtsite", "Shturcite" and "6turcite" become the same. Only for searching: different
+    songs may become the same too.
+    """
+    for pattern, letters in LOOSE:
+        cleaned = pattern.sub(letters, cleaned)
+    return cleaned
 
 
 def _key(text: str) -> str:

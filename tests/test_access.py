@@ -25,6 +25,7 @@ PUBLIC = {
     "/api/status",
     "/api/dashboard",
     "/api/plays",
+    "/api/search",
     "/api/stats",
     "/api/stats/songs",
     "/api/stats/details",

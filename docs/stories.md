@@ -35,6 +35,7 @@ In order of implementation. Each story ends with something that runs. It is comm
 | 20 | Deezer while Spotify is blocked | Done, needs a check once Spotify can be used again |
 | 21 | Match status in the song list | Done |
 | 22 | More statuses, and menus for the filters | Done |
+| 23 | Search in the song list | Done |
 
 Deploy story 2 as soon as it works. The feeds only go back about two hours, so history starts on that day.
 
@@ -553,3 +554,18 @@ As the owner, I want to see why a song is waiting, and filters that look the sam
 - The status filter shows the shapes, and the station filter the logos.
 - Days are dd/mm/yyyy, and weeks start on Monday.
 - The debug page has the number of songs for each status.
+
+## 23. Search in the song list
+
+As the owner or a visitor, I want to find an artist or song by typing a part of its name in Cyrillic or Latin letters, so that I can see when it was played.
+
+- The search field is above the filters on Songs, and works together with station, day and status. The rules are in [requirements.md](requirements.md#searching).
+- From two characters, a list below the field suggests up to 2 artists and 5 songs. It can be used with the mouse and the keyboard.
+- Choosing an artist or a song shows its plays in the song list. **Enter** without choosing shows the plays of everything that matches the text.
+- The search is in the address, so it can be bookmarked and shared.
+- The browser waits 250 ms after the last letter, cancels requests that are no longer needed, and remembers the answers until the page is closed.
+
+**Decided**
+
+- Spelling by sound (`куин` for Queen) and typos are not supported. They need a dictionary or give many wrong results.
+- The names are compared in Python, without a search table that has to be kept up to date. With 650,000 plays and 20,000 names, suggestions took about 250 ms, and the first search after a start about 900 ms.

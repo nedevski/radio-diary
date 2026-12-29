@@ -22,15 +22,24 @@ import {
   status,
 } from "./common.js";
 import { choice, dateField, stationChoice } from "./fields.js";
+import { searchField } from "./search.js";
 import { STATES, shape, songState } from "./states.js";
 
 const wanted = params.get("status");
 const filters = {
   station: params.get("station") ?? "",
   day: params.get("day") ?? "",
+  q: params.get("q") ?? "",
+  artist: params.get("artist") ?? "",
+  song: params.get("song") ?? "",
   status: isOwner && Object.hasOwn(STATES, wanted ?? "") ? wanted : "",
 };
 
+// Only one of these at a time
+const search = searchField({
+  onsearch: (q) => change({ q, artist: "", song: "" }),
+  onchoose: (chosen) => change({ q: "", artist: "", song: "", ...chosen }),
+});
 const station = stationChoice(filters.station, (value) => change({ station: value }));
 const day = dateField("Day", (value) => change({ day: value }));
 const previous = iconButton("chevron-left", "Previous day", () => move(-1));
@@ -58,6 +67,7 @@ main.append(
   el(
     "div",
     { class: "filters" },
+    search.node,
     station,
     isOwner && state,
     el("div", { class: "group" }, previous, day.node, next),
@@ -66,6 +76,8 @@ main.append(
   ),
   results,
 );
+
+const isSearch = () => Boolean(filters.q || filters.artist || filters.song);
 
 function change(values) {
   Object.assign(filters, values);
@@ -93,12 +105,14 @@ const dayRow = (name) =>
   el("tr", { class: "day" }, el("th", { colspan: isOwner ? 5 : 4, scope: "rowgroup" }, name));
 
 let request = 0;
+let first = true; // the address may have a search, whose name comes with the answer
 
 async function load() {
   const current = ++request;
   day.value = filters.day;
   next.disabled = !filters.day || filters.day >= status.today;
   anyDay.disabled = !filters.day;
+  search.filtered = isSearch();
 
   await show(results, async () => {
     const body = el("tbody");
@@ -106,10 +120,16 @@ async function load() {
 
     const page = await fetchPage();
     if (current !== request) return; // the filters changed in the meantime
+    const name = filters.q || page.chosen;
+    if (first && name) search.set(name);
+    first = false;
     if (!page.plays.length) {
-      const when = filters.day ? ` on ${formatDay(filters.day)}` : " yet";
+      const what = isSearch() ? `Nothing found for “${name ?? filters.artist}”` : "No songs";
+      const where = filters.station ? " on this station" : "";
       const which = filters.status ? " with this status" : "";
-      results.replaceChildren(el("p", { class: "muted" }, `No songs${which}${when}.`));
+      const when = filters.day ? ` on ${formatDay(filters.day)}` : isSearch() ? "" : " yet";
+      const text = `${what}${where}${which}${when}.`;
+      results.replaceChildren(el("p", { class: "muted" }, text));
       return;
     }
     let lastDay;

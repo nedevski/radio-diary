@@ -529,6 +529,74 @@ h1 + .filters {
   color: var(--muted);
 }
 
+/* A row of its own above the other filters */
+.search {
+  position: relative;
+  flex: 1 0 100%;
+  display: flex;
+  align-items: center;
+}
+
+.search > .icon {
+  position: absolute;
+  left: 13px;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.search > input {
+  width: 100%;
+  padding-inline: 42px 48px;
+}
+
+.search > button {
+  position: absolute;
+  right: 0;
+}
+
+.search .menu {
+  z-index: 2;
+  right: auto;
+  left: 0;
+  width: min(560px, 100%);
+  max-height: min(520px, 60vh);
+  overflow-y: auto;
+}
+
+.search .menu[hidden],
+.search > button[hidden] {
+  display: none;
+}
+
+.search .menu p {
+  margin: 0;
+  padding: 8px 12px;
+}
+
+.group-name {
+  padding: 8px 12px 4px;
+  font-size: 13px;
+}
+
+.search [role="option"] {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 44px;
+  padding: 6px 12px;
+  border-radius: 9px;
+  cursor: pointer;
+}
+
+/* As wide as the covers */
+.search [role="option"] > .icon {
+  width: 44px;
+}
+
+.search [role="option"]:is(:hover, [aria-selected="true"]) {
+  background: var(--fill);
+}
+
 /* A button with a menu, for lists with icons and for days */
 .pick {
   position: relative;
