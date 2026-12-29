@@ -3,6 +3,7 @@ import logging
 import pytest
 
 from app.debug import LOG_LINES, RecentLog
+from app.names import create_song
 from app.sync import now_ms
 
 
@@ -36,6 +37,34 @@ def test_report(client, db):
     assert (report["log"][0]["level"], report["log"][0]["text"]) == ("WARNING", "hello me")
     for private in ("secret id", client.app.state.settings.password):
         assert private not in response.text
+
+
+def test_song_counts(client, db):
+    songs = [
+        ("matched", "spotify", None),
+        ("matched", "spotify and deezer", 1),
+        ("matched", None, 2),
+        ("manual", "by hand", None),
+        ("manual", None, None),
+        ("unmatched", None, None),
+        ("unmatched", None, None),
+        ("pending", None, None),
+    ]
+    with db.transaction() as conn:
+        for number, (status, spotify_id, deezer_id) in enumerate(songs):
+            song_id = create_song(conn, "Artist", f"Title {number}", 1)
+            conn.execute(
+                "UPDATE songs SET match_status = ?, spotify_id = ?, deezer_id = ? WHERE id = ?",
+                (status, spotify_id, deezer_id, song_id),
+            )
+    assert client.get("/api/admin/debug").json()["songs"] == {
+        "total": 8,
+        "matched": 4,
+        "pending": 1,
+        "unmatched": 2,
+        "no_match": 1,
+        "with_spotify": 3,
+    }
 
 
 def test_only_the_owner_sees_it(anonymous):

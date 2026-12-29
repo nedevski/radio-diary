@@ -61,6 +61,22 @@ function table(names, rows, none) {
   );
 }
 
+const songs = ({ total, matched, unmatched, pending, no_match, with_spotify }) =>
+  section(
+    "Songs",
+    table(
+      [
+        "Total",
+        "Matched",
+        "Need matching by hand",
+        "Waiting to be matched",
+        "Marked as no match",
+        "With a Spotify link",
+      ],
+      [[total, matched, unmatched, pending, no_match, with_spotify].map(formatNumber)],
+    ),
+  );
+
 function spotify({ configured, error, blocked_until, requests, waiting, blocks }) {
   let state = "Working";
   if (!configured) state = "No keys in .env";
@@ -226,6 +242,7 @@ const load = () =>
   show(content, async () => {
     const data = await api("admin/debug");
     content.replaceChildren(
+      songs(data.songs),
       requests(data.requests),
       spotify(data.spotify),
       syncs(data.syncs),

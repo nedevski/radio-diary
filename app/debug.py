@@ -1,11 +1,11 @@
-"""What the debug page shows: Spotify's limits, sync problems, the system and the latest log."""
+"""What the debug page shows: songs, Spotify's limits, sync problems, the system and the log."""
 
 import logging
 import platform
 import sqlite3
 from collections import deque
 
-from app import usage
+from app import queries, usage
 from app.db import Database
 from app.matching import Matcher, waiting_songs
 from app.sync import Syncer, now_ms
@@ -54,6 +54,7 @@ class RecentLog(logging.Handler):
 def report(db: Database, matcher: Matcher, syncer: Syncer, recent: RecentLog) -> dict:
     with db.connect() as conn:
         return {
+            "songs": queries.song_counts(conn),
             "spotify": {
                 "configured": matcher.spotify.configured,
                 "error": matcher.error,

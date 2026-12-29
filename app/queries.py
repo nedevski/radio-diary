@@ -65,6 +65,21 @@ def pending_songs(conn: sqlite3.Connection) -> int:
     return conn.execute("SELECT count(*) FROM songs WHERE match_status = 'pending'").fetchone()[0]
 
 
+def song_counts(conn: sqlite3.Connection) -> dict[str, int]:
+    """How many songs there are. Each is either matched, pending, unmatched or without a match."""
+    row = conn.execute(
+        """SELECT count(*) AS total,
+            count(*) FILTER (WHERE identified) AS matched,
+            count(*) FILTER (WHERE NOT identified AND match_status = 'pending') AS pending,
+            count(*) FILTER (WHERE NOT identified AND match_status = 'unmatched') AS unmatched,
+            count(*) FILTER (WHERE NOT identified AND match_status = 'manual') AS no_match,
+            count(spotify_id) AS with_spotify
+        FROM (SELECT match_status, spotify_id,
+            spotify_id IS NOT NULL OR deezer_id IS NOT NULL AS identified FROM songs)"""
+    ).fetchone()
+    return dict(row)
+
+
 def plays(
     conn: sqlite3.Connection,
     *,
