@@ -152,19 +152,19 @@ def test_local_date(db, utc, date, hour):
 
 
 def test_stations_are_only_seeded_once(db):
-    seed_stations(db, (("Радио 1", "A"), ("B", "B")))
+    seed_stations(db, (("Радио 1", "A", False), ("B", "B", True)))
     with db.connect() as conn:
         conn.execute("DELETE FROM stations WHERE mount = 'B'")
         conn.execute("UPDATE stations SET deleted_at = 1")
-    seed_stations(db, (("Other", "C"),))
+    seed_stations(db, (("Other", "C", True),))
     with db.connect() as conn:
-        assert [tuple(r) for r in conn.execute("SELECT name, mount FROM stations")] == [
-            ("Радио 1", "A")
-        ]
+        rows = conn.execute("SELECT name, mount, spotify_lookups FROM stations").fetchall()
+    assert [tuple(row) for row in rows] == [("Радио 1", "A", 0)]
 
 
 def test_one_failing_station_does_not_stop_the_others(settings, db):
-    seed_stations(db, (("1", "BROKEN"), ("2", "CRASH"), ("3", "GOOD"), ("4", "PAUSED")))
+    mounts = ("BROKEN", "CRASH", "GOOD", "PAUSED")
+    seed_stations(db, tuple((str(n), mount, True) for n, mount in enumerate(mounts, 1)))
     with db.connect() as conn:
         conn.execute("UPDATE stations SET active = 0 WHERE mount = 'PAUSED'")
     called = []
@@ -195,7 +195,7 @@ def test_health(settings, db, monkeypatch):
     start = now_ms()
     monkeypatch.setattr(sync, "now_ms", lambda: start + 3 * HOUR)
     assert syncer.is_healthy()  # there is nothing to sync
-    seed_stations(db, (("1", "A"),))
+    seed_stations(db, (("1", "A", True),))
     assert not syncer.is_healthy()
     syncer.sync_all()
     assert syncer.is_healthy()
@@ -208,7 +208,7 @@ def test_health(settings, db, monkeypatch):
 def test_thread_syncs_on_start_and_on_request(settings, db):
     import threading
 
-    seed_stations(db, (("1", "A"),))
+    seed_stations(db, (("1", "A", True),))
     synced = threading.Semaphore(0)
 
     def fetch(mount):

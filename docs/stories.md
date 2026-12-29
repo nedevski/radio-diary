@@ -30,6 +30,7 @@ In order of implementation. Each story ends with something that runs. It is comm
 | 15 | Debug page | Done |
 | 16 | New name and footer | Done, the version appears after the first run on GitHub |
 | 17 | Station logos | Done |
+| 18 | Spotify lookups per station | Done |
 
 Deploy story 2 as soon as it works. The feeds only go back about two hours, so history starts on that day.
 
@@ -452,3 +453,14 @@ As the owner, I want to see the logos of the radio stations, so that I recognise
 - The five default stations have a logo with the same square shape, saved in the app and named after the mount.
 - The logos are next to the names of the stations on the dashboard, the song list, the song page, Favourites, Match songs and Admin.
 - A station without a logo only shows its name.
+
+## 18. Spotify lookups per station
+
+As the owner, I want to leave out stations whose songs are too obscure for Spotify, so that they do not use up its quota.
+
+- The form for a station on the admin page has a switch, **Look up songs on Spotify**. The list shows which stations have it off.
+- A song is only skipped if every station that has played it has the switch off.
+- Skipped songs are on the Match songs page, and can be matched by hand.
+- Turning the switch on puts the skipped songs back in the queue.
+- `:no-spotify` in `STATIONS` turns it off on first start. BG Radio has it in `.env.example`.
+- Existing databases keep looking up all stations until the owner changes the switch.

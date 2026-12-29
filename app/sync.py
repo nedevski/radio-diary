@@ -23,14 +23,15 @@ def now_ms() -> int:
     return int(time.time() * 1000)
 
 
-def seed_stations(db: Database, stations: tuple[tuple[str, str], ...]) -> None:
+def seed_stations(db: Database, stations: tuple[tuple[str, str, bool], ...]) -> None:
     """Fill the station list on first start. Deleted stations also count as existing."""
     with db.transaction() as conn:
         if conn.execute("SELECT 1 FROM stations LIMIT 1").fetchone():
             return
         conn.executemany(
-            "INSERT INTO stations (name, mount, sort_order) VALUES (?, ?, ?)",
-            [(name, mount, order) for order, (name, mount) in enumerate(stations, 1)],
+            """INSERT INTO stations (name, mount, spotify_lookups, sort_order)
+            VALUES (?, ?, ?, ?)""",
+            [(*station, order) for order, station in enumerate(stations, 1)],
         )
 
 

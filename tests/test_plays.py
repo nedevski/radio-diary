@@ -107,10 +107,11 @@ def test_station_logos(client, db):
     """Every default station has a logo, named after its mount. Others have none."""
     example = (Path(__file__).parent.parent / ".env.example").read_text(encoding="utf-8")
     default = re.search(r"^STATIONS=(.+)$", example, re.MULTILINE)[1]
-    stations = [*parse_stations(default), ("Other", "OTHER")]
+    stations = [*parse_stations(default), ("Other", "OTHER", True)]
     with db.connect() as conn:
         conn.executemany(
-            "INSERT INTO stations (name, mount, sort_order) VALUES (?, ?, 1)", stations
+            "INSERT INTO stations (name, mount, spotify_lookups, sort_order) VALUES (?, ?, ?, 1)",
+            stations,
         )
     *known, other = client.get("/api/status").json()["stations"]
     assert len(known) == 5

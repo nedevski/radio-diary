@@ -99,7 +99,15 @@ def test_visitors_get_no_private_fields(visiting):
     for path in ("status", "plays", "dashboard?station=1", "songs/1", "stats/songs?range=lifetime"):
         response = visiting.get(f"/api/{path}")
         assert response.status_code == 200
-        for private in ("favourite", "mount", "SECRET_M", '"me"', "inner detail", "rejected key"):
+        for private in (
+            "favourite",
+            "mount",
+            "spotify_lookups",
+            "SECRET_M",
+            '"me"',
+            "inner detail",
+            "rejected key",
+        ):
             assert private not in response.text, path
         assert response.headers["cache-control"] == "private, no-cache"
     assert visiting.get("/api/status").json()["user"] is None

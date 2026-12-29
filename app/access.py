@@ -44,7 +44,7 @@ PUBLIC_API = {
     "/api/songs/{song_id}": (),
 }
 # Left out of every answer to a visitor, wherever they are in it.
-PRIVATE_FIELDS = {"favourite", "mount"}
+PRIVATE_FIELDS = {"favourite", "mount", "spotify_lookups"}
 
 MAX_BODY = 64 * 1024
 REQUESTS_PER_MINUTE = 120

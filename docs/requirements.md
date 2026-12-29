@@ -65,6 +65,7 @@ The ISRC is the official ID. It identifies a recording, so it is optional and th
 - No AI. Automatic matches need no approval.
 - Be gentle with Spotify: one search per second at most, and each song looked up once. Spotify also has a quota for the whole developer account, without published numbers: about 600 to 780 searches in one day led to a wait of 19 hours. Wait as long as `Retry-After` says, also after a restart.
 - The queue is the songs with the status `pending`. They leave it once they are looked up.
+- Spotify lookups can be turned off per station, for stations with songs that Spotify rarely has. A song is skipped, also by the monthly retry, if only such stations have played it. It stays `pending`, does not count as waiting, and can be matched by hand. Songs that already have a match keep it. Turning lookups on again puts the skipped songs back in the queue.
 - If the key is rejected, show a warning and keep the songs queued. Do not mark them as unmatched.
 - If looking up a song fails for another reason, the next song gets its turn. Try again after an hour and then a day. After the third failure it counts as unmatched. This is only logged.
 
@@ -77,6 +78,7 @@ Measured on 128 songs: the first search matched 109 exactly. About 119 are expec
 ```sql
 stations
   id, mount UNIQUE, name, sort_order, active,
+  spotify_lookups,         -- 0: its songs are not looked up on Spotify
   deleted_at NULL,
   last_entry_at NULL       -- last processed feed timestamp
 
@@ -134,7 +136,7 @@ Expect about 650,000 plays a year with five stations.
 
 ## Stations
 
-- `STATIONS` fills the list on first start only, when the table is empty. After that the admin page is in charge.
+- `STATIONS` fills the list on first start only, when the table is empty. After that the admin page is in charge. `:no-spotify` after a mount turns off its Spotify lookups. BG Radio has it by default.
 - Deleting a station stops the sync and hides it but keeps its history. Adding the same mount again restores it.
 - "All stations" includes paused stations but not deleted ones.
 - The default stations have a logo in `app/static/logos`, named after the mount, such as `RADIO_1AAC_L.svg`. They are square SVG files from the stations' own websites. A new file there is used after a restart. Stations without a file only show their name.
@@ -144,7 +146,7 @@ Expect about 650,000 plays a year with five stations.
 
 - Every address needs the login unless it is on the list in `app/access.py`. The server decides this before a request reaches the app. The pages also leave out what a visitor cannot use.
 - With `PUBLIC_ACCESS=true`, visitors can read Stations, Songs, Stats and the song page, and follow links to other sites. Matching, favourites, playing in the app, and the admin and debug pages stay with the owner.
-- Answers to visitors leave out the username, favourites, station mounts, and sync and Spotify problems. The address of a logo does contain the mount, but only for stations that come with the app, whose mounts are public anyway. Answers are cached for a minute.
+- Answers to visitors leave out the username, favourites, station mounts, which stations have Spotify lookups, and sync and Spotify problems. The address of a logo does contain the mount, but only for stations that come with the app, whose mounts are public anyway. Answers are cached for a minute.
 - After 5 wrong logins in a row, from any address, nobody can log in for 30 minutes. Browsers that are already logged in and the public pages keep working. A successful login resets the count.
 - Visitors can make 120 requests a minute per address. Each address gets one new answer at a time, and at most four visitors use the database at once. Cached answers never wait. The owner has no limits once logged in.
 - With `APP_DOMAIN`, the app only answers requests for that domain name, except for Docker's own health check. It is optional.
@@ -208,7 +210,7 @@ The bar size can be changed by hand. Weeks start on Monday. Hovering shows the d
 
 **Favourites.** Saved songs, with when and where each was last played.
 
-**Admin.** Add, edit, reorder, pause, delete and test stations. Artist aliases. Sync health.
+**Admin.** Add, edit, reorder, pause, delete and test stations, and turn their Spotify lookups on or off. Artist aliases. Sync health.
 
 **Width.** Pages use the full width of the screen, up to 1920 pixels. The song list is at most 1280 wide and centred, below a header of the usual width. From 1400 pixels, long song lists have two columns. The order goes down the left column, and then continues in the right one.
 
@@ -216,7 +218,7 @@ The bar size can be changed by hand. Weeks start on Monday. Hovering shows the d
 
 **Debug.** Why something does not work: Spotify's blocks and the number of requests, failed syncs and gaps, database and backup sizes, and the latest 200 log lines. The log lines are kept in memory, so they start again with the app.
 
-**Match songs.** Unidentified songs by station and play count, one open at a time with its suggestions. Stations can be hidden, and the browser remembers which. After saving, the next song opens.
+**Match songs.** Unidentified songs, also those of stations without Spotify lookups, by station and play count, one open at a time with its suggestions. Stations can be hidden, and the browser remembers which. After saving, the next song opens.
 
 ## Not planned
 

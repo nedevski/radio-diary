@@ -31,6 +31,7 @@ class Mount(BaseModel):
 
 class NewStation(Mount):
     name: str
+    spotify_lookups: bool
 
 
 class Station(NewStation):
@@ -115,13 +116,15 @@ def create_admin_api(
             if existing and existing["deleted_at"] is None:
                 raise HTTPException(409, f"{existing['name']} already uses this mount")
             conn.execute(
-                """INSERT INTO stations (name, mount, sort_order)
-                VALUES (?, ?, (SELECT coalesce(max(sort_order), 0) + 1 FROM stations))
+                """INSERT INTO stations (name, mount, spotify_lookups, sort_order)
+                VALUES (?, ?, ?, (SELECT coalesce(max(sort_order), 0) + 1 FROM stations))
                 ON CONFLICT (mount) DO UPDATE SET name = excluded.name,
+                    spotify_lookups = excluded.spotify_lookups,
                     sort_order = excluded.sort_order, active = 1, deleted_at = NULL""",
-                (name, mount),
+                (name, mount, station.spotify_lookups),
             )
         syncer.sync_soon()
+        matcher.notify()
         return {"restored": existing is not None}
 
     @api.put("/stations/order")
@@ -148,14 +151,15 @@ def create_admin_api(
                     else "A deleted station has this mount. Add it as a new station to restore it.",
                 )
             changed = conn.execute(
-                """UPDATE stations SET name = ?, mount = ?, active = ?
+                """UPDATE stations SET name = ?, mount = ?, active = ?, spotify_lookups = ?
                 WHERE id = ? AND deleted_at IS NULL""",
-                (name, mount, station.active, station_id),
+                (name, mount, station.active, station.spotify_lookups, station_id),
             ).rowcount
             if not changed:
                 raise HTTPException(404, "This station does not exist")
         if station.active:
             syncer.sync_soon()
+        matcher.notify()
         return {}
 
     @api.delete("/stations/{station_id}")

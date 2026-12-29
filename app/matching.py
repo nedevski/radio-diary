@@ -8,6 +8,7 @@ from statistics import median
 
 from app.db import Database
 from app.names import create_song
+from app.queries import LOOKED_UP
 from app.spotify import KeysRejected, RateLimited, SpotifyClient, SpotifyError, Track
 from app.sync import HOUR, now_ms
 from app.text import (
@@ -273,7 +274,7 @@ class Matcher:
             self._thread.join(timeout=5)
 
     def notify(self) -> None:
-        """There are new songs."""
+        """There may be more songs to look up."""
         self._wake.set()
 
     def _run(self) -> None:
@@ -295,10 +296,10 @@ class Matcher:
         """Look up one song. Returns the seconds to wait, or None if there are no more songs."""
         with self.db.connect() as conn:
             song = conn.execute(
-                """SELECT id, artist, title FROM songs
-                WHERE match_status IN ('pending', 'unmatched')
-                    AND coalesce(next_lookup_at, 0) <= ?
-                ORDER BY match_status = 'pending' DESC, id LIMIT 1""",
+                f"""SELECT s.id, s.artist, s.title FROM songs s
+                WHERE s.match_status IN ('pending', 'unmatched')
+                    AND coalesce(s.next_lookup_at, 0) <= ? AND {LOOKED_UP}
+                ORDER BY s.match_status = 'pending' DESC, s.id LIMIT 1""",  # noqa: S608 - only fixed text
                 (now_ms(),),
             ).fetchone()
             if song is None:

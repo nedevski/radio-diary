@@ -8,6 +8,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 MOUNT_PATTERN = re.compile(r"[A-Za-z0-9_-]{1,100}")
+NO_SPOTIFY = "no-spotify"
 DOMAIN_PATTERN = re.compile(r"(?=.{1,253}$)[a-z0-9-]{1,63}(\.[a-z0-9-]{1,63})+")
 
 
@@ -25,21 +26,24 @@ class Settings:
     spotify_client_id: str = ""
     spotify_client_secret: str = field(default="", repr=False)
     sync_interval_minutes: int = 30
-    stations: tuple[tuple[str, str], ...] = ()  # (name, mount)
+    stations: tuple[tuple[str, str, bool], ...] = ()  # (name, mount, Spotify lookups)
     timezone: ZoneInfo = field(default_factory=lambda: ZoneInfo("Europe/Sofia"))
     data_dir: Path = Path("/data")
 
 
-def parse_stations(value: str) -> tuple[tuple[str, str], ...]:
-    """Parse "Radio 1:RADIO_1AAC_L,Radio City:RADIO_CITYAAC_L"."""
+def parse_stations(value: str) -> tuple[tuple[str, str, bool], ...]:
+    """Parse "Radio 1:RADIO_1AAC_L,BG Radio:BG_RADIOAAC_L:no-spotify"."""
     stations = []
     for item in filter(None, (part.strip() for part in value.split(","))):
         name, _, mount = (part.strip() for part in item.rpartition(":"))
+        lookups = mount != NO_SPOTIFY
+        if not lookups:
+            name, _, mount = (part.strip() for part in name.rpartition(":"))
         if not name or not MOUNT_PATTERN.fullmatch(mount):
             raise ConfigError(f'STATIONS: "{item}" should look like "Radio 1:RADIO_1AAC_L"')
-        if mount in (known for _, known in stations):
+        if mount in (known for _, known, _ in stations):
             raise ConfigError(f"STATIONS: {mount} is listed twice")
-        stations.append((name, mount))
+        stations.append((name, mount, lookups))
     return tuple(stations)
 
 

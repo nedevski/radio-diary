@@ -519,14 +519,17 @@ h1 + .filters {
   gap: 2px;
 }
 
-/* Changes what is shown, not which songs, so it is apart from the filters */
 .filters .switch {
   display: flex;
   align-items: center;
   gap: 10px;
   min-height: 38px;
-  margin-left: auto;
   cursor: pointer;
+}
+
+/* Changes what is shown, not which songs, so it is apart from the filters */
+.filters .show-ids {
+  margin-left: auto;
 }
 
 .switch input {
@@ -1436,7 +1439,7 @@ summary:hover {
 /* Tablets: the titles need the room more than the IDs do */
 @media (max-width: 900px) {
   .plays td.ids,
-  .filters .switch {
+  .filters .show-ids {
     display: none;
   }
 }
@@ -1672,6 +1675,10 @@ summary:hover {
   .filters label > * {
     width: 100%;
     margin: 0;
+  }
+
+  .filters .switch input {
+    width: 36px;
   }
 
   .filters > select {

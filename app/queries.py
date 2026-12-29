@@ -7,6 +7,12 @@ from pathlib import Path
 
 SONG_COLUMNS = """s.id AS song_id, s.artist, s.title, s.isrc, s.spotify_id, s.deezer_id,
     s.cover_url, s.match_status, s.favorited_at"""
+# Whether a song "s" may be looked up on Spotify: not if only stations without lookups play it
+LOOKED_UP = """(
+    EXISTS (SELECT 1 FROM radio_names ln JOIN plays lp ON lp.radio_name_id = ln.id
+        JOIN stations ls ON ls.id = lp.station_id WHERE ln.song_id = s.id AND ls.spotify_lookups)
+    OR NOT EXISTS (SELECT 1 FROM radio_names ln JOIN plays lp ON lp.radio_name_id = ln.id
+        WHERE ln.song_id = s.id))"""
 # The stations that have a logo, by mount
 LOGOS = {file.stem for file in (Path(__file__).parent / "static" / "logos").glob("*.svg")}
 
@@ -32,11 +38,16 @@ def station_logo(mount: str) -> str | None:
 
 def stations(conn: sqlite3.Connection) -> list[dict]:
     rows = conn.execute(
-        "SELECT id, name, mount, active FROM stations WHERE deleted_at IS NULL "
+        "SELECT id, name, mount, active, spotify_lookups FROM stations WHERE deleted_at IS NULL "
         "ORDER BY sort_order, id"
     )
     return [
-        dict(row) | {"active": bool(row["active"]), "logo": station_logo(row["mount"])}
+        dict(row)
+        | {
+            "active": bool(row["active"]),
+            "spotify_lookups": bool(row["spotify_lookups"]),
+            "logo": station_logo(row["mount"]),
+        }
         for row in rows
     ]
 
@@ -59,7 +70,10 @@ def sync_problems(conn: sqlite3.Connection) -> list[dict]:
 
 
 def pending_songs(conn: sqlite3.Connection) -> int:
-    return conn.execute("SELECT count(*) FROM songs WHERE match_status = 'pending'").fetchone()[0]
+    """How many songs still have to be looked up on Spotify."""
+    return conn.execute(
+        f"SELECT count(*) FROM songs s WHERE s.match_status = 'pending' AND {LOOKED_UP}"  # noqa: S608 - only fixed text
+    ).fetchone()[0]
 
 
 def plays(
@@ -197,18 +211,20 @@ def unmatched_songs(
     hidden: Collection[int] = (),
     pending: bool = False,
 ) -> dict:
-    """Songs that were not found on Spotify, by station and then the most played first.
+    """Songs without a match, by station and then the most played first.
 
     A song is listed once, under the station that plays it most. It is left out if only
-    "hidden" stations play it. "pending" adds the songs that still have to be looked up.
+    "hidden" stations play it. They were not found on Spotify, or are never looked up there.
+    "pending" adds the songs that still have to be looked up.
     """
     counts = conn.execute(
-        """SELECT n.song_id, p.station_id, min(n.id) AS name_id, count(*) AS plays
+        f"""SELECT n.song_id, p.station_id, min(n.id) AS name_id, count(*) AS plays
         FROM songs s JOIN radio_names n ON n.song_id = s.id
         JOIN plays p ON p.radio_name_id = n.id JOIN stations st ON st.id = p.station_id
-        WHERE s.match_status IN ('unmatched', ?) AND st.deleted_at IS NULL
-        GROUP BY n.song_id, p.station_id ORDER BY plays DESC, st.sort_order, st.id""",
-        ("pending" if pending else "unmatched",),
+        WHERE st.deleted_at IS NULL AND (s.match_status = 'unmatched'
+            OR s.match_status = 'pending' AND (? OR NOT {LOOKED_UP}))
+        GROUP BY n.song_id, p.station_id ORDER BY plays DESC, st.sort_order, st.id""",  # noqa: S608 - only fixed text
+        (pending,),
     ).fetchall()
     found: dict[int, dict] = {}
     for row in counts:
