@@ -5,12 +5,14 @@ import logging
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from pathlib import Path
+from string import Template
 from urllib.parse import parse_qs, quote
 
 from fastapi import FastAPI, Request
-from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 
+from app.api import create_api
 from app.auth import COOKIE, SESSION_SECONDS, Auth, safe_next
 from app.config import Settings
 from app.db import Database
@@ -19,7 +21,11 @@ from app.sync import Syncer, seed_stations
 log = logging.getLogger(__name__)
 
 HERE = Path(__file__).parent
-PAGES = {"/": "index", "/login": "login"}
+# Address: (script, title)
+PAGES = {
+    "/": ("dashboard", "Stations"),
+    "/plays": ("plays", "Songs"),
+}
 SECURITY_HEADERS = {
     # Song names come from other services, so scripts may only come from this app.
     "Content-Security-Policy": (
@@ -32,10 +38,11 @@ SECURITY_HEADERS = {
 }
 
 
-def page(name: str) -> Callable[[], FileResponse]:
+def page(file: str, **values: str) -> Callable[[], HTMLResponse]:
     """An endpoint without parameters that serves one fixed page."""
-    path = HERE / "pages" / f"{name}.html"
-    return lambda: FileResponse(path)
+    template = Template((HERE / "pages" / file).read_text(encoding="utf-8"))
+    html = template.substitute(values)
+    return lambda: HTMLResponse(html)
 
 
 def create_app(settings: Settings) -> FastAPI:
@@ -113,8 +120,10 @@ def create_app(settings: Settings) -> FastAPI:
         response.delete_cookie(COOKIE)
         return response
 
-    for path, name in PAGES.items():
-        app.add_api_route(path, page(name), response_class=FileResponse)
+    app.include_router(create_api(settings, db))
+    app.add_api_route("/login", page("login.html"))
+    for path, (script, title) in PAGES.items():
+        app.add_api_route(path, page("page.html", script=script, title=title))
 
     app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
     return app
