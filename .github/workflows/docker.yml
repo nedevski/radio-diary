@@ -12,6 +12,10 @@ on:
       - scripts/**
       - app/**
       - tests/**
+      # The tests check that these match the app
+      - .env.example
+      - docker-compose.yml
+      - .github/workflows/docker.yml
   pull_request:
     paths:
       - Dockerfile
@@ -22,6 +26,10 @@ on:
       - scripts/**
       - app/**
       - tests/**
+      # The tests check that these match the app
+      - .env.example
+      - docker-compose.yml
+      - .github/workflows/docker.yml
 
 permissions:
   contents: read
@@ -39,6 +47,7 @@ jobs:
       - run: docker build --target dev -t dev .
       - run: docker run --rm --user "$(id -u)" -v "$PWD:/workspace" dev sh scripts/check.sh
 
+  # Builds and publishes nothing unless all checks have passed
   image:
     needs: test
     runs-on: ubuntu-latest
