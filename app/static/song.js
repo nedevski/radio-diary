@@ -10,6 +10,7 @@ import {
   isOwner,
   loadMore,
   main,
+  matchButton,
   openPicker,
   page,
   params,
@@ -107,6 +108,7 @@ function idsButton(song) {
 
 /** Everything about the song that is above the graph. */
 function header(song, stations) {
+  const tools = [matchButton(song, { withText: true }), favouriteButton(song), idsButton(song)];
   return el(
     "div",
     { class: "song-title" },
@@ -117,9 +119,14 @@ function header(song, stations) {
       el("h1", {}, titleParts(song.title)),
       el("p", { class: "artist" }, song.artist),
     ),
-    el("div", { class: "group" }, playButton(song), songLinks(song, { withText: true })),
+    el(
+      "div",
+      { class: "group" },
+      playButton(song),
+      songLinks(song, { withText: true }),
+      tools.some(Boolean) && el("div", { class: "song-tools" }, tools),
+    ),
     stations.length > 0 && totals(stations),
-    el("div", { class: "song-icons" }, idsButton(song), favouriteButton(song)),
   );
 }
 

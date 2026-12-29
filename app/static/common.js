@@ -448,8 +448,8 @@ function songAddress(song) {
 }
 
 /**
- * Match button and links. Songs without a match get a Spotify search. In lists, the match button
- * leaves an empty place when it is missing, so that the icons of all songs are in columns.
+ * Links to other sites. Songs without a match get a Spotify search. In lists, the match button is
+ * before them. It leaves an empty place when it is missing, so that the icons are in columns.
  */
 export const songLinks = (song, options) => songElement(song, (current) => links(current, options));
 
@@ -458,9 +458,7 @@ function links(song, { withText = false } = {}) {
   return el(
     "span",
     { class: "links" },
-    withText
-      ? matchButton(song, { withText })
-      : isOwner && el("span", { class: "match-place" }, matchButton(song)),
+    !withText && isOwner && el("span", { class: "match-place" }, matchButton(song)),
     (song.spotify_id && spotifyLink(song.spotify_id, withText)) ||
       (canBePlayed(song) && external(songAddress(song), "search", "Find on Spotify", withText)) ||
       (song.deezer_id && deezerLink(song.deezer_id, withText)) ||

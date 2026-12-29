@@ -616,7 +616,8 @@ As the owner or a visitor, I want the song page to start with a large cover and 
 
 - A song's address is `/song/<GUID>`. The old `/song?id=<GUID>` still opens the song, and changes to the new address.
 - The cover, title and artist are larger. The cover is up to 250 pixels, the size of the images from Deezer.
-- At 1920 × 1080, everything is in one row: the cover, the names with the buttons below them, the total plays above the last play, and the info icon above the star.
+- At 1920 × 1080, everything is in one row: the cover, the names with the buttons below them, and the total plays above the last play.
+- Match, the star and the info icon are together after the links to other sites, in the same shape but without a color.
 - The IDs are behind an info icon, in a tooltip of the app's own. It opens with the mouse, and a click keeps it open. On phones, a tap opens it, where the IDs were hidden before.
 - The Spotify, YouTube and Deezer buttons have the colors of their brands, as they are the main buttons for visitors.
 - **First played** is gone. The rest of the page stays as it is.

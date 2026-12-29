@@ -1291,10 +1291,10 @@ td code {
   content: "";
 }
 
-/* Song page: one row with the cover, the names above the buttons, the numbers and the icons */
+/* Song page: one row with the cover, the names above the buttons, and the numbers */
 .song-title {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   grid-template-rows: 1fr auto auto 1fr;
 }
 
@@ -1347,19 +1347,36 @@ td code {
   white-space: nowrap;
 }
 
-.song-icons {
-  grid-area: 1 / 4 / -1;
-  display: grid;
-  align-content: start;
-  gap: 4px;
-  margin-left: 20px;
+.song-title .group,
+.song-title .links,
+.song-tools {
+  gap: 8px;
+}
+
+/* Match, favourite and IDs: the same shape as the links, without a color of their own */
+.song-tools {
+  display: flex;
+  align-items: center;
+}
+
+.song-tools .icon-button {
+  width: 38px;
+  min-height: 38px;
+  border-radius: 99px;
+  background: var(--fill);
+}
+
+.song-tools .icon-button:hover {
+  background: var(--fill-strong);
+}
+
+.song-tools .with-text {
+  width: auto;
+  padding: 6px 16px 6px 12px;
+  color: var(--text);
 }
 
 /* The links to other sites, in the colors of their brands */
-.song-title .group,
-.song-title .links {
-  gap: 8px;
-}
 
 .song-title .links a {
   min-height: 38px;
@@ -2036,6 +2053,14 @@ summary:hover {
     width: auto;
   }
 
+  .song-title .group :is(a, button) {
+    min-height: 44px;
+  }
+
+  .song-tools .icon-button:not(.with-text) {
+    width: 44px;
+  }
+
   .cover {
     min-height: 0;
   }
@@ -2538,12 +2563,7 @@ summary:hover {
     grid-row: 3;
   }
 
-  .song-icons {
-    grid-area: 1 / 4;
-    margin-left: 8px;
-  }
-
-  .song-title :is(.links .with-text, .primary) {
+  .song-title :is(.with-text, .primary) {
     gap: 5px;
     padding-inline: 10px 13px;
     font-size: 14px;
