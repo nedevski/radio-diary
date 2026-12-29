@@ -93,6 +93,8 @@ If Spotify does not have the ISRC, the song keeps its match and is tried again i
 
 Measured on 330 radio spellings that Spotify had matched: Deezer found 321, of which 248 with the same ISRC. 2 were another version, and both were marked as weak. Without the version checks and the extra search, it was 17 of 308. Of the 31 songs that Spotify did not find, Deezer found none.
 
+**Covers.** Only the link is saved, and browsers load the image from Spotify or Deezer. It has 300 pixels on Spotify and 250 on Deezer, for the lists and the song page. Spotify's cover replaces Deezer's when the song is found there, because Deezer's is often the one of a compilation. The link comes with the song, so covers need no requests of their own.
+
 ## Database
 
 `plays → radio_names → songs` separates what the radio called a song from the song itself. Fixing a wrong match means repointing one name. Play history is never edited.

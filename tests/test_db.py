@@ -2,7 +2,7 @@ import sqlite3
 
 import pytest
 
-from app.db import DAILY_BACKUPS, Database, DatabaseError
+from app.db import DAILY_BACKUPS, MIGRATIONS, Database, DatabaseError
 
 
 def migrations(path, *scripts):
@@ -31,6 +31,21 @@ def test_upgrade_copies_the_old_database_first(tmp_path):
     copy = sqlite3.connect(backup)
     assert copy.execute("SELECT * FROM a").fetchone() == (7,)
     copy.close()
+
+
+def test_saved_covers_become_larger(db):
+    small, deezer = "https://i.scdn.co/image/ab67616d00004851abc", "https://cdn.dzcdn.net/a.jpg"
+    with db.connect() as conn:
+        conn.executemany(
+            """INSERT INTO songs (id, artist, title, main_artist, artist_key, title_key,
+                match_status, cover_url, created_at)
+            VALUES (?, '', '', '', '', '', 'matched', ?, 1)""",
+            [("1", small), ("2", deezer), ("3", None)],
+        )
+        script = next(MIGRATIONS.glob("005_*.sql")).read_text(encoding="utf-8")
+        conn.executescript(script)
+        covers = [row[0] for row in conn.execute("SELECT cover_url FROM songs ORDER BY id")]
+    assert covers == ["https://i.scdn.co/image/ab67616d00001e02abc", deezer, None]
 
 
 def test_failed_upgrade_changes_nothing(tmp_path):

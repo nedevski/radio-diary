@@ -147,6 +147,18 @@ def test_a_better_match_replaces_a_weak_one_when_merging(db):
     assert song["weak"] == 0
 
 
+def test_the_cover_of_spotify_replaces_the_one_of_deezer(db):
+    first, second, third = (add(db, name, "INNUENDO") for name in ("QUEEN", "Q", "KUIN"))
+    assert len({first, second, third}) == 3
+    on_deezer = replace(INNUENDO, cover_url="deezer")
+    on_spotify = replace(track("Queen", "Innuendo", "GB1", "S1"), cover_url="spotify")
+    save(db, first, on_deezer)
+    assert save(db, second, on_spotify) == first  # merged
+    assert songs(db)[0]["cover_url"] == "spotify"
+    assert save(db, third, on_deezer) == first
+    assert [song["cover_url"] for song in songs(db)] == ["spotify"]
+
+
 def test_opening_a_song_adds_its_link(client, db):
     song_id = add(db, "QUEEN", "INNUENDO")
     save(db, song_id, INNUENDO, "manual")

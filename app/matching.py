@@ -157,13 +157,25 @@ def apply_track(
         song_id = existing["id"]
     # A better match replaces a weak one. Otherwise the existing song only gets what it lacks.
     if existing and (weak or not existing["weak"]):
-        # The existing song may only have been known on the other service.
+        # The existing song may only have been known on the other service. Spotify's cover replaces
+        # Deezer's, which is often the one of a compilation.
         conn.execute(
             """UPDATE songs SET isrc = coalesce(isrc, ?), spotify_id = coalesce(spotify_id, ?),
-                deezer_id = coalesce(deezer_id, ?), cover_url = coalesce(cover_url, ?),
+                deezer_id = coalesce(deezer_id, ?),
+                cover_url = CASE WHEN spotify_id IS NULL AND ? IS NOT NULL
+                    THEN coalesce(?, cover_url) ELSE coalesce(cover_url, ?) END,
                 match_status = CASE WHEN ? = 'manual' THEN 'manual' ELSE match_status END
             WHERE id = ?""",
-            (track.isrc, track.id, track.deezer_id, track.cover_url, status, song_id),
+            (
+                track.isrc,
+                track.id,
+                track.deezer_id,
+                track.id,
+                track.cover_url,
+                track.cover_url,
+                status,
+                song_id,
+            ),
         )
         return song_id
     conn.execute(

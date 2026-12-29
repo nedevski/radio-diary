@@ -19,6 +19,7 @@ TOKEN_URL = "https://accounts.spotify.com/api/token"  # noqa: S105 - an address,
 API_URL = "https://api.spotify.com/v1"
 MARKET = "BG"
 SECONDS_BETWEEN_CALLS = 1.0
+COVER_PIXELS = 250  # as large as the song page shows them
 TRACK_LINK = re.compile(
     r"(?:https?://open\.spotify\.com/(?:intl-[a-z-]+/)?(?:embed/)?track/|spotify:track:)?"
     r"([A-Za-z0-9]{22})(?:[/?#].*)?"
@@ -68,16 +69,21 @@ def release_year(date: str | None) -> int | None:
     return int(year) if year.isdecimal() and int(year) else None
 
 
+def cover(images: list[dict]) -> str | None:
+    """The smallest image that is sharp on the song page, normally the one with 300 pixels."""
+    by_size = sorted(images, key=lambda image: image.get("width") or 0)
+    large = (image for image in by_size if (image.get("width") or 0) >= COVER_PIXELS)
+    return next(large, by_size[-1] if by_size else {}).get("url")
+
+
 def parse_track(data: dict) -> Track:
     album = data.get("album") or {}
-    images = album.get("images") or []
-    smallest = min(images, key=lambda image: image.get("width") or 0, default={})
     return Track(
         id=data["id"],
         artists=tuple(artist["name"] for artist in data["artists"]),
         title=data["name"],
         isrc=clean_isrc((data.get("external_ids") or {}).get("isrc")),
-        cover_url=smallest.get("url"),
+        cover_url=cover(album.get("images") or []),
         album=album.get("name"),
         year=release_year(album.get("release_date")),
         duration_s=round(data["duration_ms"] / 1000) if data.get("duration_ms") else None,

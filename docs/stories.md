@@ -41,6 +41,7 @@ In order of implementation. Each story ends with something that runs. It is comm
 | 26 | Stats by date, and graphs on the admin page | Done |
 | 27 | Larger header on the song page | Done |
 | 28 | Favourites in the user menu | Done |
+| 30 | Larger saved covers | Done |
 
 Deploy story 2 as soon as it works. The feeds only go back about two hours, so history starts on that day.
 
@@ -624,7 +625,7 @@ As the owner or a visitor, I want the song page to start with a large cover and 
 
 **Decided**
 
-- The saved Spotify covers have only 64 pixels. The song page loads the same cover with 300 pixels from Spotify, and uses the small one if that fails. The lists keep the small one.
+- Changed in story 30: the saved Spotify covers have only 64 pixels. The song page loads the same cover with 300 pixels from Spotify, and uses the small one if that fails. The lists keep the small one.
 
 ## 28. Favourites in the user menu
 
@@ -632,3 +633,17 @@ As the owner, I want all my own pages in one menu, so that the header is calmer.
 
 - **Favourites** is the first entry of the menu under the username. The star in the header is gone.
 - Every entry of the menu has an icon: Favourites, Match songs, Admin and Log out.
+
+## 30. Larger saved covers
+
+As the owner or a visitor, I want every cover to be sharp, so that songs look the same whichever service found them.
+
+- New matches from Spotify save the link to the cover with 300 pixels instead of 64. Deezer's have 250, as before.
+- An upgrade of the database changes the saved Spotify links once. They would not change by themselves, as these songs are not looked up again.
+- A song from Deezer gets Spotify's cover when it is found there, also if two songs are merged.
+- The song page and the lists use the same image.
+
+**Decided**
+
+- Spotify's cover is preferred: of 6 songs on both services, 3 had the cover of a compilation on Deezer.
+- The lists load more: about 41 KB for a cover from Spotify instead of 3 KB. A second link with a small image is not worth it, as covers only load when they are near the screen.

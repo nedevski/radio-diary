@@ -39,18 +39,6 @@ const onsaved = (saved) => {
   else location.href = `song/${saved.id}`;
 };
 
-/** Up to 250 pixels, the size of Deezer's covers. */
-function largeCover({ cover_url: saved }) {
-  if (!saved) return false;
-  // Spotify's saved covers have 64 pixels. The same cover with 300 has another start of its name.
-  const src = saved.replace("/ab67616d00004851", "/ab67616d00001e02");
-  const image = el("img", { src, alt: "", width: 250, height: 250 });
-  if (src !== saved) {
-    image.addEventListener("error", () => image.setAttribute("src", saved), { once: true });
-  }
-  return image;
-}
-
 /** An icon with the IDs of the song. They stay open after a click, so that they can be copied. */
 function idsButton(song) {
   const ids = [
@@ -112,7 +100,7 @@ function header(song, stations) {
   return el(
     "div",
     { class: "song-title" },
-    largeCover(song),
+    song.cover_url && el("img", { src: song.cover_url, alt: "", width: 250, height: 250 }),
     el(
       "div",
       { class: "song-names" },

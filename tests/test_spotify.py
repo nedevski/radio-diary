@@ -16,13 +16,28 @@ TRACK = {
     "name": "Numb",
     "artists": [{"name": "Linkin Park"}],
     "external_ids": {"isrc": "uswb10300474"},
-    "album": {"images": [{"url": "big", "width": 640}, {"url": "small", "width": 64}]},
+    "album": {
+        "images": [
+            {"url": "big", "width": 640},
+            {"url": "medium", "width": 300},
+            {"url": "small", "width": 64},
+        ]
+    },
 }
 
 
 @pytest.fixture(autouse=True)
 def no_waiting(monkeypatch):
     monkeypatch.setattr(spotify, "SECONDS_BETWEEN_CALLS", 0)
+
+
+@pytest.mark.parametrize(
+    ("widths", "chosen"),
+    [([640, 300, 64], 300), ([640, 64], 640), ([64, 160], 160), ([None], None)],
+)
+def test_cover_size(widths, chosen):
+    assert spotify.cover([{"url": width, "width": width} for width in widths]) == chosen
+    assert spotify.cover([]) is None
 
 
 def client(*answers):
@@ -45,7 +60,7 @@ def test_search():
         httpx.Response(200, json={"tracks": {"items": []}}),
     )
     assert api.search("Linkin Park & Numb") == [
-        Track(TRACK["id"], ("Linkin Park",), "Numb", "USWB10300474", "small")
+        Track(TRACK["id"], ("Linkin Park",), "Numb", "USWB10300474", "medium")
     ]
     assert api.search("x") == []
     assert len(requests) == 3  # one token for both searches
