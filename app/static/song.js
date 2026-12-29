@@ -1,0 +1,173 @@
+import { playsChart } from "./chart.js";
+import {
+  api,
+  el,
+  formatDate,
+  formatMoment,
+  formatNumber,
+  formatTime,
+  loadMore,
+  main,
+  params,
+  plural,
+  query,
+  show,
+  songLinks,
+} from "./common.js";
+
+const SIZES = [
+  ["day", "Daily"],
+  ["week", "Weekly"],
+  ["month", "Monthly"],
+];
+const id = params.get("id") ?? "";
+
+function title(song) {
+  const ids = [
+    ["ISRC", song.isrc],
+    ["Spotify", song.spotify_id],
+  ].filter(([, value]) => value);
+  return el(
+    "div",
+    { class: "song-title" },
+    song.cover_url && el("img", { src: song.cover_url, alt: "", width: 64, height: 64 }),
+    el(
+      "div",
+      {},
+      el("h1", {}, song.title),
+      el("span", { class: "muted" }, song.artist),
+      ids.length > 0 &&
+        el(
+          "span",
+          { class: "ids muted" },
+          ids.map(([label, value]) => el("span", {}, `${label} `, el("code", {}, value))),
+        ),
+    ),
+    songLinks(song),
+  );
+}
+
+const tile = (label, value, note) =>
+  el(
+    "div",
+    { class: "card tile" },
+    el("span", { class: "muted" }, label),
+    el("strong", {}, value),
+    note && el("span", { class: "muted" }, note),
+  );
+
+function totals(stations) {
+  const plays = stations.reduce((sum, station) => sum + station.plays, 0);
+  const first = stations.reduce((a, b) => (b.first_played < a.first_played ? b : a));
+  const last = stations.reduce((a, b) => (b.last_played > a.last_played ? b : a));
+  const counts = stations.map(({ name, plays: count }) => `${name} ${formatNumber(count)}`);
+  return el(
+    "div",
+    { class: "tiles" },
+    tile("Plays", formatNumber(plays), counts.join(" · ")),
+    tile(
+      "First played",
+      formatDate(first.first_played),
+      `${formatTime(first.first_played)}, ${first.name}`,
+    ),
+    tile(
+      "Last played",
+      formatDate(last.last_played),
+      `${formatTime(last.last_played)}, ${last.name}`,
+    ),
+  );
+}
+
+function graph() {
+  const content = el("div");
+  const sizes = el(
+    "div",
+    { class: "choices", role: "group", "aria-label": "Bars" },
+    SIZES.map(([value, name]) =>
+      el("button", { type: "button", "data-value": value, onclick: () => load(value) }, name),
+    ),
+  );
+  let chart;
+  let request = 0;
+  const load = (bucket) => {
+    const current = ++request;
+    return show(content, async () => {
+      const data = await api(`stats${query({ song: id, range: "lifetime", bucket })}`);
+      if (current !== request) return;
+      for (const button of sizes.children) {
+        button.setAttribute("aria-pressed", button.dataset.value === data.bucket);
+        button.disabled = !data.allowed_buckets.includes(button.dataset.value);
+      }
+      chart?.destroy();
+      chart = playsChart(data, { details: false });
+      content.replaceChildren(chart.container);
+    });
+  };
+  load();
+  return el(
+    "section",
+    { class: "card" },
+    el("div", { class: "card-title" }, el("h2", {}, "Plays over time"), sizes),
+    content,
+  );
+}
+
+function history() {
+  const card = el("section", { class: "card" });
+  show(card, async () => {
+    const fetchPage = (before) => api(`plays${query({ song: id, before })}`);
+    const body = el("tbody");
+    const footer = loadMore(await fetchPage(), fetchPage, ({ plays }) =>
+      body.append(
+        ...plays.map(({ started_at, station }) =>
+          el(
+            "tr",
+            {},
+            el("td", { class: "time" }, formatMoment(started_at)),
+            el("td", {}, station),
+          ),
+        ),
+      ),
+    );
+    card.replaceChildren(
+      el("h2", {}, "Every play"),
+      el(
+        "table",
+        {},
+        el(
+          "thead",
+          {},
+          el("tr", {}, el("th", { scope: "col" }, "Time"), el("th", { scope: "col" }, "Station")),
+        ),
+        body,
+      ),
+      footer,
+    );
+  });
+  return card;
+}
+
+function names(entries) {
+  return el(
+    "section",
+    { class: "card" },
+    el("h2", {}, "Names on the radio"),
+    el(
+      "ul",
+      { class: "names" },
+      entries.map(({ artist, title: name, plays }) =>
+        el("li", {}, `${artist} - ${name} `, el("span", { class: "muted" }, plural(plays, "play"))),
+      ),
+    ),
+  );
+}
+
+show(main, async () => {
+  if (!/^\d{1,15}$/.test(id)) throw new Error("This address has no song.");
+  const { song, stations, names: radioNames } = await api(`songs/${id}`);
+  document.title = `${song.title} · Radio songs`;
+  main.replaceChildren(title(song));
+  if (stations.length) main.append(totals(stations), graph(), history());
+  else main.append(el("p", { class: "muted" }, "No current station has played this song."));
+  main.append(names(radioNames));
+});

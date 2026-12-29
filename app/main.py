@@ -28,6 +28,8 @@ PAGES = {
     "/": ("dashboard", "Stations"),
     "/plays": ("plays", "Songs"),
     "/stats": ("stats", "Stats"),
+    "/song": ("song", "Song"),
+    "/favourites": ("favourites", "Favourites"),
 }
 SECURITY_HEADERS = {
     # Song names come from other services, so scripts may only come from this app.

@@ -4,11 +4,13 @@ from datetime import date, datetime, timedelta
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, HTTPException, Query
+from pydantic import BaseModel
 
 from app import queries, stats
 from app.config import Settings
 from app.db import Database
 from app.matching import Matcher
+from app.sync import now_ms
 
 Cursor = Annotated[str | None, Query(pattern=r"^[0-9]{1,15}_[0-9]{1,15}$")]
 Limit = Annotated[int, Query(ge=1, le=100)]
@@ -16,6 +18,12 @@ Start = Annotated[date | None, Query(alias="from")]
 End = Annotated[date | None, Query(alias="to")]
 RangeName = Literal["week", "month", "3months", "6months", "year", "lifetime"]
 BucketSize = Literal["day", "week", "month"]
+
+NO_SONG = "This song does not exist. It may have been merged with another spelling."
+
+
+class Favourite(BaseModel):
+    favourite: bool
 
 
 def parse_cursor(cursor: str | None) -> tuple[int, int] | None:
@@ -58,6 +66,7 @@ def create_api(settings: Settings, db: Database, matcher: Matcher) -> APIRouter:
     def plays(
         station: int | None = None,
         day: date | None = None,
+        song: int | None = None,
         before: Cursor = None,
         limit: Limit = 100,
     ) -> dict:
@@ -67,6 +76,7 @@ def create_api(settings: Settings, db: Database, matcher: Matcher) -> APIRouter:
                 conn,
                 station_id=station,
                 day=day.isoformat() if day else None,
+                song_id=song,
                 before=parse_cursor(before),
                 limit=limit,
             )
@@ -161,5 +171,25 @@ def create_api(settings: Settings, db: Database, matcher: Matcher) -> APIRouter:
                 "new_songs": stats.new_songs(conn, station, period),
                 "heatmap": stats.heatmap(conn, station, period),
             }
+
+    @api.get("/songs/{song_id}")
+    def song_details(song_id: int) -> dict:
+        with db.connect() as conn:
+            details = queries.song_details(conn, song_id)
+        if details is None:
+            raise HTTPException(404, NO_SONG)
+        return details
+
+    @api.put("/songs/{song_id}/favourite")
+    def set_favourite(song_id: int, choice: Favourite) -> dict:
+        with db.connect() as conn:
+            if not queries.set_favourite(conn, song_id, now_ms() if choice.favourite else None):
+                raise HTTPException(404, NO_SONG)
+        return {"favourite": choice.favourite}
+
+    @api.get("/favourites")
+    def favourites() -> dict:
+        with db.connect() as conn:
+            return {"favourites": queries.favourites(conn)}
 
     return api

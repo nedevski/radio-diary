@@ -20,7 +20,7 @@ In order of implementation. Each story ends with something that runs. It is comm
 | 5 | Station dashboard | Done |
 | 6 | Stats page and graph | Done |
 | 7 | Stats insights | Done |
-| 8 | Song page and favourites | To do |
+| 8 | Song page and favourites | Done |
 | 9 | Manage stations | To do |
 | 10 | Manage matches and sync health | To do |
 

@@ -1,11 +1,11 @@
 import { period, playsChart } from "./chart.js";
 import {
-  actionButton,
   api,
   el,
   formatDate,
   formatDay,
   formatNumber,
+  loadMore,
   main,
   params,
   percent,
@@ -189,16 +189,9 @@ function showSongs(first, fetchPage) {
     return;
   }
   const list = rankedList();
-  const footer = el("div", { class: "more" });
-  const add = (page) => {
+  const footer = loadMore(first, fetchPage, (page) => {
     list.add(page.songs.map(({ song, plays }) => [songName(song), plays, songLinks(song)]));
-    footer.replaceChildren(
-      page.next
-        ? actionButton("Load more", async () => add(await fetchPage(page.next)))
-        : el("span", { class: "muted" }, "That's everything."),
-    );
-  };
-  add(first);
+  });
   songs.replaceChildren(title, list.element, footer);
 }
 

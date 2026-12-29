@@ -1,11 +1,11 @@
 import {
-  actionButton,
   addDays,
   api,
   el,
   formatDate,
   formatDay,
   formatTime,
+  loadMore,
   main,
   params,
   query,
@@ -90,17 +90,7 @@ async function load() {
 
   await show(results, async () => {
     const body = el("tbody");
-    const footer = el("div", { class: "more" });
     const fetchPage = (before) => api(`plays${query({ ...filters, before })}`);
-
-    const add = (page) => {
-      body.append(...page.plays.map(row));
-      footer.replaceChildren(
-        page.next
-          ? actionButton("Load more", async () => add(await fetchPage(page.next)))
-          : el("span", { class: "muted" }, "That's everything."),
-      );
-    };
 
     const page = await fetchPage();
     if (current !== request) return; // the filters changed in the meantime
@@ -109,7 +99,7 @@ async function load() {
       results.replaceChildren(el("p", { class: "muted" }, `No songs${when}.`));
       return;
     }
-    add(page);
+    const footer = loadMore(page, fetchPage, ({ plays }) => body.append(...plays.map(row)));
     results.replaceChildren(
       el(
         "div",

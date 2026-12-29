@@ -1,6 +1,7 @@
 import {
   api,
   el,
+  favouriteButton,
   formatTime,
   main,
   params,
@@ -48,7 +49,7 @@ function recent(plays) {
 
 function top(title, songs, stats) {
   const list = rankedList();
-  list.add(songs.map(({ song, plays }) => [songName(song), plays]));
+  list.add(songs.map(({ song, plays }) => [songName(song), plays, favouriteButton(song)]));
   return el(
     "section",
     { class: "card" },

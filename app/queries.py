@@ -99,3 +99,69 @@ def plays(
         ],
         "next": f"{rows[-1]['started_at']}_{rows[-1]['id']}" if more else None,
     }
+
+
+def song_details(conn: sqlite3.Connection, song_id: int) -> dict | None:
+    """A song with its plays per station and the names the radio uses for it."""
+    row = conn.execute(
+        f"SELECT {SONG_COLUMNS} FROM songs s WHERE s.id = ?",  # noqa: S608 - only fixed text
+        (song_id,),
+    ).fetchone()
+    if row is None:
+        return None
+    played = conn.execute(
+        """SELECT st.id, st.name, count(*) AS plays,
+            min(p.started_at) AS first_played, max(p.started_at) AS last_played
+        FROM radio_names n JOIN plays p ON p.radio_name_id = n.id
+        JOIN stations st ON st.id = p.station_id
+        WHERE n.song_id = ? AND st.deleted_at IS NULL
+        GROUP BY st.id ORDER BY plays DESC, st.sort_order, st.id""",
+        (song_id,),
+    )
+    names = conn.execute(
+        """SELECT n.id, n.artist_raw AS artist, n.title_raw AS title,
+            (SELECT count(*) FROM plays p JOIN stations st ON st.id = p.station_id
+                WHERE p.radio_name_id = n.id AND st.deleted_at IS NULL) AS plays
+        FROM radio_names n WHERE n.song_id = ? ORDER BY plays DESC, n.id""",
+        (song_id,),
+    )
+    return {
+        "song": song(row),
+        "stations": [dict(station) for station in played],
+        "names": [dict(name) for name in names],
+    }
+
+
+def favourites(conn: sqlite3.Connection) -> list[dict]:
+    """Favourite songs, the latest played first, with when and where that was."""
+    rows = conn.execute(
+        f"""WITH played AS (
+            SELECT n.song_id, p.started_at, st.name AS station, count(*) OVER song AS plays,
+                row_number() OVER (song ORDER BY p.started_at DESC, p.id DESC) AS number
+            FROM songs f JOIN radio_names n ON n.song_id = f.id
+            JOIN plays p ON p.radio_name_id = n.id
+            JOIN stations st ON st.id = p.station_id
+            WHERE f.favorited_at IS NOT NULL AND st.deleted_at IS NULL
+            WINDOW song AS (PARTITION BY n.song_id)
+        )
+        SELECT t.started_at, t.station, coalesce(t.plays, 0) AS plays, {SONG_COLUMNS}
+        FROM songs s LEFT JOIN played t ON t.song_id = s.id AND t.number = 1
+        WHERE s.favorited_at IS NOT NULL
+        ORDER BY t.started_at DESC, s.id"""  # noqa: S608 - only fixed text
+    )
+    return [
+        {
+            "song": song(row),
+            "plays": row["plays"],
+            "last_played": row["started_at"],
+            "station": row["station"],
+        }
+        for row in rows
+    ]
+
+
+def set_favourite(conn: sqlite3.Connection, song_id: int, now: int | None) -> bool:
+    """Save when the song became a favourite, or None. Returns False if there is no such song."""
+    return bool(
+        conn.execute("UPDATE songs SET favorited_at = ? WHERE id = ?", (now, song_id)).rowcount
+    )

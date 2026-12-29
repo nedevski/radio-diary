@@ -4,6 +4,7 @@ const PAGES = [
   ["./", "Stations"],
   ["plays", "Songs"],
   ["stats", "Stats"],
+  ["favourites", "Favourites"],
 ];
 
 export const main = document.querySelector("main");
@@ -212,12 +213,40 @@ function play(song) {
   document.body.append(player);
 }
 
-/** Play button and direct Spotify link if the song is matched, otherwise search links. */
+/** A star that is filled for favourites. All stars of the same song change together. */
+export function favouriteButton(song) {
+  const update = (button, on) => {
+    button.textContent = on ? "★" : "☆";
+    button.setAttribute("aria-pressed", on);
+    button.title = on ? "Remove from favourites" : "Add to favourites";
+  };
+  const button = actionButton(
+    "",
+    async () => {
+      const wanted = button.getAttribute("aria-pressed") !== "true";
+      await api(`songs/${song.id}/favourite`, { method: "PUT", body: { favourite: wanted } });
+      song.favourite = wanted;
+      for (const star of document.querySelectorAll(`.favourite[data-song="${song.id}"]`)) {
+        update(star, wanted);
+      }
+    },
+    {
+      class: "favourite",
+      "data-song": song.id,
+      "aria-label": `Favourite: ${song.artist} - ${song.title}`,
+    },
+  );
+  update(button, song.favourite);
+  return button;
+}
+
+/** Star, play button and Spotify link if the song is matched, otherwise search links. */
 export function songLinks(song) {
   const search = encodeURIComponent(`${song.artist} ${song.title}`);
   return el(
     "span",
     { class: "links" },
+    favouriteButton(song),
     song.spotify_id &&
       el(
         "button",
@@ -240,9 +269,24 @@ export function songName(song) {
   return el(
     "span",
     { class: "song" },
-    el("span", { class: "title" }, song.title),
+    el("a", { class: "title", href: `song?id=${song.id}` }, song.title),
     el("span", { class: "muted" }, song.artist),
   );
+}
+
+/** Show the first page of a list and a "Load more" button for the rest. */
+export function loadMore(first, fetchPage, addRows) {
+  const footer = el("div", { class: "more" });
+  const add = (page) => {
+    addRows(page);
+    footer.replaceChildren(
+      page.next
+        ? actionButton("Load more", async () => add(await fetchPage(page.next)))
+        : el("span", { class: "muted" }, "That's everything."),
+    );
+  };
+  add(first);
+  return footer;
 }
 
 /** A numbered list with a bar for each count. The first entry has the highest count. */
