@@ -84,6 +84,6 @@ Then start the app again with `docker compose up -d` from the folder with `docke
 docker compose pull && docker compose up -d
 ```
 
-To go back to an older version, set `IMAGE_TAG` in `.env` to a commit ID from Docker Hub and run the same command. If the app then says the database is newer than the app, restore the `before-upgrade` copy from that day. Plays saved since the upgrade are lost.
+To go back to an older version, replace `latest` in `docker-compose.yml` with a commit ID from Docker Hub and run the same command. If the app then says the database is newer than the app, restore the `before-upgrade` copy from that day. Plays saved since the upgrade are lost.
 
 After changing `.env`, run `docker compose up -d`. A plain `restart` does not read the new values.

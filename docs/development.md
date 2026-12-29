@@ -31,7 +31,7 @@ Both are also VS Code tasks.
 
 Do this before pushing. Run it on your computer, not inside the dev container, which has no access to Docker.
 
-In `.env`, set `DATA_PATH=./data` and a free `HOST_PORT`. `DOCKERHUB_USERNAME` can be any name.
+In `.env`, set `DATA_PATH=./data` and a free `HOST_PORT`.
 
 ```sh
 docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build
