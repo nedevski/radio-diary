@@ -17,6 +17,7 @@ import {
   songElement,
   songLinks,
   songName,
+  stationName,
   stationSelect,
   status,
 } from "./common.js";
@@ -75,14 +76,14 @@ function ids(radioId, song) {
   );
 }
 
-function row({ started_at, station: name, radio_id, radio_name, song }) {
+function row({ started_at, station_id: id, station: name, radio_id, radio_name, song }) {
   return el(
     "tr",
     {},
     el("td", { class: "time muted" }, formatTime(started_at)),
     isOwner && el("td", { class: "star" }, favouriteButton(song)),
     el("td", { class: "name", title: `On the radio: ${radio_name}` }, songName(song)),
-    el("td", { class: "station" }, name),
+    el("td", { class: "station" }, stationName({ id, name })),
     songElement(song, (current) => ids(radio_id, current)),
     el("td", {}, songLinks(song)),
   );

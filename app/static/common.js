@@ -279,6 +279,20 @@ export async function refreshStatus() {
 /** Today in the app's timezone, by the clock of this computer: "2026-12-29". */
 export const todayNow = () => new Intl.DateTimeFormat("en-CA", { timeZone }).format();
 
+/** A station's name after its logo, if it has one. The logo is looked up if it is not given. */
+export function stationName({
+  id,
+  name,
+  logo = status.stations.find((station) => station.id === id)?.logo,
+}) {
+  return el(
+    "span",
+    { class: "station-name" },
+    logo && el("img", { src: logo, alt: "", width: 24, height: 24 }),
+    name,
+  );
+}
+
 export function stationSelect(selected, onchange) {
   return el(
     "select",

@@ -3,9 +3,12 @@
 import sqlite3
 from collections import Counter
 from collections.abc import Collection
+from pathlib import Path
 
 SONG_COLUMNS = """s.id AS song_id, s.artist, s.title, s.isrc, s.spotify_id, s.deezer_id,
     s.cover_url, s.match_status, s.favorited_at"""
+# The stations that have a logo, by mount
+LOGOS = {file.stem for file in (Path(__file__).parent / "static" / "logos").glob("*.svg")}
 
 
 def song(row: sqlite3.Row) -> dict:
@@ -22,12 +25,20 @@ def song(row: sqlite3.Row) -> dict:
     }
 
 
+def station_logo(mount: str) -> str | None:
+    """The address of the logo that comes with the app. Only the default stations have one."""
+    return f"static/logos/{mount}.svg" if mount in LOGOS else None
+
+
 def stations(conn: sqlite3.Connection) -> list[dict]:
     rows = conn.execute(
         "SELECT id, name, mount, active FROM stations WHERE deleted_at IS NULL "
         "ORDER BY sort_order, id"
     )
-    return [dict(row) | {"active": bool(row["active"])} for row in rows]
+    return [
+        dict(row) | {"active": bool(row["active"]), "logo": station_logo(row["mount"])}
+        for row in rows
+    ]
 
 
 def last_sync(conn: sqlite3.Connection) -> int | None:
@@ -144,7 +155,8 @@ def favourites(conn: sqlite3.Connection) -> list[dict]:
     """Favourite songs, the latest played first, with when and where that was."""
     rows = conn.execute(
         f"""WITH played AS (
-            SELECT n.song_id, p.started_at, st.name AS station, count(*) OVER song AS plays,
+            SELECT n.song_id, p.started_at, st.id AS station_id, st.name AS station,
+                count(*) OVER song AS plays,
                 row_number() OVER (song ORDER BY p.started_at DESC, p.id DESC) AS number
             FROM songs f JOIN radio_names n ON n.song_id = f.id
             JOIN plays p ON p.radio_name_id = n.id
@@ -152,7 +164,8 @@ def favourites(conn: sqlite3.Connection) -> list[dict]:
             WHERE f.favorited_at IS NOT NULL AND st.deleted_at IS NULL
             WINDOW song AS (PARTITION BY n.song_id)
         )
-        SELECT t.started_at, t.station, coalesce(t.plays, 0) AS plays, {SONG_COLUMNS}
+        SELECT t.started_at, t.station_id, t.station, coalesce(t.plays, 0) AS plays,
+            {SONG_COLUMNS}
         FROM songs s LEFT JOIN played t ON t.song_id = s.id AND t.number = 1
         WHERE s.favorited_at IS NOT NULL
         ORDER BY t.started_at DESC, s.id"""  # noqa: S608 - only fixed text
@@ -162,6 +175,7 @@ def favourites(conn: sqlite3.Connection) -> list[dict]:
             "song": song(row),
             "plays": row["plays"],
             "last_played": row["started_at"],
+            "station_id": row["station_id"],
             "station": row["station"],
         }
         for row in rows

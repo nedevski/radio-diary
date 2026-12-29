@@ -662,6 +662,18 @@ button.cover:is(:hover, :focus-visible)::after {
   color: var(--star);
 }
 
+/* Stations */
+.station-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  vertical-align: middle;
+}
+
+.station-name img {
+  flex: none;
+}
+
 /* Lists */
 .section-title {
   display: flex;
@@ -1195,6 +1207,15 @@ summary:hover {
   box-shadow: inset 0 0 0 1px var(--line);
   color: var(--muted);
   text-decoration: line-through;
+}
+
+/* The line of the button does not reach into it */
+.toggle[aria-pressed="false"] .station-name {
+  text-decoration: line-through;
+}
+
+.toggle[aria-pressed="false"] img {
+  opacity: 0.4;
 }
 
 .match-header {
@@ -1780,6 +1801,15 @@ summary:hover {
     padding-left: 110px;
     color: var(--muted);
     font-size: 13px;
+  }
+
+  .plays .station-name {
+    gap: 6px;
+  }
+
+  .plays .station-name img {
+    width: 16px;
+    height: 16px;
   }
 
   .plays td.star ~ td.station {

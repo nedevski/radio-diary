@@ -29,6 +29,7 @@ In order of implementation. Each story ends with something that runs. It is comm
 | 14 | Polish before going public | Done, the pipeline has not run on GitHub yet |
 | 15 | Debug page | Done |
 | 16 | New name and footer | Done, the version appears after the first run on GitHub |
+| 17 | Station logos | Done |
 
 Deploy story 2 as soon as it works. The feeds only go back about two hours, so history starts on that day.
 
@@ -443,3 +444,11 @@ As the owner, I want the product to be called Radio Diary, and a footer that say
 **Decided**
 
 - Visitors can see the version too.
+
+## 17. Station logos
+
+As the owner, I want to see the logos of the radio stations, so that I recognise them at a glance.
+
+- The five default stations have a logo with the same square shape, saved in the app and named after the mount.
+- The logos are next to the names of the stations on the dashboard, the song list, the song page, Favourites, Match songs and Admin.
+- A station without a logo only shows its name.

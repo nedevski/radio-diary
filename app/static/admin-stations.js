@@ -9,6 +9,7 @@ import {
   formatTime,
   plural,
   show,
+  stationName,
 } from "./common.js";
 
 const save = (path, method, body) => api(`admin/stations${path}`, { method, body });
@@ -44,7 +45,12 @@ export function stations() {
     return el(
       "tr",
       {},
-      el("td", {}, el("strong", {}, name), !active && el("span", { class: "muted" }, " · paused")),
+      el(
+        "td",
+        {},
+        el("strong", {}, stationName(station)),
+        !active && el("span", { class: "muted" }, " · paused"),
+      ),
       el("td", {}, el("code", {}, mount)),
       el(
         "td",
@@ -166,12 +172,17 @@ function gapSummary(gaps) {
 }
 
 function healthRow(station) {
-  const { name, active, last_ok, error, failures, gaps, songs, matched } = station;
+  const { active, last_ok, error, failures, gaps, songs, matched } = station;
   const share = songs ? ` (${Math.floor((matched / songs) * 100)}%)` : "";
   return el(
     "tr",
     {},
-    el("td", {}, el("strong", {}, name), !active && el("span", { class: "muted" }, " · paused")),
+    el(
+      "td",
+      {},
+      el("strong", {}, stationName(station)),
+      !active && el("span", { class: "muted" }, " · paused"),
+    ),
     el(
       "td",
       { "data-label": "Last sync" },

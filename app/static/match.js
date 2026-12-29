@@ -1,10 +1,10 @@
 // Going through the unidentified songs one by one.
 
-import { api, el, main, plural, query, show, songName, status } from "./common.js";
+import { api, el, main, plural, query, show, songName, stationName, status } from "./common.js";
 import { fetchSuggestions, picker } from "./picker.js";
 
 const HIDDEN = "match-hidden-stations";
-const stationNames = new Map(status.stations.map(({ id, name }) => [id, name]));
+const stations = new Map(status.stations.map((station) => [station.id, station]));
 
 const count = el("p", { class: "muted", "aria-live": "polite" });
 const filter = el("div", { class: "filters", role: "group", "aria-label": "Stations" });
@@ -65,7 +65,8 @@ function stationFilter(counts) {
             start();
           },
         },
-        `${stationNames.get(id)} `,
+        stationName(stations.get(id)),
+        " ",
         el("span", { class: "muted" }, songs),
       ),
     ),
@@ -117,7 +118,12 @@ function draw() {
         el("h2", { tabindex: -1 }, song.title),
         el("span", { class: "muted" }, song.artist),
       ),
-      el("span", { class: "muted" }, `${stationNames.get(station_id)} · ${plural(plays, "play")}`),
+      el(
+        "span",
+        { class: "muted" },
+        stationName(stations.get(station_id)),
+        ` · ${plural(plays, "play")}`,
+      ),
     ),
     picker({
       nameId: name_id,
@@ -154,11 +160,11 @@ function draw() {
 function drawList() {
   const waiting = queue.slice(1);
   const groups = status.stations
-    .map(({ id, name }) => [name, waiting.filter(({ station_id }) => station_id === id)])
+    .map((station) => [station, waiting.filter(({ station_id }) => station_id === station.id)])
     .filter(([, entries]) => entries.length);
   list.replaceChildren(
-    ...groups.flatMap(([name, entries]) => [
-      el("h2", {}, name),
+    ...groups.flatMap(([station, entries]) => [
+      el("h2", {}, stationName(station)),
       el(
         "ul",
         { class: "recent" },

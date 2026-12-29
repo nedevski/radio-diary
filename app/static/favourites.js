@@ -8,18 +8,25 @@ import {
   show,
   songLinks,
   songName,
+  stationName,
 } from "./common.js";
 
 const results = el("section", {});
 main.append(el("h1", {}, "Favourites"), results);
 
-const row = ({ song, plays, last_played, station }) =>
+const row = ({ song, plays, last_played, station_id, station }) =>
   el(
     "tr",
     {},
     el("td", { class: "star" }, favouriteButton(song)),
     el("td", {}, songName(song)),
-    el("td", {}, last_played ? `${formatMoment(last_played)}, ${station}` : "Not played"),
+    el(
+      "td",
+      {},
+      last_played
+        ? [formatMoment(last_played), el("br"), stationName({ id: station_id, name: station })]
+        : "Not played",
+    ),
     el("td", {}, plural(plays, "play")),
     el("td", {}, songLinks(song)),
   );

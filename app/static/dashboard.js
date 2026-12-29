@@ -12,6 +12,7 @@ import {
   show,
   songLinks,
   songName,
+  stationName,
   status,
   todayNow,
 } from "./common.js";
@@ -128,8 +129,15 @@ if (station) {
       el(
         "nav",
         { class: "tabs", "aria-label": "Stations" },
-        stations.map(({ id, name }) =>
-          el("a", { href: `./?station=${id}`, "aria-current": id === station.id && "page" }, name),
+        stations.map((entry) =>
+          el(
+            "a",
+            {
+              href: `./?station=${entry.id}`,
+              "aria-current": entry.id === station.id && "page",
+            },
+            stationName(entry),
+          ),
         ),
       ),
       el("h1", { class: "visually-hidden" }, station.name),

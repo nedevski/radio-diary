@@ -17,6 +17,7 @@ import {
   query,
   show,
   songLinks,
+  stationName,
   titleParts,
 } from "./common.js";
 
@@ -136,12 +137,12 @@ function history() {
     const body = el("tbody");
     const footer = loadMore(await fetchPage(), fetchPage, ({ plays }) =>
       body.append(
-        ...plays.map(({ started_at, station }) =>
+        ...plays.map(({ started_at, station_id, station }) =>
           el(
             "tr",
             {},
             el("td", { class: "time" }, formatMoment(started_at)),
-            el("td", {}, station),
+            el("td", {}, stationName({ id: station_id, name: station })),
           ),
         ),
       ),

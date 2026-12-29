@@ -1,5 +1,9 @@
+import re
+from pathlib import Path
+
 import pytest
 
+from app.config import parse_stations
 from app.feed import Entry
 from app.sync import save_entries
 
@@ -97,6 +101,25 @@ def test_status(client, db, settings):
     assert status["sync_problems"] == [{"station": "Station 1", "error": "broken", "last_ok": 10}]
     assert status["timezone"] == "Europe/Sofia"
     assert status["user"] == "me"
+
+
+def test_station_logos(client, db):
+    """Every default station has a logo, named after its mount. Others have none."""
+    example = (Path(__file__).parent.parent / ".env.example").read_text(encoding="utf-8")
+    default = re.search(r"^STATIONS=(.+)$", example, re.MULTILINE)[1]
+    stations = [*parse_stations(default), ("Other", "OTHER")]
+    with db.connect() as conn:
+        conn.executemany(
+            "INSERT INTO stations (name, mount, sort_order) VALUES (?, ?, 1)", stations
+        )
+    *known, other = client.get("/api/status").json()["stations"]
+    assert len(known) == 5
+    for station in known:
+        assert station["logo"] == f"static/logos/{station['mount']}.svg"
+        response = client.get(f"/{station['logo']}")
+        assert response.headers["content-type"].startswith("image/svg+xml")
+        assert 'viewBox="0 0 54 54"' in response.text
+    assert other["logo"] is None
 
 
 def test_pages(client):

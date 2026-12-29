@@ -137,12 +137,14 @@ Expect about 650,000 plays a year with five stations.
 - `STATIONS` fills the list on first start only, when the table is empty. After that the admin page is in charge.
 - Deleting a station stops the sync and hides it but keeps its history. Adding the same mount again restores it.
 - "All stations" includes paused stations but not deleted ones.
+- The default stations have a logo in `app/static/logos`, named after the mount, such as `RADIO_1AAC_L.svg`. They are square SVG files from the stations' own websites. A new file there is used after a restart. Stations without a file only show their name.
+- The logo is next to the station's name on all pages, except in drop-down lists, warnings, the totals of a song and the debug page.
 
 ## Access
 
 - Every address needs the login unless it is on the list in `app/access.py`. The server decides this before a request reaches the app. The pages also leave out what a visitor cannot use.
 - With `PUBLIC_ACCESS=true`, visitors can read Stations, Songs, Stats and the song page, and follow links to other sites. Matching, favourites, playing in the app, and the admin and debug pages stay with the owner.
-- Answers to visitors leave out the username, favourites, station mounts, and sync and Spotify problems. They are cached for a minute.
+- Answers to visitors leave out the username, favourites, station mounts, and sync and Spotify problems. The address of a logo does contain the mount, but only for stations that come with the app, whose mounts are public anyway. Answers are cached for a minute.
 - After 5 wrong logins in a row, from any address, nobody can log in for 30 minutes. Browsers that are already logged in and the public pages keep working. A successful login resets the count.
 - Visitors can make 120 requests a minute per address. Each address gets one new answer at a time, and at most four visitors use the database at once. Cached answers never wait. The owner has no limits once logged in.
 - With `APP_DOMAIN`, the app only answers requests for that domain name, except for Docker's own health check. It is optional.

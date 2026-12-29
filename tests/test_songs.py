@@ -64,7 +64,7 @@ def test_favourites(played, db):
     assert first["song"]["title"] == "КЛЕТКА"
     assert first["song"]["favourite"] is True
     assert (first["plays"], first["last_played"]) == (3, START + 3 * DAY)
-    assert first["station"] == "Station 2"
+    assert (first["station_id"], first["station"]) == (2, "Station 2")
     assert (second["plays"], second["station"]) == (1, "Station 1")
     assert played.get("/api/plays?song=2").json()["plays"][0]["song"]["favourite"] is True
 
