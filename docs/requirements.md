@@ -168,6 +168,18 @@ Expect about 650,000 plays a year with five stations.
 
 On phones, the pages are in a bar at the bottom, the dashboard shows one top 10 at a time, and IDs are hidden. Everything else stays available. Tablets also leave the IDs out of the song list.
 
+**Screen sizes.** The layout depends on the width of the browser window:
+
+| Width in pixels | Layout |
+|---|---|
+| Up to 640 (phones) | One column, with the pages in a bar at the bottom |
+| 641 to 900 (tablets) | The desktop layout, without the IDs in the song list |
+| 901 to 1399 (such as 1280 × 720) | The desktop layout, over the full width |
+| 1400 to 1920 (such as 1920 × 1080) | The same, with long song lists in two columns |
+| Above 1920 (such as 2560 × 1440 or 4K) | The same, 1920 wide and centred |
+
+No page may scroll sideways as a whole. A wide table may scroll on its own.
+
 The right side of the header has the last sync, a star that opens Favourites, and a menu under the username with Match songs, Admin, Debug and Log out. Visitors only see the last sync and **Log in**.
 
 Page data comes from `/api/...` as JSON. Every page shows the owner a warning when syncing fails or Spotify rejects the keys. The container is unhealthy after two hours without a successful sync.
