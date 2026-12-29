@@ -107,7 +107,7 @@ As the owner, I want plays over any period, so that I can see how things change.
 - Total plays and a bar graph with daily, weekly or monthly bars, chosen by range and changeable by hand.
 - Each week is its own bar, starting on Monday. Empty periods show as zero.
 - Hovering shows the dates and number of plays.
-- Top songs for the period, with **Load more**.
+- Top songs for the period, 30 at a time, with **Load more**.
 - A lifetime view of a year of data (about 650,000 plays) loads in under two seconds.
 
 ## 7. Stats insights

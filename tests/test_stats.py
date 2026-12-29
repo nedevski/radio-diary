@@ -136,13 +136,13 @@ def test_gaps(client, db, settings, today):
 
 
 def test_top_songs_pages(client, db, settings, today):
-    fill(db, settings, [(1, START + i, "A", f"{i % 30}") for i in range(90)])
+    fill(db, settings, [(1, START + i, "A", f"{i % 35}") for i in range(105)])
     today("2027-01-03")
     first = client.get("/api/stats/songs?range=lifetime").json()
     second = client.get(f"/api/stats/songs?range=lifetime&offset={first['next']}").json()
-    assert (len(first["songs"]), len(second["songs"]), second["next"]) == (25, 5, None)
+    assert (len(first["songs"]), len(second["songs"]), second["next"]) == (30, 5, None)
     ids = {entry["song"]["id"] for entry in first["songs"] + second["songs"]}
-    assert len(ids) == 30
+    assert len(ids) == 35
 
 
 def test_details(client, db, settings, today):

@@ -158,7 +158,7 @@ def create_api(settings: Settings, db: Database, matcher: Matcher) -> APIRouter:
         start: Start = None,
         end: End = None,
         offset: Annotated[int, Query(ge=0, le=1_000_000)] = 0,
-        limit: Limit = 25,
+        limit: Limit = 30,
     ) -> dict:
         with db.connect() as conn:
             check_station(conn, station)
