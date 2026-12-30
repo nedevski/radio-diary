@@ -1422,6 +1422,12 @@ td code {
   margin-bottom: -16px;
 }
 
+/* The stations are in the middle, like the pages above them. "safe" keeps the first one reachable
+   when they are swiped on phones. */
+.tabs:not(.small) {
+  justify-content: safe center;
+}
+
 .tabs a {
   padding: 9px 18px 9px 12px;
   border-radius: 99px;
