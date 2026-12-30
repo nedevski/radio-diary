@@ -1,0 +1,39 @@
+# Sends the code and the test coverage to SonarCloud. Separate from docker.yml, so that a problem
+# there never stops an image from being published.
+name: SonarCloud
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: &paths
+      - Dockerfile
+      - requirements*.txt
+      - pyproject.toml
+      - sonar-project.properties
+      - app/**
+      - tests/**
+      - .github/workflows/sonar.yml
+  pull_request:
+    paths: *paths
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    env:
+      # Empty until it is set up, and for pull requests from forks. The scan is skipped then.
+      HAS_TOKEN: ${{ secrets.SONAR_TOKEN != '' }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # SonarCloud needs the history to know which code is new
+          fetch-depth: 0
+      - run: docker build --target dev -t dev .
+      - run: docker run --rm --user "$(id -u)" -v "$PWD:/workspace" dev python -m pytest --cov --cov-report=xml
+      - uses: SonarSource/sonarqube-scan-action@v9
+        if: env.HAS_TOKEN == 'true'
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}

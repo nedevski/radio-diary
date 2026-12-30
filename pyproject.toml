@@ -11,3 +11,9 @@ select = ["E", "F", "W", "I", "B", "UP", "SIM", "S"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.coverage.run]
+source = ["."]
+omit = ["tests/*"]
+# The pipeline runs the tests in a container, where the folder has another name
+relative_files = true

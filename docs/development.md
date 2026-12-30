@@ -27,6 +27,14 @@ scripts/check.sh fix   # fix formatting first
 
 Both are also VS Code tasks.
 
+To see how much of the Python code the tests cover:
+
+```sh
+python -m pytest --cov
+```
+
+[SonarCloud](https://sonarcloud.io/project/overview?id=nedevski_radio-diary) shows the same number, and checks the code for bugs and security problems. Its settings are in `sonar-project.properties`, and the setup is in [deployment.md](deployment.md#connect-sonarcloud-once).
+
 ## Where things are
 
 | Folder or file | What it has |

@@ -19,6 +19,17 @@ GitHub Actions builds the image and pushes it to Docker Hub. The server only nee
 
 The next push to `main` that changes the app publishes the image.
 
+## Connect SonarCloud (once)
+
+`sonar.yml` sends the code and the test coverage to SonarCloud on every push and pull request that changes the code. Without the token, it only runs the tests.
+
+1. On [SonarCloud](https://sonarcloud.io/projects/create), import the GitHub repository into the organization `nedevski`. The project key must be `nedevski_radio-diary`, as in `sonar-project.properties`.
+2. In the project, open **Administration → Analysis Method** and turn off **Automatic Analysis**. The scan fails while it is on.
+3. In [your SonarCloud account](https://sonarcloud.io/account/security), create a token. Add it to the GitHub repository as the secret `SONAR_TOKEN`, next to `DOCKERHUB_TOKEN`.
+4. In GitHub, open **Actions → SonarCloud** and choose **Run workflow** for the first scan.
+
+The quality gate needs a second scan before it shows a result.
+
 ## Install on Unraid
 
 Compose needs a plugin such as **Docker Compose Manager** from Community Applications.
