@@ -69,8 +69,9 @@ def test_deezer_answers():
     ],
 )
 def test_deezer_errors(answer):
+    api = deezer(answer)
     with pytest.raises(DeezerError):
-        deezer(answer).search("x")
+        api.search("x")
 
 
 def test_suggestions_from_both(client, db, use):
@@ -85,7 +86,8 @@ def test_suggestions_from_both(client, db, use):
     # The same recording is shown once, as the Spotify track, and bad results come last.
     assert [entry["isrc"] for entry in found].count("GBCUF9400020") == 1
     assert found[0]["spotify_id"] == SPOTIFY_ID
-    assert found[1]["deezer_id"] and found[1]["spotify_id"] is None
+    assert found[1]["deezer_id"]
+    assert found[1]["spotify_id"] is None
     assert found[-1]["title"] == "Else"
     assert len(spotify.searches) == 2
 

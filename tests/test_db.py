@@ -51,8 +51,9 @@ def test_saved_covers_become_larger(db):
 def test_failed_upgrade_changes_nothing(tmp_path):
     db = Database(tmp_path / "data")
     db.migrate(migrations(tmp_path / "v1", "CREATE TABLE a (x);"))
+    broken = migrations(tmp_path / "v2", "", "CREATE TABLE b (x); BROKEN;")
     with pytest.raises(DatabaseError):
-        db.migrate(migrations(tmp_path / "v2", "", "CREATE TABLE b (x); BROKEN;"))
+        db.migrate(broken)
     with db.connect() as conn:
         assert conn.execute("PRAGMA user_version").fetchone()[0] == 1
         assert conn.execute("SELECT name FROM sqlite_master").fetchall()[0][0] == "a"

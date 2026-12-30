@@ -79,7 +79,7 @@ export function stations() {
     const mount = el("input", {
       value: station?.mount,
       required: true,
-      pattern: "[A-Za-z0-9_\\-]{1,100}",
+      pattern: String.raw`[A-Za-z0-9_\-]{1,100}`,
       placeholder: "RADIO_1AAC_L",
       spellcheck: "false",
     });

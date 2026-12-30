@@ -89,8 +89,9 @@ def test_expired_token_is_replaced_once():
     ],
 )
 def test_errors(answer, error):
+    api, _ = client(answer)
     with pytest.raises(error) as caught:
-        client(answer)[0].search("x")
+        api.search("x")
     assert type(caught.value) is error
     if answer.headers.get("retry-after"):
         assert caught.value.seconds == 42
@@ -113,10 +114,11 @@ def test_no_calls_while_spotify_asked_to_wait(monkeypatch):
 
 def test_rejected_keys():
     http = httpx.Client(transport=httpx.MockTransport(lambda request: httpx.Response(400)))
+    wrong, missing = SpotifyClient("id", "wrong", http), SpotifyClient("", "", http)
     with pytest.raises(KeysRejected, match="SPOTIFY_CLIENT_SECRET"):
-        SpotifyClient("id", "wrong", http).search("x")
+        wrong.search("x")
     with pytest.raises(KeysRejected, match="not set"):
-        SpotifyClient("", "", http).search("x")
+        missing.search("x")
 
 
 def test_unreachable():
@@ -124,8 +126,9 @@ def test_unreachable():
         raise httpx.ConnectError("no network")
 
     http = httpx.Client(transport=httpx.MockTransport(fail))
+    api = SpotifyClient("id", "secret", http)
     with pytest.raises(SpotifyError, match="cannot be reached"):
-        SpotifyClient("id", "secret", http).search("x")
+        api.search("x")
 
 
 def test_calls_are_spaced_out(monkeypatch):
@@ -196,11 +199,13 @@ def test_the_wait_is_remembered_after_a_restart(db, monkeypatch):
             client_id, "secret", httpx.Client(transport=httpx.MockTransport(handle)), db
         )
 
+    api = start()
     with pytest.raises(RateLimited):
-        start().search("x")
+        api.search("x")
     now += 68966
+    api = start()
     with pytest.raises(RateLimited) as waiting:
-        start().search("x")
+        api.search("x")
     assert waiting.value.seconds == 1
     assert len(calls) == 2  # Spotify was not called again
     assert start("other keys").search("x")  # they have their own limit

@@ -87,10 +87,12 @@ def create_app(settings: Settings) -> FastAPI:
         recent.start()  # here, because the web server sets up its own log first
         syncer.start()
         matcher.start()
-        yield
-        await asyncio.to_thread(syncer.stop)
-        await asyncio.to_thread(matcher.stop)
-        recent.stop()
+        try:
+            yield
+        finally:
+            await asyncio.to_thread(syncer.stop)
+            await asyncio.to_thread(matcher.stop)
+            recent.stop()
 
     app = FastAPI(
         title="Radio Diary",

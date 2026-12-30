@@ -41,6 +41,7 @@ function comparedTile(label, name, { totals, previous }) {
   if (!previous) return tile(label, formatNumber(value), "No earlier data");
   const change = value - previous[name];
   const size = previous[name] ? percent(change, previous[name]) : formatNumber(change);
+  const arrow = change > 0 ? "▲" : "▼";
   const days = plural(countDays(previous.from, previous.to), "day");
   return tile(
     label,
@@ -48,7 +49,7 @@ function comparedTile(label, name, { totals, previous }) {
     el(
       "span",
       { title: `${formatNumber(previous[name])} in ${formatPeriod(previous.from, previous.to)}` },
-      change ? `${change > 0 ? "▲" : "▼"} ${size}` : "No change",
+      change ? `${arrow} ${size}` : "No change",
       el("span", { class: "long" }, ` from the previous ${days}`),
     ),
   );

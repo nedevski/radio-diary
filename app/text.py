@@ -34,7 +34,8 @@ LOOSE = [
         (r"(?<=[a-z0-9])([a-z])\1+", r"\1"),
     )
 ]
-ARTIST_SEPARATOR = re.compile(r"\s*(?:[/,&;]|\bx\b|\bft\b\.?|\bfeat\b\.?|\band\b|\bи\b)\s*", re.I)
+# Leaves the spaces around it, because matching them here is slow for a text with many
+ARTIST_SEPARATOR = re.compile(r"[/,&;]|\bx\b|\bft\b\.?|\bfeat\b\.?|\band\b|\bи\b", re.I)
 GUEST_SEPARATOR = re.compile(r"\s*[/,;]\s*|\s+(?:x|ft\.?|feat\.?)\s+", re.I)
 
 # Text in brackets or after " - " names another version if it has one of these words

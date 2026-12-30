@@ -113,7 +113,7 @@ def song_counts(conn: sqlite3.Connection) -> dict:
     found = conn.execute(
         f"SELECT {STATE} AS state, count(*) FROM songs s GROUP BY 1"  # noqa: S608 - only fixed text
     )
-    return dict(row) | {"states": dict.fromkeys(STATES, 0) | {state: n for state, n in found}}
+    return dict(row) | {"states": dict.fromkeys(STATES, 0) | dict(found.fetchall())}
 
 
 def plays(

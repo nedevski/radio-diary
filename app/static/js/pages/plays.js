@@ -84,7 +84,8 @@ function nothingFound(name) {
   const what = isSearch() ? `Nothing found for “${name ?? filters.artist}”` : "No songs";
   const where = filters.station ? " on this station" : "";
   const which = filters.status ? " with this status" : "";
-  const when = filters.day ? ` on ${formatDay(filters.day)}` : isSearch() ? "" : " yet";
+  const ever = isSearch() ? "" : " yet";
+  const when = filters.day ? ` on ${formatDay(filters.day)}` : ever;
   return note(`${what}${where}${which}${when}.`);
 }
 

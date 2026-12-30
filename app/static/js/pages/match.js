@@ -95,10 +95,11 @@ function draw() {
   count.textContent = `${plural(left, "song")} to identify.`;
   const [entry, following] = queue;
   if (!entry) {
+    const verb = skipped === 1 ? "is" : "are";
     card.replaceChildren(
       note(
         skipped
-          ? `Only the ${plural(skipped, "song")} you skipped ${skipped === 1 ? "is" : "are"} left.`
+          ? `Only the ${plural(skipped, "song")} you skipped ${verb} left.`
           : "There are no songs to identify here.",
       ),
       skipped ? el("button", { type: "button", onclick: start }, "Show them again") : "",

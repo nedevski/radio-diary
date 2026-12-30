@@ -31,8 +31,10 @@ function describe(bar, previous) {
   if (bar.no_data) return ["Before the first recorded play"];
   const lines = [plural(bar.plays, "play")];
   if (bar.songs !== undefined && bar.top) {
-    lines.push(plural(bar.songs, "different song"));
-    lines.push(`Top: ${songText(bar.top)} (${formatNumber(bar.top.plays)})`);
+    lines.push(
+      plural(bar.songs, "different song"),
+      `Top: ${songText(bar.top)} (${formatNumber(bar.top.plays)})`,
+    );
   }
   if (previous && !bar.partial && !previous.partial && !previous.no_data) {
     const change = bar.plays - previous.plays;

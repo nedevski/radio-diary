@@ -25,7 +25,7 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # The same image and script as the dev container
       - run: docker build --target dev -t dev .
       - run: docker run --rm --user "$(id -u)" -v "$PWD:/workspace" dev sh scripts/check.sh

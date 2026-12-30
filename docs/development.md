@@ -35,6 +35,16 @@ python -m pytest --cov
 
 [SonarCloud](https://sonarcloud.io/project/overview?id=nedevski_radio-diary) shows the same number, and checks the code for bugs and security problems. Its settings are in `sonar-project.properties`, and the setup is in [deployment.md](deployment.md#connect-sonarcloud-once).
 
+## Packages
+
+`requirements.in` and `requirements-dev.in` have the packages that the app and the checks use. `requirements.txt` and `requirements-dev.txt` are made from them, with the exact version of every package. Do not edit those two by hand. After changing an `.in` file, run this on your computer:
+
+```sh
+docker run --rm -v "$PWD:/work" -w /work python:3.14-slim sh -c "pip install -q pip-tools && pip-compile -q --no-annotate --strip-extras requirements.in && pip-compile -q --no-annotate --strip-extras requirements-dev.in"
+```
+
+Dependabot opens a pull request with new versions of the packages and of the GitHub Actions every month.
+
 ## Where things are
 
 | Folder or file | What it has |

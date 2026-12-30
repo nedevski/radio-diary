@@ -2,7 +2,7 @@
 FROM python:3.14-slim AS base
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
 COPY requirements.txt /tmp/
-RUN pip install --no-cache-dir -r /tmp/requirements.txt
+RUN pip install --no-cache-dir --only-binary :all: -r /tmp/requirements.txt
 
 # Development tools, used by the dev container and the pipeline checks.
 FROM base AS dev
@@ -15,7 +15,7 @@ RUN apt-get update \
     && echo "${BIOME_SHA256}  /usr/local/bin/biome" | sha256sum -c - \
     && chmod 755 /usr/local/bin/biome
 COPY requirements-dev.txt /tmp/
-RUN pip install --no-cache-dir -r /tmp/requirements-dev.txt \
+RUN pip install --no-cache-dir --only-binary :all: -r /tmp/requirements-dev.txt \
     && useradd --create-home --uid 1000 --shell /bin/bash dev \
     && install -d -o dev -g dev /data /home/dev/.claude /workspace
 USER dev

@@ -13,7 +13,7 @@ on:
       - sonar-project.properties
       - app/**
       - tests/**
-      - .github/workflows/sonar.yml
+      - .github/workflows/**
   pull_request:
     paths: *paths
 
@@ -27,13 +27,13 @@ jobs:
       # Empty until it is set up, and for pull requests from forks. The scan is skipped then.
       HAS_TOKEN: ${{ secrets.SONAR_TOKEN != '' }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # SonarCloud needs the history to know which code is new
           fetch-depth: 0
       - run: docker build --target dev -t dev .
       - run: docker run --rm --user "$(id -u)" -v "$PWD:/workspace" dev python -m pytest --cov --cov-report=xml
-      - uses: SonarSource/sonarqube-scan-action@v9
+      - uses: SonarSource/sonarqube-scan-action@df8fcbf68e4d0aa897a60b23717c13dec6bfe079 # v9.0.0
         if: env.HAS_TOKEN == 'true'
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}

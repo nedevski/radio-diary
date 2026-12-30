@@ -29,7 +29,9 @@ def test_login_and_logout(anonymous):
     good = anonymous.post("/login", data=GOOD | {"next": "?station=1"})
     assert good.headers["location"] == "./?station=1"
     cookie = good.headers["set-cookie"]
-    assert "HttpOnly" in cookie and "SameSite=lax" in cookie and "Secure" not in cookie
+    assert "HttpOnly" in cookie
+    assert "SameSite=lax" in cookie
+    assert "Secure" not in cookie
     assert anonymous.get("/").status_code == 200
 
     assert anonymous.post("/logout").headers["location"] == "login"

@@ -161,7 +161,8 @@ function requestGraph(title, data, services, tick) {
 function requests({ services, day, week }) {
   const someHours = (moment, narrow) => {
     const time = formatTime(moment);
-    return time.endsWith(":00") && Number(time.slice(0, 2)) % (narrow ? 6 : 3) === 0 ? time : "";
+    const step = narrow ? 6 : 3;
+    return time.endsWith(":00") && Number(time.slice(0, 2)) % step === 0 ? time : "";
   };
   // Every day, or every second day if there is less room
   const midnight = (moment, narrow) =>

@@ -345,7 +345,8 @@ def test_limiter_starts_again_and_stays_small(monkeypatch):
     monkeypatch.setattr(limits.time, "monotonic", lambda: now)
     monkeypatch.setattr(limits, "MAX_ENTRIES", 3)
     limiter = Limiter(1, 60)
-    assert limiter.allow("a") and not limiter.allow("a")
+    assert limiter.allow("a")
+    assert not limiter.allow("a")
     now += 61
     assert limiter.allow("a")
     for who in "bcdef":
