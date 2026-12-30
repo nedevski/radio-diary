@@ -1,10 +1,12 @@
-# <img src="app/static/icon.svg" width="36" alt="" align="top"> Radio Diary
+<p align="center"><img src="docs/images/banner.png" width="390" alt="Radio Diary"></p>
 
-[![Build](https://img.shields.io/github/actions/workflow/status/nedevski/radio-diary/docker.yml?branch=main&label=build&style=flat-square)](https://github.com/nedevski/radio-diary/actions/workflows/docker.yml)
-[![Docker version](https://img.shields.io/docker/v/nedevski/radio-diary?sort=semver&label=docker&style=flat-square)](https://hub.docker.com/r/nedevski/radio-diary)
-[![Image size](https://img.shields.io/docker/image-size/nedevski/radio-diary/latest?style=flat-square)](https://hub.docker.com/r/nedevski/radio-diary/tags)
-[![Quality gate](https://img.shields.io/sonar/quality_gate/nedevski_radio-diary?server=https%3A%2F%2Fsonarcloud.io&style=flat-square)](https://sonarcloud.io/summary/overall?id=nedevski_radio-diary)
-[![Coverage](https://img.shields.io/sonar/coverage/nedevski_radio-diary?server=https%3A%2F%2Fsonarcloud.io&style=flat-square)](https://sonarcloud.io/component_measures?id=nedevski_radio-diary&metric=coverage&view=list)
+<p align="center">
+  <a href="https://github.com/nedevski/radio-diary/actions/workflows/docker.yml"><img src="https://img.shields.io/github/actions/workflow/status/nedevski/radio-diary/docker.yml?branch=main&amp;label=build&amp;style=flat-square" alt="Build"></a>
+  <a href="https://hub.docker.com/r/nedevski/radio-diary"><img src="https://img.shields.io/docker/v/nedevski/radio-diary?sort=semver&amp;label=docker&amp;style=flat-square" alt="Docker version"></a>
+  <a href="https://hub.docker.com/r/nedevski/radio-diary/tags"><img src="https://img.shields.io/docker/image-size/nedevski/radio-diary/latest?style=flat-square" alt="Image size"></a>
+  <a href="https://sonarcloud.io/summary/overall?id=nedevski_radio-diary"><img src="https://img.shields.io/sonar/quality_gate/nedevski_radio-diary?server=https%3A%2F%2Fsonarcloud.io&amp;style=flat-square" alt="Quality gate"></a>
+  <a href="https://sonarcloud.io/component_measures?id=nedevski_radio-diary&amp;metric=coverage&amp;view=list"><img src="https://img.shields.io/sonar/coverage/nedevski_radio-diary?server=https%3A%2F%2Fsonarcloud.io&amp;style=flat-square" alt="Coverage"></a>
+</p>
 
 Radio Diary keeps track of what Bulgarian radio stations play. It saves every song, finds it on Spotify or Deezer, and shows you what gets played, when and how often.
 
