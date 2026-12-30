@@ -54,9 +54,12 @@ function problems() {
 
 function syncText() {
   const moment = status.last_sync;
-  if (!moment) return [t("Not synced yet")];
+  if (!moment) return [el("span", {}, t("Not synced yet"))];
   const isToday = formatDate(moment) === formatDay(status.today);
-  return [t("Synced"), el("strong", {}, isToday ? formatTime(moment) : formatMoment(moment))];
+  return [
+    el("span", {}, t("Synced")),
+    el("strong", {}, isToday ? formatTime(moment) : formatMoment(moment)),
+  ];
 }
 
 const lastSync = el("span", { class: "last-sync muted" });

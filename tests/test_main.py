@@ -1,4 +1,5 @@
 import logging
+import re
 import threading
 from dataclasses import replace
 
@@ -34,6 +35,16 @@ def test_background_work_runs_as_long_as_the_app(settings, db, monkeypatch):
     texts = [line["text"] for line in state.recent.latest()]
     assert "kept" in texts
     assert "not kept" not in texts
+
+
+def test_pages_may_show_the_player_of_spotify(client):
+    script = client.get("/static/js/player.js").text
+    [site] = re.findall(r'const SPOTIFY = "(.+?)"', script)
+    policy = client.get("/").headers["content-security-policy"]
+    assert f"frame-src {site};" in policy
+    # Its messages are used directly, so that no script of another site is needed.
+    assert "script-src" not in policy
+    assert "autoplay" in re.search(r'allow: "(.+?)"', script).group(1)
 
 
 def test_shared_links_have_a_preview(visiting, anonymous):

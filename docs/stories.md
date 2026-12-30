@@ -54,6 +54,7 @@ In order of implementation. Each story ends with something that runs. It is comm
 | 39 | Visitor statistics with Umami | Done, needs a check with the real Umami |
 | 40 | Bulgarian and English | Done, the owner checks the Bulgarian texts |
 | 41 | Stats for today | Done |
+| 42 | Player that plays | Done, needs a check on a real phone |
 
 Deploy story 2 as soon as it works. The feeds only go back about two hours, so history starts on that day.
 
@@ -849,3 +850,19 @@ As a visitor or the owner, I want a button for today in the filters, so that I s
 **Decided**
 
 - Today is compared with the whole day before it, like every other period. Until the evening, it usually has fewer plays.
+
+## 42. Player that plays
+
+As the owner, I want a song to play when I press it, on every screen, so that I do not have to press twice or look for the player.
+
+- Playing a song starts it, without a second click in Spotify's player.
+- Pressing the song in the player again does not start it from the beginning. It goes on if it was paused.
+- Another song changes what is in the player, which stays open. If the Spotify ID has to be looked up, the last song pressed plays.
+- Songs in the player add no steps for the browser's Back button. Closing it returns the keyboard to where it was.
+- The player is inside the window from 320 pixels, above the links to the pages on phones, and below open menus. The end of a page can be scrolled above it.
+- No page scrolls sideways from 320 pixels. The header was too wide just above 640 and 900 pixels in Bulgarian, and so were the dates on Stats on phones.
+
+**Decided**
+
+- The app sends the messages of Spotify's own script itself, and does not load that script. If Spotify changes them, the button in its player still works.
+- Without a login to Spotify in the browser, its player only has a preview of 30 seconds.

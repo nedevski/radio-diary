@@ -59,7 +59,7 @@ Dependabot opens a pull request with new versions of the packages and of the Git
 | `app/migrations` | Changes to the database |
 | `app/pages.py`, `templates` | The HTML around every page |
 | `app/language.py`, `static/lang/bg.json` | The language of a page, and the Bulgarian texts |
-| `app/static/js` | Parts that pages share. `js/pages` has a script for each page |
+| `app/static/js` | Parts that pages share. `player.js` has Spotify's player. `js/pages` has a script for each page |
 | `app/static/css` | `base.css` for sizes and colors, `layout.css` for the header and footer, `components.css` for shared parts, `pages.css` for what only one page has |
 
 There is no build step for the pages: the browser loads the files as they are.

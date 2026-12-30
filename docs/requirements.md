@@ -274,7 +274,7 @@ Shortcuts only fill in the two dates: today, week, month, 3 months, 6 months and
 3. The radio spellings of the song, each with a way for the owner to correct its match
 4. Every play, with date, time and station
 
-Opening the page as the owner looks up a missing Spotify ID in the background. So does playing a song anywhere. Spotify's player opens at the bottom of the page. If Spotify cannot be used, playing opens the search for the ISRC in a new tab.
+Opening the page as the owner looks up a missing Spotify ID in the background. So does playing a song anywhere. Spotify's player opens at the bottom of the page and starts by itself, unless the browser does not allow that. Playing the same song again goes on where it was, and another song takes its place. If several are pressed while an ID is looked up, the last one plays. The player closes when another page is opened. If Spotify cannot be used, playing opens the search for the ISRC in a new tab.
 
 **Favourites.** Saved songs, the latest played first, with the number of plays, and when and where each was last played.
 

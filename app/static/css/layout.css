@@ -122,6 +122,7 @@ main.narrow {
   display: flex;
   align-items: center;
   gap: 5px;
+  min-width: 0;
   padding: 0 13px 0 12px;
   border: 1px solid var(--line);
   border-radius: var(--radius-full);
@@ -131,6 +132,12 @@ main.narrow {
   white-space: nowrap;
 }
 
+/* On very small screens, the word is cut off instead of the time */
+.last-sync span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .last-sync strong {
   color: var(--text);
   font-weight: 600;
@@ -138,6 +145,7 @@ main.narrow {
 
 /* A small light with a glow around it */
 .last-sync::before {
+  flex: none;
   width: 7px;
   height: 7px;
   margin: 0 6px 0 2px;
@@ -304,7 +312,11 @@ main.narrow {
   vertical-align: -2px;
 }
 
-/* Room to scroll the page above the player */
+/* Room to scroll the page above the player, also for the keyboard */
+html:has(.player) {
+  scroll-padding-bottom: calc(var(--nav) + 120px);
+}
+
 body:has(.player) .site-footer {
   padding-bottom: calc(var(--nav) + 120px);
 }
@@ -312,7 +324,8 @@ body:has(.player) .site-footer {
 /* Not enough room to have the pages in the middle: they are next to the logo */
 @media (width < 1200px) {
   .site-header {
-    grid-template-columns: auto 1fr auto;
+    grid-template-columns: auto auto minmax(0, 1fr);
+    column-gap: 16px;
   }
 
   .site-header nav {
@@ -320,25 +333,26 @@ body:has(.player) .site-footer {
   }
 
   .site-header nav a {
-    padding: 8px 14px;
+    gap: 6px;
+    padding: 8px 10px;
     font-size: 15px;
+  }
+
+  .header-end {
+    gap: 8px;
   }
 }
 
-/* Only the logo and the first letter of the user */
+/* Only the logo, the names of the pages, and the first letter of the user */
 @media (640px < width <= 900px) {
   .brand span,
+  .site-header nav .icon,
   .user-name {
     display: none;
   }
 
   .site-header {
     column-gap: 12px;
-  }
-
-  .site-header nav a {
-    gap: 6px;
-    padding: 8px 10px;
   }
 }
 
@@ -374,8 +388,17 @@ body:has(.player) .site-footer {
   }
 
   /* Only the first letter of the user, as there is no room for more */
-  .user-name {
+  .user-name,
+  .user-menu summary > .icon {
     display: none;
+  }
+
+  .user-menu {
+    flex: none;
+  }
+
+  .user-menu summary {
+    padding: 3px;
   }
 
   .last-sync {

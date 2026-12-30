@@ -4,6 +4,7 @@ import { api, query } from "./api.js";
 import { actionButton, el, icon, iconButton } from "./dom.js";
 import { formatNumber, plural, songText } from "./format.js";
 import { t } from "./i18n.js";
+import { openPlayer } from "./player.js";
 import { isOwner, status } from "./status.js";
 
 /** An icon that opens another site, with its name next to it or as a tooltip. */
@@ -34,8 +35,11 @@ export async function withSpotifyId(song) {
   return answer.song;
 }
 
+let lastPressed;
+
 /** Play a song here or, if its Spotify ID cannot be looked up now, find it on Spotify's site. */
 async function play(song) {
+  lastPressed = song;
   if (!song.spotify_id) {
     try {
       Object.assign(song, await withSpotifyId(song));
@@ -43,25 +47,9 @@ async function play(song) {
       console.error(error);
     }
   }
+  if (song !== lastPressed) return; // another song was pressed during the lookup
   if (song.spotify_id) openPlayer(song);
   else window.open(isrcSearch(song), "_blank", "noopener");
-}
-
-/** Spotify's player at the bottom of the page. */
-function openPlayer(song) {
-  const player = el(
-    "aside",
-    { class: "player", "aria-label": t("Player") },
-    el("iframe", {
-      src: `https://open.spotify.com/embed/track/${song.spotify_id}`,
-      title: t("Spotify player: {song}", { song: songText(song) }),
-      allow: "autoplay; encrypted-media; clipboard-write; fullscreen; picture-in-picture",
-      height: 80,
-    }),
-    iconButton("close", t("Close the player"), () => player.remove()),
-  );
-  document.querySelector(".player")?.remove();
-  document.body.append(player);
 }
 
 /** Songs that need the owner: nothing was found, the lookup failed, or the match is uncertain. */

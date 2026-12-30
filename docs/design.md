@@ -66,7 +66,8 @@ A song has the same order everywhere: time or rank, star, song, match, Spotify, 
 
 ## Check a change
 
-- At 390, 768, 1280 and 1920 pixels, in light and dark, and as a visitor
+- At 320, 390, 768, 1280 and 1920 pixels, and just above 640 and 900, in light and dark, and as a visitor
+- With the player open, also on a phone on its side
 - No sideways scrolling of the page, and nothing jumps when data loads or a filter changes
 - In Bulgarian and English. Bulgarian texts are often longer
 - With the keyboard only, and with long names in Cyrillic and Latin letters
