@@ -251,8 +251,13 @@
    All boxes have the same height, whatever the names are, so the list never jumps. */
 .boxed {
   /* "1,234 plays". Room for some more digits, so that it is as wide for every station */
-  --marker: calc(max(var(--digits), 2) * 9px + 66px);
+  --word: 66px; /* "plays", and the space around the text */
+  --marker: calc(max(var(--digits), 2) * 9px + var(--word));
   --between: 8px;
+}
+
+.boxed:lang(bg) {
+  --word: 110px; /* "излъчвания" */
 }
 
 .boxed li {
@@ -341,7 +346,7 @@
   }
 
   .timeline.boxed {
-    --marker: calc(max(var(--digits), 3) * 9px + 66px);
+    --marker: calc(max(var(--digits), 3) * 9px + var(--word));
     --to-line: calc(var(--marker) / 2 + 24px);
   }
 
