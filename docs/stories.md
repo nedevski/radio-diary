@@ -601,7 +601,7 @@ As the owner, I want everything about running the app on one page, so that I do 
 
 As the owner or a visitor, I want the home page to show the songs of all stations, so that I do not have to open them one by one.
 
-- The first tab is **All Stations**, and it is the home page. The other tabs are the stations, as before.
+- The first tab is **All Stations**, and it is the home page. The other tabs are the stations, as before. Changed later: the tab is called **All**, so that the tabs fit on one line at 1280 pixels.
 - It shows the last played songs of all stations, with the logo of the station between the time and the star. The tabs of the stations do not show the logo.
 - The top 10s of the month, year and lifetime count the plays on all stations together, and the links open Songs and Stats for all stations.
 - All tabs show the last 12 songs, on wide screens in two columns of six with a line between them.

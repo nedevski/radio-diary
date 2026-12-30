@@ -129,7 +129,7 @@ if (stations.length) {
         el(
           "nav",
           { class: "station-tabs", "aria-label": t("Stations") },
-          tab("./", !station, allStations(t("All stations"))),
+          tab("./", !station, allStations(t("All"))),
           stations.map((entry) => tab(address(entry), entry === station, stationName(entry))),
         ),
         station?.active === false && note(t("Paused, so new songs are not collected.")),
