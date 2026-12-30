@@ -108,7 +108,8 @@ function mostPlayed(periods) {
   );
 }
 
-const content = el("div", { class: "dashboard" });
+const lastSongs = el("div");
+const topSongs = el("div", { class: "top-songs" });
 
 let loadedAt;
 
@@ -119,8 +120,8 @@ async function load() {
   const month = new Date(today).toLocaleDateString("en-GB", { month: "long", timeZone: "UTC" });
   const year = today.slice(0, 4);
   const { top: songs } = data;
-  content.replaceChildren(
-    recent(data.recent),
+  lastSongs.replaceChildren(recent(data.recent));
+  topSongs.replaceChildren(
     mostPlayed([
       { name: month, songs: songs.month, dates: { from: `${today.slice(0, 7)}-01`, to: today } },
       { name: year, songs: songs.year, dates: { from: `${year}-01-01`, to: today } },
@@ -130,32 +131,40 @@ async function load() {
 }
 
 if (stations.length) {
-  main.append(
-    ...[
+  const stationTabs = el(
+    "nav",
+    { class: "tabs", "aria-label": "Stations" },
+    el(
+      "a",
+      { href: "./", "aria-current": !station && "page" },
+      el("span", { class: "station-name" }, icon("radio"), "All Stations"),
+    ),
+    stations.map((entry) =>
       el(
-        "nav",
-        { class: "tabs", "aria-label": "Stations" },
-        el(
-          "a",
-          { href: "./", "aria-current": !station && "page" },
-          el("span", { class: "station-name" }, icon("radio"), "All Stations"),
-        ),
-        stations.map((entry) =>
-          el(
-            "a",
-            { href: address(entry), "aria-current": entry === station && "page" },
-            stationName(entry),
-          ),
-        ),
+        "a",
+        { href: address(entry), "aria-current": entry === station && "page" },
+        stationName(entry),
       ),
-      el("h1", { class: "visually-hidden" }, station?.name ?? "All Stations"),
-      station?.active === false &&
-        el("p", { class: "muted" }, "Paused, so new songs are not collected."),
-      content,
-    ].filter(Boolean),
+    ),
+  );
+  main.append(
+    el("h1", { class: "visually-hidden" }, station?.name ?? "All Stations"),
+    el(
+      "div",
+      { class: "dashboard" },
+      el(
+        "div",
+        { class: "station" },
+        stationTabs,
+        station?.active === false &&
+          el("p", { class: "muted" }, "Paused, so new songs are not collected."),
+        lastSongs,
+      ),
+      topSongs,
+    ),
   );
   document.querySelector(".tabs [aria-current]").scrollIntoView({ block: "nearest" });
-  show(content, load);
+  show(lastSongs, load);
   // Keeps an open dashboard current, also when a new day starts or the tab was in the
   // background. A failed refresh leaves the old data in place.
   const refresh = async () => {

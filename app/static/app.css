@@ -1495,6 +1495,23 @@ td code {
   gap: 56px;
 }
 
+/* The stations above their last songs */
+.dashboard .station {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 48px;
+}
+
+.dashboard .station > p {
+  margin: 0;
+}
+
+.top-songs {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .columns {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
@@ -1517,7 +1534,6 @@ td code {
 }
 
 .most-played {
-  align-self: start;
   padding: 20px;
   border-radius: 20px;
   background: var(--fill);
@@ -1663,6 +1679,18 @@ td code {
   }
 }
 
+/* All stations on one line next to the top 10 */
+@media (min-width: 1200px) and (max-width: 1399.98px) {
+  .dashboard .tabs {
+    gap: 6px;
+  }
+
+  .dashboard .tabs a {
+    padding: 8px 12px 8px 8px;
+    font-size: 14px;
+  }
+}
+
 /* One column next to the top 10: fewer songs, so that both are about as high */
 @media (min-width: 1200px) and (max-width: 1599.98px) {
   .last-played li:nth-child(n + 10) {
@@ -1672,8 +1700,26 @@ td code {
 
 @media (min-width: 1200px) {
   .dashboard {
-    grid-template-columns: minmax(0, 1fr) clamp(430px, 26vw, 500px);
+    grid-template-columns: minmax(0, 1fr) clamp(400px, 26vw, 500px);
     gap: 40px;
+  }
+
+  /* Both columns fit in a browser on a 1920 x 1080 screen */
+  main:has(.dashboard) {
+    padding-block: 20px 24px;
+  }
+
+  .dashboard .station {
+    gap: 36px;
+  }
+
+  .last-played .timeline {
+    row-gap: 10px;
+  }
+
+  .last-played .cover {
+    width: 54px;
+    height: 54px;
   }
 }
 
@@ -1711,6 +1757,15 @@ td code {
 
   .timeline li:nth-child(even) {
     grid-column: 2;
+  }
+
+  .last-played .timeline {
+    grid-auto-rows: minmax(40px, auto);
+    row-gap: 0;
+  }
+
+  .last-played .timeline li {
+    margin-block: 5px;
   }
 
   /* The songs after it follow in the next free rows */
@@ -2940,6 +2995,10 @@ summary:hover {
   .dashboard,
   .stack-gap {
     gap: 40px;
+  }
+
+  .dashboard .station {
+    gap: 36px;
   }
 
   .choices {
