@@ -17,6 +17,7 @@ function firstDay(station) {
 
 const RANGES = [
   // Value, name, name on phones, first day
+  ["today", t("Today"), "1D", () => status.today],
   ["week", t("Week"), "1W", () => addDays(status.today, -6)],
   ["month", t("Month"), "1M", () => addDays(status.today, -29)],
   ["3months", t("3 months"), "3M", () => addDays(status.today, -90)],

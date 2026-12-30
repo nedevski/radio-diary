@@ -117,6 +117,30 @@ def test_previous_period(client, db, settings, today):
     assert result["previous"] is None
 
 
+def test_only_today(client, db, settings, today):
+    """As the shortcut asks for it, while the day is not over yet."""
+    today("2027-01-01")
+    plays = [(START, "First"), (START + DAY, "Before"), (START + DAY + HOUR, "Yesterday")]
+    plays += [(START + 2 * DAY, "Today"), (START + 2 * DAY + HOUR, "Before")]
+    fill(db, settings, [(1, moment, "A", title) for moment, title in plays])
+    day = "from=2027-01-01&to=2027-01-01"
+
+    details = client.get(f"/api/stats/details?{day}").json()
+    assert (details["totals"]["plays"], details["totals"]["songs"]) == (2, 2)
+    previous = details["previous"]
+    assert (previous["from"], previous["to"]) == ("2026-12-31", "2026-12-31")
+    assert previous["plays"] == 2
+
+    songs = client.get(f"/api/stats/songs?{day}").json()["songs"]
+    assert {entry["song"]["title"] for entry in songs} == {"Today", "Before"}
+
+    graph = client.get(f"/api/stats?{day}").json()
+    assert graph["bucket"] == "day"
+    assert [(bar["start"], bar["plays"], bar["partial"]) for bar in graph["buckets"]] == [
+        ("2027-01-01", 2, True)
+    ]
+
+
 def test_one_song(client, db, settings, today):
     fill(db, settings, [(1, START, "A", "x"), (1, START + 1, "A", "y"), (1, START + DAY, "A", "x")])
     today("2027-01-01")

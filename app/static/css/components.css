@@ -84,7 +84,7 @@
 .choices button {
   flex: none;
   min-height: var(--control-small);
-  padding: 3px 11px;
+  padding: 3px 10px;
   border-radius: calc(var(--radius-m) - 3px);
   background: none;
   color: var(--muted);
@@ -954,6 +954,17 @@ details > :is(.panel, .scroll) {
   bottom: 0;
 }
 
+/* So that the filters for a period fit in one row, from 1280 pixels */
+@media (width < 1400px) {
+  .dates .icon-chevron-down {
+    display: none;
+  }
+
+  .dates .pick summary {
+    padding-inline: 14px;
+  }
+}
+
 @media (width <= 900px) {
   .tiles {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1011,10 +1022,6 @@ details > :is(.panel, .scroll) {
     justify-content: center;
     padding-inline: 4px;
     font-size: 16px;
-  }
-
-  .dates .icon-chevron-down {
-    display: none;
   }
 
   .song {

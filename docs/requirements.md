@@ -259,7 +259,7 @@ If a matched song has no Spotify ID because of an error, only its tooltip says s
 - Top songs: 20, with the most played first. Each is a box with everything inside of it, in two shades of gray in turn. On wide screens they are a timeline like on the home page, with the number of plays on the line instead of the time. The boxes are as wide as their side and all have the same height, so that the list does not jump when the station changes. A title has up to two lines and the artists one. The rest is cut off, with the full names as a tooltip. The buttons always show. On narrow screens they are one column, with the number of plays inside the box. The mouse has the same effect as on the home page. **Load more** adds the next 20 below them, in the same way.
 - Top artists, each with a link to a search in History, and songs heard for the first time (hidden for the first 30 days of data, when everything is new).
 
-Shortcuts only fill in the two dates: week, month, 3 months, 6 months and year count back from today, year to date starts on 1 January, and lifetime starts on the first day with plays of the chosen station. The address has the dates, so a bookmark always shows the same days. Old addresses with the name of a shortcut still work. The arrows next to the dates go to the previous or next period of the same length: a week moves by 7 days, whole calendar months by months, and the year to date by a year. The next one is never after today. Lifetime has no previous one. Without dates, the page shows the last month.
+Shortcuts only fill in the two dates: today, week, month, 3 months, 6 months and year count back from today, year to date starts on 1 January, and lifetime starts on the first day with plays of the chosen station. The address has the dates, so a bookmark always shows the same days. Old addresses with the name of a shortcut still work. The arrows next to the dates go to the previous or next period of the same length: today moves by a day, a week by 7 days, whole calendar months by months, and the year to date by a year. The next one is never after today. Lifetime has no previous one. Without dates, the page shows the last month.
 
 **Music time.** The time that a station played songs, out of all the time in the period that the app knows about:
 
@@ -282,7 +282,7 @@ Opening the page as the owner looks up a missing Spotify ID in the background. S
 
 **Language.** The pages are in Bulgarian or English. Bulgarian is the default, and the language of the browser makes no difference. A button in the header, also on the login page, has the flag and short name of the other language. It opens the same page with the same filters. The choice is kept in a cookie for a year, and addresses are the same in both languages.
 
-- Dates and numbers follow the language, except for the days in the filters. The short periods on phones, such as 1W and YTD, are the same in both.
+- Dates and numbers follow the language, except for the days in the filters. The short periods on phones, such as 1D, 1W and YTD, are the same in both.
 - The names of artists, songs and stations are not translated, and neither are the log lines and the "mount" of a station.
 - In Bulgarian, the app is called "Радио Дневник" and its slogan is "Какво слуша България?"
 

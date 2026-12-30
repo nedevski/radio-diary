@@ -53,6 +53,7 @@ In order of implementation. Each story ends with something that runs. It is comm
 | 38 | Previews of shared links | Done, needs a check on Facebook |
 | 39 | Visitor statistics with Umami | Done, needs a check with the real Umami |
 | 40 | Bulgarian and English | Done, the owner checks the Bulgarian texts |
+| 41 | Stats for today | Done |
 
 Deploy story 2 as soon as it works. The feeds only go back about two hours, so history starts on that day.
 
@@ -836,3 +837,15 @@ As a visitor or the owner, I want the app in Bulgarian or English, so that Bulga
 - Previews of shared links are only in Bulgarian. The language is not in the address, so there is one link for everyone.
 - The address of the repository, the name of the image and the documents in `docs` stay as they are.
 - The footer only has the link to the repository, without "Check it out on".
+
+## 41. Stats for today
+
+As a visitor or the owner, I want a button for today in the filters, so that I see what is played today with one click.
+
+- "Today" is the first shortcut on Stats and above the graph of all plays on the admin page. Phones show it as 1D.
+- It fills in today for both dates. The arrows then move by a day.
+- The filters stay on one row at 1280 pixels.
+
+**Decided**
+
+- Today is compared with the whole day before it, like every other period. Until the evening, it usually has fewer plays.

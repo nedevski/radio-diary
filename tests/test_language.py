@@ -201,3 +201,22 @@ def test_the_api_stays_in_english(client):
 
 def test_unknown_texts_stay_in_english():
     assert translate("Something new", "bg") == "Something new"
+
+
+def test_the_shortcuts_for_a_period():
+    script = read(APP / "static/js/period.js")
+    shortcuts = re.findall(rf'\["(\w+)", t\({STRING}\), {STRING}, ', script)
+    assert shortcuts[0] == ("today", "Today", "1D")
+    assert [short for _, _, short in shortcuts] == [
+        "1D",
+        "1W",
+        "1M",
+        "3M",
+        "6M",
+        "1Y",
+        "YTD",
+        "All",
+    ]
+    names = [translate(name, "bg") for _, name, _ in shortcuts]
+    assert names[:2] == ["Днес", "Седмица"]
+    assert all(CYRILLIC.search(name) for name in names)
