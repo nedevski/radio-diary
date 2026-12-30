@@ -45,16 +45,39 @@ Both are also VS Code tasks.
 
 There is no build step for the pages: the browser loads the files as they are.
 
-**When changing a page**
+## Rules for the code
 
-- Use the parts that exist: `dom.js` for titles, boxes, frames, tables and buttons, `songs.js` for songs and lists of them, `fields.js` and `period.js` for filters, `format.js` for dates and numbers.
-- Use the colors, sizes and corners at the top of `base.css`. The rules for phones are next to the part they are for.
-- Check it at 390, 768, 1280 and 1920 pixels, in light and dark.
+**In general**
 
-**When changing a query on `plays`**
+- Look for existing code first, and extend it. If something is needed a second time, share it instead of copying it.
+- A module does one thing. Split it when it starts to do another.
+- Comments say why, not what. Names and texts are plain English.
+- No new framework, build step or service without asking the owner.
 
-- It is the only large table. Check with `EXPLAIN QUERY PLAN` that counting uses a `COVERING INDEX`, and time it with a year of plays.
+**Server**
+
+- An address only reads its input and calls a function. The SQL is in the modules that read or save, not in `api.py`. Only the small changes of stations and artist names are in `admin.py` itself.
+- A new address needs the login by default. To make it public, add it with its parameters to the list in `access.py`, and check that the answer has nothing private. `PRIVATE_FIELDS` are always left out.
+- Changes that belong together are in one `db.transaction()`. Never call another service while it is open.
+- Change the database with a new file in `app/migrations`. Never edit one that was released.
+- Requests to other services go through `feed.py`, `spotify.py` or `deezer.py`, and are counted by `usage.py`. Tests never call the real ones.
+- Times are UTC in milliseconds (`clock.py`). Days are in the configured timezone.
+
+**Queries on `plays`**
+
+- It is the only large table, with about 700,000 new rows a year. Check with `EXPLAIN QUERY PLAN` that counting uses a `COVERING INDEX`, and time it with a year of plays.
+- Count per radio name first, with `song_plays()`, and then look up the songs.
 - Some queries name their index with `INDEXED BY`, because SQLite would choose a slower one. A test fails if that index is gone.
+- Something slow gets an address of its own, so that the rest of the page does not wait for it.
+
+**Pages**
+
+- A script in `js/pages` puts one page together. What two pages need goes into a shared module in `js`.
+- Make elements with `el()` from `dom.js`, which adds text as text. Never use `innerHTML`.
+- Get data with `api()`, inside `show()`, which shows errors on the page. If a filter can change meanwhile, ignore the older answer.
+- Filters are kept in the address, so that a page can be bookmarked.
+- What a visitor cannot use is not shown. The server refuses it too.
+- How things should look is in [design.md](design.md).
 
 ## Test the real container
 

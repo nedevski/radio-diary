@@ -1,0 +1,58 @@
+# Design
+
+How the pages look, so that new parts fit the existing ones. What each page has is in [requirements.md](requirements.md#pages).
+
+**Before adding a style:** use a part from the table below. If none fits, extend one. A new kind of box, button or list needs a good reason.
+
+## Colors and sizes
+
+They are all variables at the top of `app/static/css/base.css`, for light and dark. Do not write a color, corner or height of a control anywhere else. The colors of Spotify, YouTube and Deezer are the exception, and so are the grid of hours, shadows, and the parts on top of a cover.
+
+| Variable | For |
+|---|---|
+| `--fill` | Boxes, buttons, fields, and a list row under the mouse |
+| `--fill-medium` | Every second box in the top songs on Stats |
+| `--fill-strong` | Something on top of a gray box, a button under the mouse, and lines of a timeline |
+| `--fill-song` | The songs on the home page. It is the lighter of the first two grays, so it differs in light and dark |
+| `--accent`, `--accent-soft` | What is selected: the text or outline, and the background behind it |
+| `--muted` | Less important text |
+| `--good`, `--warning-line`, `--danger` | Works, needs attention, error |
+| `--radius-s` to `--radius-xl` | Corners: logos, controls and rows, boxes and frames, what is on top of the page |
+| `--control`, `--control-small`, `--control-icon` | Heights of buttons and fields. They grow by themselves for fingers |
+| `--gap`, `--side` | The space between the parts of a page, and next to it |
+
+- **Blue means selected**, or under the mouse in a timeline. It is not decoration.
+- **Black** (white on a dark page) is the main button. A form has one at most.
+- In a group of a few buttons, the chosen one is raised instead of blue.
+
+## Parts
+
+| Part | Make it with | Use it for |
+|---|---|---|
+| Title of a page | `pageHeader()` | Every page, with filters or tabs below. Not on the home and song page |
+| Part of a page | `section()`, `titleRow()` | A title, with something small at its right |
+| Box | `tile()` in `.tiles` | One number, with a label above and an explanation below |
+| Frame | `panel()` | Graphs, tables and grids |
+| Table | `table()` | Numbers and settings. With `stacked`, phones show each row as a block |
+| Songs in columns | `songRow()` in `songRows()` | History and favourites |
+| Ranked list | `rankedList()` | A top 10 |
+| Timeline | `timelineItem()` in `.timeline` | Large songs, on the home page and Stats |
+| Buttons | `actionButton()`, `iconButton()`, `choices()` | Work that can fail, an icon, and one of a few |
+| Filters | `stationChoice()`, `dateField()`, `periodFilters()` | The same everywhere, never the browser's own lists or dates |
+| Text for an empty list | `note()` | Says why it is empty |
+
+A song has the same order everywhere: time or rank, star, song, match, Spotify, YouTube. A timeline has the star last. The cover plays the song, and the title opens its page.
+
+## Styles
+
+- `base.css` has variables and plain elements, `layout.css` the header, footer and page, `components.css` what several pages use, and `pages.css` what one page has.
+- Rules for small screens are next to the part they change. The widths are 640, 900, 1200, 1400 and 1600 pixels. Do not add others. Only the timeline looks at its own width: it has two sides from 960 pixels.
+- Put a new icon as a single-color SVG in `app/static/icons`, and use it with `icon("name")`.
+- Hover effects fade in 150 ms. The outline for the keyboard shows at once.
+
+## Check a change
+
+- At 390, 768, 1280 and 1920 pixels, in light and dark, and as a visitor
+- No sideways scrolling of the page, and nothing jumps when data loads or a filter changes
+- With the keyboard only, and with long names in Cyrillic and Latin letters
+- Buttons with only an icon have a name, and text has a contrast of at least 4.5 to 1

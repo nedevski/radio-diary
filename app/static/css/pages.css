@@ -154,7 +154,7 @@
 .last-played .song {
   padding: 8px 14px 8px 8px;
   border-radius: var(--radius-xl);
-  background: var(--fill);
+  background: var(--fill-song);
 }
 
 .last-played .cover {
@@ -256,14 +256,14 @@
 
 @container timeline (width < 960px) {
   .boxed li:nth-child(even) {
-    background: color-mix(in srgb, var(--fill-strong) 70%, var(--fill));
+    background: var(--fill-medium);
   }
 }
 
 /* With two sides, the shades take turns down each side */
 @container timeline (width >= 960px) {
   .boxed li:is(:nth-child(4n + 3), :nth-child(4n)) {
-    background: color-mix(in srgb, var(--fill-strong) 70%, var(--fill));
+    background: var(--fill-medium);
   }
 }
 
