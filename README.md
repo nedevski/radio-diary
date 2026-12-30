@@ -39,4 +39,14 @@ The [deployment guide](docs/deployment.md) covers Unraid, putting it on the inte
 
 Python with FastAPI, SQLite, and plain HTML, CSS and JavaScript, all in one container. To work on the code, start with the [development guide](docs/development.md). The [requirements](docs/requirements.md) explain how everything works in detail.
 
-Radio Diary is not affiliated with the radio stations, Spotify, Deezer or YouTube.
+## Support
+
+If you like my work, buy me a beer on Ko-fi:
+
+[![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/nedevski/tip)
+
+## License
+
+The code is under the [MIT license](LICENSE). [Chart.js](app/static/vendor/chart.LICENSE.md) and the [Onest font](app/static/vendor/onest.LICENSE.txt) have their own licenses.
+
+Radio Diary is not affiliated with the radio stations, Spotify, Deezer or YouTube. Their names and logos, and the album covers, belong to their owners and are not covered by the license.
