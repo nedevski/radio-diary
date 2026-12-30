@@ -209,7 +209,7 @@ def test_unknown_addresses(visiting, client, path):
     for http in (visiting, client):
         response = http.get(path)
         assert response.status_code == 404
-        assert "Page not found" in response.text
+        assert "Страницата не е намерена" in response.text
         # The styles and links are found from any depth
         home = urljoin(path, re.search(r'<base href="([^"]*)"', response.text)[1])
         assert http.get(urljoin(home, "static/css/base.css")).status_code == 200

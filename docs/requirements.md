@@ -1,6 +1,6 @@
 # Requirements
 
-Radio Diary is an app that records what Bulgarian radio stations play, links the songs to Spotify (or Deezer, while Spotify cannot be used) and shows play statistics. It is a personal project: one user. It is private by default, and can be opened to the internet for anyone to look at.
+Radio Diary, or "Радио Дневник" in Bulgarian, is an app that records what Bulgarian radio stations play, links the songs to Spotify (or Deezer, while Spotify cannot be used) and shows play statistics. It is a personal project: one user. It is private by default, and can be opened to the internet for anyone to look at.
 
 The work is split into stories in [stories.md](stories.md). Local setup is in [development.md](development.md) and installation in [deployment.md](deployment.md).
 
@@ -184,7 +184,7 @@ Expect about 650,000 to 750,000 plays a year with five stations. With a year of 
 - `X-Forwarded-For` only counts if it comes from a private address, where the reverse proxy is.
 - Changes sent by a page of another site are refused, and so are requests over 64 KB.
 - Search engines are asked not to list the site.
-- Links that are shared on Facebook and similar sites show a preview with the title of the page, a description and `app/static/social.png`. All pages have the same image and description. Without `APP_DOMAIN`, there is no image, because its whole address is not known.
+- Links that are shared on Facebook and similar sites show a preview with the title of the page, a description and `app/static/social.png`. They are always in Bulgarian, as other sites do not know which language was chosen. All pages have the same image and description. Without `APP_DOMAIN`, there is no image, because its whole address is not known.
 - With `UMAMI_SCRIPT_URL` and `UMAMI_WEBSITE_ID`, the pages load the script of the owner's own Umami, which counts visitors. The owner is not counted while logged in. Addresses are sent without the part after the `?`, so changing a filter is not a new visit and searches stay private. Without these settings, nothing is loaded from Umami or sent to it.
 
 ## Pages
@@ -280,7 +280,13 @@ Opening the page as the owner looks up a missing Spotify ID in the background. S
 
 **Width.** Pages use the full width of the screen, up to 1920 pixels. The song list is at most 1280 wide and centred, below a header of the usual width. In lists with two columns, the order goes down the left column, and then continues in the right one.
 
-**Footer.** On every page, also the login: "Radio Diary · © 2026 · Check it out on nedevski/radio-diary · version 1.0 (30 Dec 2026)", with the GitHub icon and a link to the repository. The year is always the current one. The version and the day it was built are set by the pipeline. Other builds show "local build".
+**Language.** The pages are in Bulgarian or English. Bulgarian is the default, and the language of the browser makes no difference. A button in the header, also on the login page, has the flag and short name of the other language. It opens the same page with the same filters. The choice is kept in a cookie for a year, and addresses are the same in both languages.
+
+- Dates and numbers follow the language, except for the days in the filters. The short periods on phones, such as 1W and YTD, are the same in both.
+- The names of artists, songs and stations are not translated, and neither are the log lines and the "mount" of a station.
+- In Bulgarian, the app is called "Радио Дневник" and its slogan is "Какво слуша България?"
+
+**Footer.** On every page, also the login: "Radio Diary · © 2026 · nedevski/radio-diary · version 1.0 (30 Dec 2026)", with the GitHub icon and a link to the repository. The year is always the current one. The version and the day it was built are set by the pipeline. Other builds show "local build".
 
 **Admin.** It has four tabs, and the address remembers which one is open:
 
@@ -303,7 +309,7 @@ The bar size can be changed by hand. Weeks start on Monday. Hovering shows the d
 
 **Hovering.** Everything that changes under the mouse does so with the same fade of 150 ms, except for the bars of the graphs. The outline for the keyboard shows at once.
 
-**Filters.** Station, status and day are menus of the app's own, on History, Stats and the tab Graphs of the admin page. The browser's fields cannot show icons, and use its own language for dates. Stations have their logos. A chosen station can be cleared with the X at its right. Days are shown as dd-mm-yyyy, and weeks start on Monday, whatever the browser's language is.
+**Filters.** Station, status and day are menus of the app's own, on History, Stats and the tab Graphs of the admin page. The browser's fields cannot show icons, and use the browser's language for dates. Stations have their logos. A chosen station can be cleared with the X at its right. Days are shown as dd-mm-yyyy, and weeks start on Monday, in both languages.
 
 **Match songs.** Unidentified songs by station and play count, one open at a time with its suggestions. The others are listed below it, and can be opened first. A song can be skipped. Stations can be hidden, and the browser remembers which. After saving, the next song opens.
 

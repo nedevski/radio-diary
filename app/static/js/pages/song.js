@@ -16,6 +16,7 @@ import {
 } from "../dom.js";
 import { formatDate, formatMoment, formatNumber, formatTime, plural, songText } from "../format.js";
 import { heatmap } from "../heatmap.js";
+import { t } from "../i18n.js";
 import { playsGraph } from "../plays-graph.js";
 import {
   artistLink,
@@ -62,7 +63,7 @@ function idsButton(song) {
     {
       type: "button",
       class: "icon-button",
-      "aria-label": "Song IDs",
+      "aria-label": t("Song IDs"),
       "aria-expanded": "false",
       "aria-controls": "ids-tip",
     },
@@ -128,9 +129,9 @@ function totals(stations) {
   return el(
     "div",
     { class: "song-tiles" },
-    tile("Total plays", formatNumber(plays), counts.join(" · ")),
+    tile(t("Total plays"), formatNumber(plays), counts.join(" · ")),
     tile(
-      "Last played",
+      t("Last play"),
       formatDate(last.last_played),
       `${formatTime(last.last_played)}, ${last.name}`,
     ),
@@ -139,7 +140,7 @@ function totals(stations) {
 
 function graph() {
   const { node, load } = playsGraph({
-    title: () => "Plays over time",
+    title: () => t("Plays over time"),
     values: () => ({ song: id }),
     details: false,
   });
@@ -151,7 +152,7 @@ function history() {
   const card = el("section");
   show(card, async () => {
     const fetchPage = (before) => api(`plays${query({ song: id, before })}`);
-    const plays = table(["Time", "Station"], []);
+    const plays = table([t("Time"), t("Station")], []);
     const footer = loadMore(await fetchPage(), fetchPage, (page) =>
       plays.add(
         page.plays.map(({ started_at, station_id, station }) => [
@@ -160,7 +161,7 @@ function history() {
         ]),
       ),
     );
-    card.replaceChildren(el("h2", {}, "Every play"), panel(plays.node), footer);
+    card.replaceChildren(el("h2", {}, t("Every play")), panel(plays.node), footer);
   });
   return card;
 }
@@ -191,10 +192,10 @@ function names(song, entries) {
             onsaved,
           }),
       },
-      identified ? "Wrong song?" : "Find the right song",
+      identified ? t("Wrong song?") : t("Find the right song"),
     );
   return section(
-    "Names on the radio",
+    t("Names on the radio"),
     el(
       "ul",
       { class: "names" },
@@ -212,15 +213,15 @@ function names(song, entries) {
 }
 
 show(main, async () => {
-  if (!id) throw new Error("This address has no song.");
+  if (!id) throw new Error(t("This address has no song."));
   const details = await api(`songs/${encodeURIComponent(id)}`);
   const { song, stations, names: radioNames } = details;
-  document.title = `${song.title} · Radio Diary`;
+  document.title = `${song.title} · ${t("Radio Diary")}`;
   const shown = header(song, stations);
   main.replaceChildren(shown);
   addSpotifyLink(song, stations, shown).catch(console.error);
   if (stations.length) main.append(graph(), heatmap(details.heatmap));
-  else main.append(note("No current station has played this song."));
+  else main.append(note(t("No current station has played this song.")));
   main.append(names(song, radioNames));
   if (stations.length) main.append(history());
 });

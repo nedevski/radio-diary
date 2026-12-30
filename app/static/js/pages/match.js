@@ -3,6 +3,7 @@
 import { api, query } from "../api.js";
 import { el, main, note, pageHeader, show, titleRow } from "../dom.js";
 import { plural, songText } from "../format.js";
+import { t } from "../i18n.js";
 import { fetchSuggestions, picker } from "../picker.js";
 import { songName } from "../songs.js";
 import { stationName, status } from "../status.js";
@@ -11,12 +12,12 @@ const HIDDEN = "match-hidden-stations";
 const stations = new Map(status.stations.map((station) => [station.id, station]));
 
 const count = el("span", { class: "muted", "aria-live": "polite" });
-const filter = el("div", { class: "filters", role: "group", "aria-label": "Stations" });
+const filter = el("div", { class: "filters", role: "group", "aria-label": t("Stations") });
 const result = note();
 result.setAttribute("aria-live", "polite");
 const card = el("section", { class: "match-card panel" });
 const list = el("section");
-main.append(pageHeader("Match songs", { end: count, below: [filter, result] }), card, list);
+main.append(pageHeader(t("Match songs"), { end: count, below: [filter, result] }), card, list);
 
 const hidden = new Set(JSON.parse(localStorage.getItem(HIDDEN) ?? "[]"));
 let queue = []; // the first one is open
@@ -92,17 +93,16 @@ function open(entry) {
 }
 
 function draw() {
-  count.textContent = `${plural(left, "song")} to identify.`;
+  count.textContent = t("{songs} to identify.", { songs: plural(left, "song") });
   const [entry, following] = queue;
   if (!entry) {
-    const verb = skipped === 1 ? "is" : "are";
+    const rest =
+      skipped === 1
+        ? t("Only the song you skipped is left.")
+        : t("Only the {count} songs you skipped are left.", { count: skipped });
     card.replaceChildren(
-      note(
-        skipped
-          ? `Only the ${plural(skipped, "song")} you skipped ${verb} left.`
-          : "There are no songs to identify here.",
-      ),
-      skipped ? el("button", { type: "button", onclick: start }, "Show them again") : "",
+      note(skipped ? rest : t("There are no songs to identify here.")),
+      skipped ? el("button", { type: "button", onclick: start }, t("Show them again")) : "",
     );
     list.replaceChildren();
     return;
@@ -137,12 +137,12 @@ function draw() {
             show(list, next);
           },
         },
-        "Skip",
+        t("Skip"),
       ),
       onsaved: (saved) => {
         const identified = saved.spotify_id || saved.deezer_id;
         result.replaceChildren(
-          identified ? "Saved: " : "No match: ",
+          identified ? `${t("Saved")}: ` : `${t("No match")}: `,
           el("a", { href: `song/${saved.id}` }, songText(saved)),
         );
         if (run !== loading) return start(); // the filter changed while saving
@@ -173,7 +173,7 @@ function drawList() {
             {},
             songName(entry.song),
             el("span", { class: "muted" }, plural(entry.plays, "play")),
-            el("button", { type: "button", onclick: () => open(entry) }, "Match"),
+            el("button", { type: "button", onclick: () => open(entry) }, t("Match")),
           ),
         ),
       ),
@@ -191,7 +191,7 @@ function drawList() {
                   if (await fetchMore()) drawList();
                 }),
             },
-            "Load more",
+            t("Load more"),
           ),
         )
       : "",

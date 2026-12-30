@@ -12,6 +12,7 @@
         "noUnusedImports": "error",
         "noUnusedVariables": "error"
       },
+      "a11y": { "useValidLang": "off" },
       "complexity": { "noImportantStyles": "off" },
       "style": { "noDescendingSpecificity": "off" }
     }

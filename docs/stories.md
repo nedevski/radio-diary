@@ -52,6 +52,7 @@ In order of implementation. Each story ends with something that runs. It is comm
 | 37 | Image on GitHub | Done, needs a check after the first push |
 | 38 | Previews of shared links | Done, needs a check on Facebook |
 | 39 | Visitor statistics with Umami | Done, needs a check with the real Umami |
+| 40 | Bulgarian and English | Done, the owner checks the Bulgarian texts |
 
 Deploy story 2 as soon as it works. The feeds only go back about two hours, so history starts on that day.
 
@@ -797,7 +798,7 @@ As the owner, I want a link to the site to show an image and a description on Fa
 
 - Every page has the title, description and image for the preview in its HTML, also the login page.
 - The image is the same as the social preview of the GitHub repository. It is in `app/static/social.png`.
-- The slogan is "What's Bulgaria listening to?", on that image and on the banner of the README.
+- The slogan is "What's Bulgaria listening to?", on that image and on the banner of the README. Both are in Bulgarian since story 40.
 - The image needs `APP_DOMAIN`. Without it, the preview only has text.
 
 **Decided**
@@ -817,3 +818,21 @@ As the owner, I want to count visitors with my own Umami, so that I see how many
 
 - The owner is not counted while logged in.
 - The part of an address after the `?` is not sent. Every change of a filter would count as a new page view, and it can have the text of a search.
+
+## 40. Bulgarian and English
+
+As a visitor or the owner, I want the app in Bulgarian or English, so that Bulgarian listeners can use it in their own language.
+
+- Every page is translated, also the login and admin pages, with the messages, dates, numbers and plurals.
+- Bulgarian is the default. A button in the header with a flag changes the language, and a cookie remembers it for a year.
+- The app is called "Радио Дневник" in Bulgarian and "Radio Diary" in English.
+- The README, its images and the previews of shared links are in Bulgarian.
+- A test fails if a text has no translation.
+
+**Decided**
+
+- The language of the browser is ignored.
+- The code stays in English, and the English texts are the keys of the dictionary.
+- Previews of shared links are only in Bulgarian. The language is not in the address, so there is one link for everyone.
+- The address of the repository, the name of the image and the documents in `docs` stay as they are.
+- The footer only has the link to the repository, without "Check it out on".

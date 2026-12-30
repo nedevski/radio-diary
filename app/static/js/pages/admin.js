@@ -7,6 +7,7 @@ import { health, stations } from "../admin-stations.js";
 import { api, params, setParams } from "../api.js";
 import { actionButton, el, main, pageHeader } from "../dom.js";
 import { formatSeconds } from "../format.js";
+import { t } from "../i18n.js";
 
 const REFRESH = 10_000;
 const graph = plays(() => remember());
@@ -16,17 +17,17 @@ const graph = plays(() => remember());
  * opened. That part does not update itself, so nothing changes while the owner is editing.
  */
 const TABS = {
-  stats: { name: "Stats", sections: ["songs", "spotify"] },
+  stats: { name: t("Stats"), sections: ["songs", "spotify"] },
   graphs: {
-    name: "Graphs",
+    name: t("Graphs"),
     sections: ["requests"],
     open: () => {
       graph.load();
       return [graph.node];
     },
   },
-  stations: { name: "Stations", open: () => [stations(), health(), aliases()] },
-  system: { name: "System", sections: ["system", "blocks", "syncs", "log"] },
+  stations: { name: t("Stations"), open: () => [stations(), health(), aliases()] },
+  system: { name: t("System"), sections: ["system", "blocks", "syncs", "log"] },
 };
 for (const [name, tab] of Object.entries(TABS)) {
   tab.pane = el("div", { class: "stack" });
@@ -38,12 +39,12 @@ for (const [name, tab] of Object.entries(TABS)) {
 }
 const tabs = Object.values(TABS);
 
-const updated = el("span", { class: "muted" }, "Loading…");
+const updated = el("span", { class: "muted" }, t("Loading…"));
 const updates = el(
   "div",
   { class: "updated" },
   updated,
-  actionButton("Refresh", () => Promise.all([refresh(), current === "graphs" && graph.load()])),
+  actionButton(t("Refresh"), () => Promise.all([refresh(), current === "graphs" && graph.load()])),
 );
 
 let current = Object.hasOwn(TABS, params.get("tab") ?? "") ? params.get("tab") : "stats";
@@ -97,11 +98,13 @@ async function load() {
     showReport({ ...report, blocks: report.spotify.blocks });
     updatedAt = Date.now();
     updated.className = "muted";
-    updated.textContent = `Updated ${formatSeconds(updatedAt)}`;
+    updated.textContent = t("Updated {time}", { time: formatSeconds(updatedAt) });
   } catch (error) {
     // The old data stays, and the next update tries again.
     console.error(error);
-    const since = updatedAt ? ` Not updated since ${formatSeconds(updatedAt)}.` : "";
+    const since = updatedAt
+      ? ` ${t("Not updated since {time}.", { time: formatSeconds(updatedAt) })}`
+      : "";
     updated.className = "error";
     updated.textContent = error.message + since;
   }
@@ -116,11 +119,11 @@ function refresh() {
 }
 
 main.append(
-  pageHeader("Admin", {
+  pageHeader(t("Admin"), {
     end: updates,
     below: el(
       "nav",
-      { class: "tabs", "aria-label": "Admin" },
+      { class: "tabs", "aria-label": t("Admin") },
       tabs.map(({ link }) => link),
     ),
   }),

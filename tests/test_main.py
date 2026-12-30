@@ -38,9 +38,10 @@ def test_background_work_runs_as_long_as_the_app(settings, db, monkeypatch):
 
 def test_shared_links_have_a_preview(visiting, anonymous):
     image = f"https://{DOMAIN}/static/social.png"
-    for path, title in (("/", "Now playing"), ("/song/1", "Song"), ("/login", "Log in")):
+    visiting.cookies.set("lang", "en")  # makes no difference, as other sites do not send it
+    for path, title in (("/", "В ефир"), ("/song/1", "Песен"), ("/login", "Вход")):
         html = visiting.get(path).text
-        assert f'<meta property="og:title" content="{title} · Radio Diary" />' in html
+        assert f'<meta property="og:title" content="{title} · Радио Дневник" />' in html
         assert f'<meta property="og:image" content="{image}" />' in html
     response = visiting.get("/static/social.png")
     assert response.headers["content-type"] == "image/png"

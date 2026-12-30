@@ -1,18 +1,19 @@
 <!doctype html>
-<html lang="en">
+<html lang="$lang">
   <head>
     <meta charset="utf-8" />
     <base href="$root" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#111113" media="(prefers-color-scheme: dark)" />
-    <title>$title · Radio Diary</title>
+    <title>$title · [[Radio Diary]]</title>
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="Radio Diary" />
-    <meta property="og:title" content="$title · Radio Diary" />
+    <meta property="og:locale" content="bg_BG" />
+    <meta property="og:site_name" content="$preview_name" />
+    <meta property="og:title" content="$preview_title · $preview_name" />
     <meta
       property="og:description"
-      content="See what Bulgarian radio stations play, when and how often."
+      content="$preview_text"
     />
     $preview_image
     <link rel="icon" href="static/icon.svg" />
@@ -24,20 +25,29 @@
   </head>
   <body>
     <header class="site-header">
-      <a class="brand" href="./" aria-label="Radio Diary">
+      <a class="brand" href="./" aria-label="[[Radio Diary]]">
         <img src="static/icon.svg" alt="" width="34" height="34" />
-        <span>Radio Diary</span>
+        <span>[[Radio Diary]]</span>
       </a>
       $navigation
-      <div class="header-end"></div>
+      <div class="header-end">
+        <a
+          class="language"
+          href="$other_address"
+          hreflang="$other"
+          lang="$other"
+          title="$other_name"
+          aria-label="$other_name"
+          ><img src="static/flags/$other_flag.svg" alt="" width="20" height="14" />$other_short</a
+        >
+      </div>
     </header>
     <main>$content</main>
-    <noscript>This app needs JavaScript.</noscript>
+    <noscript>[[This app needs JavaScript.]]</noscript>
     <footer class="site-footer">
-      Radio Diary · © $year<span class="dot"> · </span
+      [[Radio Diary]] · © $year<span class="dot"> · </span
       ><span class="repository"
-        >Check it out on
-        <a href="https://github.com/nedevski/radio-diary"
+        ><a href="https://github.com/nedevski/radio-diary"
           ><span class="icon" style="mask-image: url(static/icons/github.svg)"></span
           >nedevski/radio-diary</a
         ></span

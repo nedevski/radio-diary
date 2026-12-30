@@ -1,10 +1,9 @@
 // Filters that the browser's own fields cannot show: lists with icons, and days as dd-mm-yyyy.
 
 import { closeOutside, el, icon, iconButton } from "./dom.js";
-import { addDays, formatLongMonth } from "./format.js";
+import { addDays, formatLongMonth, WEEKDAYS } from "./format.js";
+import { t } from "./i18n.js";
 import { allStations, stationName, status } from "./status.js";
-
-const WEEKDAYS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
 
 /** A button that opens a menu. "keys" has how many buttons each arrow key moves the focus. */
 function field(menu, keys, onopen) {
@@ -88,12 +87,12 @@ export function choice(label, options, selected, onchange, clearLabel) {
 
 export const stationChoice = (selected, onchange) =>
   choice(
-    "Station",
+    t("Station"),
     [
       {
         value: "",
-        text: "All stations",
-        content: () => allStations("All stations"),
+        text: t("All stations"),
+        content: () => allStations(t("All stations")),
       },
       ...status.stations.map((station) => ({
         value: String(station.id),
@@ -103,7 +102,7 @@ export const stationChoice = (selected, onchange) =>
     ],
     selected,
     onchange,
-    "Show all stations",
+    t("Show all stations"),
   );
 
 /** A day up to today, as "2026-12-30". It is shown as 30-12-2026, and weeks start on Monday. */
@@ -118,7 +117,7 @@ export function dateField(label, onchange) {
     month = date.toISOString().slice(0, 10);
     draw();
   };
-  const next = iconButton("chevron-right", "Next month", () => move(1));
+  const next = iconButton("chevron-right", t("Next month"), () => move(1));
   const menu = field(
     el(
       "div",
@@ -126,7 +125,7 @@ export function dateField(label, onchange) {
       el(
         "div",
         { class: "month" },
-        iconButton("chevron-left", "Previous month", () => move(-1)),
+        iconButton("chevron-left", t("Previous month"), () => move(-1)),
         title,
         next,
       ),
@@ -165,7 +164,9 @@ export function dateField(label, onchange) {
     }
     buttons[0].style.gridColumnStart = ((new Date(month).getUTCDay() + 6) % 7) + 1;
     days.replaceChildren(
-      ...WEEKDAYS.map((name) => el("span", { class: "muted", "aria-hidden": "true" }, name)),
+      ...WEEKDAYS.map(({ short }) =>
+        el("span", { class: "muted", "aria-hidden": "true" }, short.slice(0, 2)),
+      ),
       ...buttons,
     );
   }
@@ -173,7 +174,7 @@ export function dateField(label, onchange) {
   const shown = (day) => day.split("-").reverse().join("-");
   function set(day) {
     value = day;
-    const text = day ? shown(day) : "Any day";
+    const text = day ? shown(day) : t("Any day");
     menu.describe(label, text, el("span", { class: "date" }, text));
   }
   set("");

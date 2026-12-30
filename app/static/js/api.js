@@ -1,5 +1,7 @@
 // The address of the page, and calling the app's API.
 
+import { fromServer, t } from "./i18n.js";
+
 /** The address of this page in the app, such as "plays" or "station/1". Empty on the home page. */
 export const page = location.pathname.slice(new URL(document.baseURI).pathname.length);
 
@@ -34,7 +36,7 @@ export async function api(path, { body, method = body ? "POST" : "GET", signal }
       body: body && JSON.stringify(body),
     });
   } catch {
-    throw new Error("The app cannot be reached.");
+    throw new Error(t("The app cannot be reached."));
   }
   if (response.status === 401) {
     location.href = loginAddress();
@@ -42,7 +44,8 @@ export async function api(path, { body, method = body ? "POST" : "GET", signal }
   }
   const data = await response.json().catch(() => null);
   if (!response.ok) {
-    const detail = typeof data?.detail === "string" ? data.detail : "Something went wrong.";
+    const detail =
+      typeof data?.detail === "string" ? fromServer(data.detail) : t("Something went wrong.");
     throw new Error(detail);
   }
   return data;

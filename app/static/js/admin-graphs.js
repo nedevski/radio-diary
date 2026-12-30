@@ -2,6 +2,7 @@
 
 import { params } from "./api.js";
 import { formatPeriod } from "./format.js";
+import { t } from "./i18n.js";
 import { periodFilters } from "./period.js";
 import { playsGraph } from "./plays-graph.js";
 
@@ -21,7 +22,7 @@ export function plays(onchange) {
     graph.load();
   });
   const graph = playsGraph({
-    title: (data) => `Plays, ${formatPeriod(data.from, data.to)}`,
+    title: (data) => t("Plays, {period}", { period: formatPeriod(data.from, data.to) }),
     values: filters.values,
     filters: filters.node,
     onsize: (size) => {

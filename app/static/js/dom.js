@@ -1,5 +1,7 @@
 // Building elements, and the components that all pages share. Nothing here knows about the app.
 
+import { t } from "./i18n.js";
+
 export const main = document.querySelector("main");
 
 const isSet = (value) => value !== undefined && value !== null && value !== false;
@@ -103,8 +105,8 @@ export function loadMore(first, fetchPage, addRows) {
     addRows(page);
     footer.replaceChildren(
       page.next
-        ? actionButton("Load more", async () => add(await fetchPage(page.next)))
-        : el("span", { class: "muted" }, "That's everything."),
+        ? actionButton(t("Load more"), async () => add(await fetchPage(page.next)))
+        : el("span", { class: "muted" }, t("That's everything.")),
     );
   };
   add(first);

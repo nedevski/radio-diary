@@ -153,7 +153,7 @@ def test_station_logos(client, db):
 
 def test_pages(client):
     page = client.get("/plays")
-    assert "<title>History · Radio Diary</title>" in page.text
+    assert "<title>История · Радио Дневник</title>" in page.text
     assert 'src="static/js/pages/plays.js"' in page.text
     assert client.get("/static/js/pages/plays.js").headers["content-type"] in (
         "text/javascript; charset=utf-8",

@@ -1,9 +1,8 @@
 // When a song is played: a square for each hour of the week.
 
 import { el, insideWindow, panel, section } from "./dom.js";
-import { plural } from "./format.js";
-
-const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+import { plural, WEEKDAYS } from "./format.js";
+import { t } from "./i18n.js";
 
 /** "plays" has a list of 24 numbers for each weekday, and at least one play. */
 export function heatmap(plays) {
@@ -23,7 +22,7 @@ export function heatmap(plays) {
     const td = square("td", count ? level(count) : null, { "aria-label": plural(count, "play") });
     td.addEventListener("pointerenter", () => {
       tooltip.replaceChildren(
-        el("strong", {}, `${WEEKDAYS[weekday]}, ${hour(start)}–${hour(start + 1)}`),
+        el("strong", {}, `${WEEKDAYS[weekday].long}, ${hour(start)}–${hour(start + 1)}`),
         el("span", {}, plural(count, "play")),
       );
       tooltip.hidden = false;
@@ -40,7 +39,7 @@ export function heatmap(plays) {
   };
 
   return section(
-    "Plays by weekday and hour",
+    t("Plays by weekday and hour"),
     panel(
       el(
         "div",
@@ -65,7 +64,7 @@ export function heatmap(plays) {
               el(
                 "tr",
                 {},
-                el("th", { scope: "row" }, WEEKDAYS[weekday].slice(0, 3)),
+                el("th", { scope: "row" }, WEEKDAYS[weekday].short),
                 hours.map((count, start) => cell(count, weekday, start)),
               ),
             ),

@@ -3,6 +3,7 @@
 import { api, query } from "./api.js";
 import { actionButton, el, form, iconButton, note, show, titleRow } from "./dom.js";
 import { songText } from "./format.js";
+import { fromServer, t } from "./i18n.js";
 import { coverImage, deezerLink, needsReview, spotifyLink } from "./songs.js";
 
 /** Suggestions for a name. Another text or a Spotify link can be searched for instead. */
@@ -52,8 +53,8 @@ export function picker({
   const text = el("input", {
     required: true,
     maxlength: 300,
-    "aria-label": "Search for a song, or paste a Spotify link",
-    placeholder: "Artist and title, or a Spotify link",
+    "aria-label": t("Search for a song, or paste a Spotify link"),
+    placeholder: t("Artist and title, or a Spotify link"),
   });
   const results = el("div", { class: "results" });
 
@@ -76,15 +77,15 @@ export function picker({
     selected = entry;
     confirm.hidden = !entry;
     hint.hidden = Boolean(entry);
-    confirm.textContent = entry ? `Confirm: ${songText(entry)}` : "";
+    confirm.textContent = entry ? t("Confirm: {song}", { song: songText(entry) }) : "";
   };
-  const hint = el("span", { class: "muted" }, "Select a song to confirm it.");
+  const hint = el("span", { class: "muted" }, t("Select a song to confirm it."));
 
   let request = 0;
   const load = (answer) => {
     const current = ++request;
     select(null);
-    results.replaceChildren(note("Searching…"));
+    results.replaceChildren(note(t("Searching…")));
     return show(results, async () => {
       let data;
       try {
@@ -96,14 +97,16 @@ export function picker({
       if (current !== request) return; // another search was started
       text.value = data.search;
       results.replaceChildren(
-        ...data.problems.map((problem) => el("p", { class: "error", role: "alert" }, problem)),
+        ...data.problems.map((problem) =>
+          el("p", { class: "error", role: "alert" }, fromServer(problem)),
+        ),
         data.suggestions.length
           ? el(
               "ul",
               { class: "suggestions" },
               data.suggestions.map((entry) => suggestion(entry, () => select(entry))),
             )
-          : note("Nothing found. Try another spelling."),
+          : note(t("Nothing found. Try another spelling.")),
       );
     });
   };
@@ -112,7 +115,7 @@ export function picker({
   search.append(
     text,
     actionButton(
-      "Search",
+      t("Search"),
       async () => {
         if (search.reportValidity()) await load(fetchSuggestions(nameId, text.value));
       },
@@ -136,9 +139,9 @@ export function picker({
           "div",
           { class: "group" },
           buttons,
-          uncertain && actionButton("Keep this match", () => choose(uncertain)),
-          actionButton("No match", () => save({ method: "DELETE" }), {
-            title: "For jingles, shows and songs that cannot be found. Removes a wrong match.",
+          uncertain && actionButton(t("Keep this match"), () => choose(uncertain)),
+          actionButton(t("No match"), () => save({ method: "DELETE" }), {
+            title: t("For jingles, shows and songs that cannot be found. Removes a wrong match."),
           }),
         ),
       ),
@@ -151,12 +154,12 @@ export function pickerDialog({ song, nameId, identified = false, onsaved }) {
   const content = el("div", {});
   const dialog = el(
     "dialog",
-    { class: "picker-dialog", "aria-label": `Find ${songText(song)}` },
+    { class: "picker-dialog", "aria-label": t("Find {song}", { song: songText(song) }) },
     titleRow(
       el("div", {}, el("h2", {}, song.title), el("span", { class: "muted" }, song.artist)),
-      iconButton("close", "Close", () => dialog.close()),
+      iconButton("close", t("Close"), () => dialog.close()),
     ),
-    identified && note("Only this name on the radio will be changed."),
+    identified && note(t("Only this name on the radio will be changed.")),
     content,
   );
   dialog.addEventListener("close", () => dialog.remove());
@@ -172,7 +175,7 @@ export function pickerDialog({ song, nameId, identified = false, onsaved }) {
     if (!id) {
       const details = await api(`songs/${song.id}`);
       if (!needsReview(details.song)) {
-        throw new Error("This song was matched in the meantime. Refresh the page to see it.");
+        throw new Error(t("This song was matched in the meantime. Refresh the page to see it."));
       }
       current = details.song.state === "weak" && details.song;
       names = details.names;
@@ -186,9 +189,9 @@ export function pickerDialog({ song, nameId, identified = false, onsaved }) {
     content.replaceChildren(
       current
         ? note(
-            `Matched with ${songText(current)}, which may be wrong. `,
-            radio && `On the radio: ${radio}. `,
-            "Your choice applies to all radio names of this song.",
+            `${t("Matched with {song}, which may be wrong.", { song: songText(current) })} `,
+            radio && `${t("On the radio: {name}", { name: radio })}. `,
+            t("Your choice applies to all radio names of this song."),
           )
         : "",
       picker({ nameId: id, current, onsaved: saved }),

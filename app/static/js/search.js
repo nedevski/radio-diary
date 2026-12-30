@@ -3,6 +3,7 @@
 import { api, query } from "./api.js";
 import { el, icon, iconButton, note } from "./dom.js";
 import { songText } from "./format.js";
+import { t } from "./i18n.js";
 import { coverImage, songLabel } from "./songs.js";
 
 const MIN_LETTERS = 2;
@@ -23,8 +24,8 @@ export function searchField({ onsearch, onchoose }) {
   const input = el("input", {
     type: "text",
     role: "combobox",
-    placeholder: "Search artists and songs",
-    "aria-label": "Search artists and songs",
+    placeholder: t("Search artists and songs"),
+    "aria-label": t("Search artists and songs"),
     "aria-autocomplete": "list",
     "aria-controls": "suggestions",
     "aria-expanded": "false",
@@ -41,7 +42,7 @@ export function searchField({ onsearch, onchoose }) {
     onkeydown: press,
     onblur: () => close(),
   });
-  const clear = iconButton("close", "Clear search", () => {
+  const clear = iconButton("close", t("Clear search"), () => {
     set("");
     if (filtered) onsearch("");
     input.focus();
@@ -50,7 +51,7 @@ export function searchField({ onsearch, onchoose }) {
     class: "menu",
     id: "suggestions",
     role: "listbox",
-    "aria-label": "Suggestions",
+    "aria-label": t("Suggestions"),
     hidden: true,
     // Keep the focus in the field, also when the list is scrolled
     onmousedown: (event) => event.preventDefault(),
@@ -100,10 +101,10 @@ export function searchField({ onsearch, onchoose }) {
     }
     const { artists, songs } = answers.get(key);
     open(
-      group("Artists", artists, ({ key: artist, name }) =>
+      group(t("Artists"), artists, ({ key: artist, name }) =>
         option({ artist }, name, icon("user"), el("span", { class: "title" }, name)),
       ),
-      group("Songs", songs, (song) =>
+      group(t("Songs"), songs, (song) =>
         option(
           { song: song.id },
           songText(song),
@@ -111,7 +112,7 @@ export function searchField({ onsearch, onchoose }) {
           songLabel(song),
         ),
       ),
-      !artists.length && !songs.length && note("Nothing found"),
+      !artists.length && !songs.length && note(t("Nothing found")),
     );
   }
 

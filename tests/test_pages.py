@@ -20,11 +20,18 @@ def test_on_every_page(client, build):
     for path in ("/", "/admin", "/login", "/does/not/exist"):
         page = client.get(path).text
         assert re.fullmatch(
-            r"Radio Diary · © 20\d\d · Check it out on nedevski/radio-diary"
-            r" · version 0\.12 \(29 Dec 2026\)",
+            r"Радио Дневник · © 20\d\d · nedevski/radio-diary"
+            r" · версия 0\.12 \(29\.12\.2026 г\.\)",
             text(page),
         )
         assert '<a href="https://github.com/nedevski/radio-diary"' in page
+
+
+def test_in_english(client, build):
+    client.cookies.set("lang", "en")
+    footer = text(client.get("/login").text)
+    assert footer.startswith("Radio Diary · ©")
+    assert footer.endswith("· nedevski/radio-diary · version 0.12 (29 Dec 2026)")
 
 
 def test_the_year_changes_while_the_app_runs(client, monkeypatch):
@@ -36,4 +43,4 @@ def test_the_year_changes_while_the_app_runs(client, monkeypatch):
     monkeypatch.setattr(pages, "datetime", Later)
     footer = text(client.get("/login").text)
     assert "© 2031 ·" in footer
-    assert footer.endswith("· local build")
+    assert footer.endswith("· локална версия")

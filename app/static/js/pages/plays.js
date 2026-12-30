@@ -4,6 +4,7 @@ import { api, params, query, setParams } from "../api.js";
 import { actionButton, el, iconButton, loadMore, main, note, pageHeader, show } from "../dom.js";
 import { choice, dateField, stationChoice } from "../fields.js";
 import { addDays, formatDay, formatLongDate, formatTime } from "../format.js";
+import { t } from "../i18n.js";
 import { searchField } from "../search.js";
 import { songElement, songRow, songRows } from "../songs.js";
 import { STATES, shape, songState } from "../states.js";
@@ -26,8 +27,8 @@ const search = searchField({
 });
 const station = stationChoice(filters.station, (value) => change({ station: value }));
 const state = choice(
-  "Status",
-  [["", ["All statuses"]], ...Object.entries(STATES)].map(([value, [text]]) => ({
+  t("Status"),
+  [["", [t("All statuses")]], ...Object.entries(STATES)].map(([value, [text]]) => ({
     value,
     text,
     content: () => el("span", { class: "state-name" }, shape(value || "all"), text),
@@ -35,19 +36,19 @@ const state = choice(
   filters.status,
   (value) => change({ status: value }),
 );
-const day = dateField("Day", (value) => change({ day: value }));
-const previous = iconButton("chevron-left", "Previous day", () => move(-1));
-const next = iconButton("chevron-right", "Next day", () => move(1));
+const day = dateField(t("Day"), (value) => change({ day: value }));
+const previous = iconButton("chevron-left", t("Previous day"), () => move(-1));
+const next = iconButton("chevron-right", t("Next day"), () => move(1));
 const anyDay = el(
   "button",
   { type: "button", class: "any-day", onclick: () => change({ day: "" }) },
-  "All days",
+  t("All days"),
 );
 const results = el("section");
 
 main.classList.add("narrow");
 main.append(
-  pageHeader("History", {
+  pageHeader(t("History"), {
     below: el(
       "div",
       { class: "filters history-filters" },
@@ -56,7 +57,7 @@ main.append(
       isOwner && state.node,
       el("div", { class: "group" }, previous, day.node, next),
       anyDay,
-      actionButton("Refresh", () => load(), { class: "refresh" }),
+      actionButton(t("Refresh"), () => load(), { class: "refresh" }),
     ),
   }),
   results,
@@ -76,17 +77,21 @@ const row = ({ started_at, station_id: id, station: name, radio_name, song }) =>
   songRow(song, {
     before: [songElement(song, songState), formatTime(started_at)],
     details: !filters.station && stationName({ id, name }),
-    hint: `On the radio: ${radio_name}`,
+    hint: t("On the radio: {name}", { name: radio_name }),
   });
 
 /** Such as "Nothing found for “grafa” on this station on 30 Dec 2026." */
 function nothingFound(name) {
-  const what = isSearch() ? `Nothing found for “${name ?? filters.artist}”` : "No songs";
-  const where = filters.station ? " on this station" : "";
-  const which = filters.status ? " with this status" : "";
-  const ever = isSearch() ? "" : " yet";
-  const when = filters.day ? ` on ${formatDay(filters.day)}` : ever;
-  return note(`${what}${where}${which}${when}.`);
+  const text = [
+    isSearch() ? t("Nothing found for “{name}”", { name: name ?? filters.artist }) : t("No songs"),
+    filters.station && t("on this station"),
+    filters.status && t("with this status"),
+    filters.day && t("on {day}", { day: formatDay(filters.day) }),
+    !filters.day && !isSearch() && t("yet"),
+  ]
+    .filter(Boolean)
+    .join(" ");
+  return note(text.endsWith(".") ? text : `${text}.`); // as in "30.12.2026 г."
 }
 
 let request = 0;

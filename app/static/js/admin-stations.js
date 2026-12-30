@@ -10,11 +10,12 @@ import {
   plural,
   songText,
 } from "./format.js";
+import { fromServer, t } from "./i18n.js";
 import { stationName } from "./status.js";
 
 const nameCell = (station) => [
   el("strong", {}, stationName(station)),
-  !station.active && el("span", { class: "muted" }, " · paused"),
+  !station.active && el("span", { class: "muted" }, ` · ${t("paused")}`),
 ];
 
 export function stations() {
@@ -26,8 +27,11 @@ export function stations() {
     ({ stations: entries } = await api("status"));
     list.replaceChildren(
       entries.length
-        ? panel(table(["Station", "Mount", "Actions"], entries.map(row), { stacked: true }).node)
-        : note("There are no stations yet."),
+        ? panel(
+            table([t("Station"), t("Mount"), t("Actions")], entries.map(row), { stacked: true })
+              .node,
+          )
+        : note(t("There are no stations yet.")),
     );
   }
 
@@ -44,7 +48,10 @@ export function stations() {
   }
 
   async function remove({ id, name }) {
-    const question = `Delete ${name}? Its history is kept and comes back if you add the same mount again.`;
+    const question = t(
+      "Delete {name}? Its history is kept and comes back if you add the same mount again.",
+      { name },
+    );
     if (!confirm(question)) return;
     await change(`/${id}`, "DELETE");
     showForm();
@@ -54,7 +61,7 @@ export function stations() {
     const { id, name, mount, active } = station;
     const arrow = (label, text, step) =>
       entries[index + step]
-        ? actionButton(text, () => move(index, step), { "aria-label": `Move ${name} ${label}` })
+        ? actionButton(text, () => move(index, step), { "aria-label": label })
         : el("button", { type: "button", disabled: true, "aria-hidden": "true" }, text);
     return [
       nameCell(station),
@@ -62,13 +69,13 @@ export function stations() {
       el(
         "div",
         { class: "actions" },
-        arrow("up", "↑", -1),
-        arrow("down", "↓", 1),
-        el("button", { type: "button", onclick: () => showForm(station) }, "Edit"),
-        actionButton(active ? "Pause" : "Resume", () =>
+        arrow(t("Move {name} up", { name }), "↑", -1),
+        arrow(t("Move {name} down", { name }), "↓", 1),
+        el("button", { type: "button", onclick: () => showForm(station) }, t("Edit")),
+        actionButton(active ? t("Pause") : t("Resume"), () =>
           change(`/${id}`, "PUT", { name, mount, active: !active }),
         ),
-        actionButton("Delete", () => remove(station)),
+        actionButton(t("Delete"), () => remove(station)),
       ),
     ];
   }
@@ -90,7 +97,7 @@ export function stations() {
       if (!mount.reportValidity()) return;
       const { songs } = await api("admin/stations/test", { body: { mount: mount.value } });
       result.replaceChildren(
-        note("It works. The latest songs:"),
+        note(t("It works. The latest songs:")),
         el(
           "ul",
           { class: "names" },
@@ -111,14 +118,14 @@ export function stations() {
 
     const fields = form(
       { class: "filters" },
-      el("label", {}, "Name ", name),
-      el("label", {}, "Mount ", mount),
-      actionButton("Test", test),
-      actionButton(station ? "Save" : "Add", save, { class: "primary", type: "submit" }),
-      station && el("button", { type: "button", onclick: () => showForm() }, "Cancel"),
+      el("label", {}, `${t("Name")} `, name),
+      el("label", {}, `${t("Mount")} `, mount),
+      actionButton(t("Test"), test),
+      actionButton(station ? t("Save") : t("Add"), save, { class: "primary", type: "submit" }),
+      station && el("button", { type: "button", onclick: () => showForm() }, t("Cancel")),
     );
     editor.replaceChildren(
-      el("h3", {}, station ? `Edit ${station.name}` : "Add a station"),
+      el("h3", {}, station ? t("Edit {name}", { name: station.name }) : t("Add a station")),
       fields,
       result,
     );
@@ -127,13 +134,13 @@ export function stations() {
 
   showForm();
   show(list, reload);
-  return section("Stations", list, editor);
+  return section(t("Stations"), list, editor);
 }
 
 const minutes = ({ from, to }) => (to - from) / 60_000;
 
 function gapSummary(gaps) {
-  if (!gaps.length) return "None";
+  if (!gaps.length) return t("None");
   const total = gaps.reduce((sum, gap) => sum + minutes(gap), 0);
   return el(
     "details",
@@ -151,12 +158,13 @@ function healthRow(station) {
   return [
     nameCell(station),
     [
-      last_ok ? formatMoment(last_ok) : "Never",
-      error && el("div", { class: "error" }, `Last try failed: ${error}`),
+      last_ok ? formatMoment(last_ok) : t("Never"),
+      error &&
+        el("div", { class: "error" }, t("Last try failed: {error}", { error: fromServer(error) })),
     ],
-    failures ? formatNumber(failures) : "None",
+    failures ? formatNumber(failures) : t("None"),
     gapSummary(gaps),
-    `${formatNumber(matched)} of ${formatNumber(songs)}${share}`,
+    t("{part} of {all}", { part: formatNumber(matched), all: formatNumber(songs) }) + share,
   ];
 }
 
@@ -165,13 +173,13 @@ export function health() {
   show(content, async () => {
     const { days, stations: entries } = await api("admin/health");
     const names = [
-      "Station",
-      "Last sync",
-      `Failed syncs, ${days} days`,
-      `Missed time, ${days} days`,
-      "Identified songs",
+      t("Station"),
+      t("Last sync"),
+      t("Failed syncs, {days} days", { days }),
+      t("Missed time, {days} days", { days }),
+      t("Identified songs"),
     ];
     content.append(panel(table(names, entries.map(healthRow), { stacked: true }).node));
   });
-  return section("Sync health", content);
+  return section(t("Sync health"), content);
 }

@@ -5,7 +5,7 @@ import logging
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from pathlib import Path
-from urllib.parse import parse_qs, quote, urlsplit
+from urllib.parse import parse_qs, quote, urlencode, urlsplit
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -20,9 +20,11 @@ from app.config import Settings
 from app.db import Database
 from app.deezer import DeezerClient
 from app.feed import Entry, fetch
+from app.language import COOKIE as LANGUAGE_COOKIE
+from app.language import COOKIE_SECONDS, chosen, language
 from app.limits import LoginLock
 from app.matcher import Matcher
-from app.pages import render, template, tracker
+from app.pages import render, root, template, tracker
 from app.report import RecentLog
 from app.spotify import SpotifyClient
 from app.sync import Syncer, seed_stations
@@ -68,18 +70,45 @@ def security_headers(umami_script_url: str) -> dict[str, str]:
     return {"Content-Security-Policy": policy, **SECURITY_HEADERS}
 
 
-def page(
-    path: str, script: str, title: str, domain: str, tracking: str
-) -> Callable[[Request], HTMLResponse]:
+def is_https(request: Request) -> bool:
+    """Whether the browser uses HTTPS, also if a proxy does not use it to reach the app."""
+    proto = request.headers.get("x-forwarded-proto", request.url.scheme)
+    return proto.split(",")[0].strip() == "https"
+
+
+def change_language(request: Request, lang: str) -> Response:
+    """Remember the language, and go back to the same address without it."""
+    path = request.scope["path"]
+    values = [item for item in request.query_params.multi_items() if item[0] != LANGUAGE_COOKIE]
+    address = root(path) + quote(path.lstrip("/"))
+    response = RedirectResponse(address + (f"?{urlencode(values)}" if values else ""), 303)
+    response.set_cookie(
+        LANGUAGE_COOKIE,
+        lang,
+        max_age=COOKIE_SECONDS,
+        httponly=True,
+        samesite="lax",
+        secure=is_https(request),
+    )
+    return response
+
+
+def page(script: str, title: str, domain: str, tracking: str) -> Callable[[Request], HTMLResponse]:
     """An endpoint without parameters that serves one page."""
     scripts = ("layout", f"pages/{script}")
 
     def endpoint(request: Request) -> HTMLResponse:
         # Only visitors are counted, not the owner.
         counted = "" if request.state.owner else tracking
-        return HTMLResponse(
-            render(title, path=path, scripts=scripts, domain=domain, tracking=counted)
+        content = render(
+            title,
+            path=request.scope["path"],
+            lang=language(request),
+            scripts=scripts,
+            domain=domain,
+            tracking=counted,
         )
+        return HTMLResponse(content)
 
     return endpoint
 
@@ -132,7 +161,10 @@ def create_app(settings: Settings) -> FastAPI:
 
     @app.middleware("http")
     async def control_access(request: Request, call_next) -> Response:
-        response = await access.handle(request, call_next)
+        if request.method == "GET" and (lang := chosen(request)):
+            response = change_language(request, lang)
+        else:
+            response = await access.handle(request, call_next)
         response.headers.update(headers)
         # Always check for a newer version, so an update never mixes old and new files.
         # Answers depend on the login, so a proxy or CDN may only keep the static files.
@@ -172,14 +204,13 @@ def create_app(settings: Settings) -> FastAPI:
             return failed("locked")
         lock.right()
         response = RedirectResponse(safe_next(target), 303)
-        proto = request.headers.get("x-forwarded-proto", request.url.scheme)
         response.set_cookie(
             COOKIE,
             auth.create_session(),
             max_age=SESSION_SECONDS,
             httponly=True,
             samesite="lax",
-            secure=proto.split(",")[0].strip() == "https",
+            secure=is_https(request),
         )
         return response
 
@@ -196,13 +227,15 @@ def create_app(settings: Settings) -> FastAPI:
     )
     for router in routers:
         app.include_router(router)
-    login_form = template("login.html")
 
     @app.get("/login")
     def login_page(request: Request) -> HTMLResponse:
+        lang = language(request)
         content = render(
             "Log in",
-            content=login_form,
+            path="/login",
+            lang=lang,
+            content=template("login.html", lang),
             scripts=("login",),
             navigation=False,
             domain=settings.domain,
@@ -211,7 +244,7 @@ def create_app(settings: Settings) -> FastAPI:
         return HTMLResponse(content)
 
     for path, (script, title) in PAGES.items():
-        app.add_api_route(path, page(path, script, title, settings.domain, tracking))
+        app.add_api_route(path, page(script, title, settings.domain, tracking))
 
     access.set_routes([*app.routes, *(route for router in routers for route in router.routes)])
     app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")

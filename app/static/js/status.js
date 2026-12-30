@@ -2,13 +2,14 @@
 
 import { api, leaving } from "./api.js";
 import { el, icon, main, show } from "./dom.js";
+import { t } from "./i18n.js";
 
 /** Today, timezone, stations and problems. */
 export let status;
 await show(main, async () => {
   status = await api("status");
 });
-if (!status) throw new Error("The page cannot be shown without the app's status.");
+if (!status) throw new Error(t("The page cannot be shown without the app's status."));
 
 /** False for visitors. The server refuses what they may not do; this only leaves it out. */
 export const isOwner = Boolean(status.user);

@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/images/banner.png" width="390" alt="Radio Diary"></p>
+<p align="center"><img src="docs/images/banner.png" width="390" alt="Радио Дневник"></p>
 
 <p align="center">
   <a href="https://github.com/nedevski/radio-diary/actions/workflows/publish.yml"><img src="https://img.shields.io/github/actions/workflow/status/nedevski/radio-diary/publish.yml?branch=main&amp;label=build&amp;style=flat-square" alt="Build"></a>
@@ -9,51 +9,51 @@
   <a href="LICENSE"><img src="https://img.shields.io/github/license/nedevski/radio-diary?style=flat-square" alt="License"></a>
 </p>
 
-Radio Diary keeps track of what Bulgarian radio stations play. It saves every song, finds it on Spotify or Deezer, and shows you what gets played, when and how often.
+Радио Дневник следи какво пускат българските радиа. Записва всяка песен, намира я в Spotify или Deezer и показва какво се върти, кога и колко често.
 
-It's a personal project that I run on my home server. It comes set up for Radio 1, Radio 1 Rock, BG Radio, Radio Energy and Radio City.
+Това е личен проект, който работи на домашния ми сървър. Идва настроен за Radio 1, Radio 1 Rock, BG Radio, Radio Energy и Radio City. Интерфейсът е на български и английски.
 
-![The home page, with the last played songs and the top 10 of the month](docs/images/home.png)
+![Началната страница с последно пуснатите песни и топ 10 за месеца](docs/images/home.png)
 
-## What it does
+## Какво може
 
-- Shows the latest songs of all stations, and the top 10 of the month, the year or all time
-- Keeps the full history, with a search that works in both Cyrillic and Latin letters
-- Has stats for any period: top songs, top artists, and how much of the time each station actually plays music
-- Has a page for every song, with a graph of its plays and the hours it's usually on
-- Links songs to Spotify and YouTube, and lets me save favourites
-- Lets me fix the songs that it couldn't recognise
+- Показва последните песни от всички станции и топ 10 за месеца, за годината или за цялото време
+- Пази пълната история, с търсене на кирилица и латиница
+- Има статистика за всеки период: топ песни, топ изпълнители и каква част от времето всяка станция наистина пуска музика
+- Има страница за всяка песен, с графика на излъчванията и часовете, в които обикновено се пуска
+- Дава линкове към Spotify и YouTube и ми позволява да запазвам любими песни
+- Позволява ми да поправям песните, които не е успял да разпознае
 
-Everything is behind a login by default. You can also open it to visitors, who can look around but not change anything.
+По подразбиране всичко е зад парола. Може да се отвори и за посетители, които разглеждат, но не могат да променят нищо.
 
-## Run it
+## Как се пуска
 
-You need Docker. Put [docker-compose.yml](docker-compose.yml) in a folder, along with [.env.example](.env.example) saved as `.env`. Set a username, a password and a data folder in `.env`, then run:
+Трябва ти Docker. Сложи [docker-compose.yml](docker-compose.yml) в папка заедно с [.env.example](.env.example), запазен като `.env`. Попълни потребителско име, парола и папка за данните в `.env` и изпълни:
 
 ```sh
 docker compose up -d
 ```
 
-Open `http://localhost:8080` and it starts collecting songs right away. Spotify keys are optional. Without them, songs are only looked up on Deezer, and you can't play them in the app.
+Отвори `http://localhost:8080` и събирането на песни започва веднага. Ключовете за Spotify не са задължителни. Без тях песните се търсят само в Deezer и не могат да се пускат в приложението.
 
-The [deployment guide](docs/deployment.md) covers Unraid, putting it on the internet, backups and updates.
+[Ръководството за инсталация](docs/deployment.md) обяснява настройката на Unraid, достъпа през интернет, резервните копия и обновяването. Документацията в `docs` е на английски.
 
-## How it's made
+## Как е направен
 
-Python with FastAPI, SQLite, and plain HTML, CSS and JavaScript, all in one container. To work on the code, start with the [development guide](docs/development.md). The [requirements](docs/requirements.md) explain how everything works in detail.
+Python с FastAPI, SQLite и обикновени HTML, CSS и JavaScript, всичко в един контейнер. Ако искаш да работиш по кода, започни от [ръководството за разработка](docs/development.md). [Изискванията](docs/requirements.md) описват подробно как работи всичко.
 
-## Made with AI
+## Направено с AI
 
-I built this project for fun, and to learn how to work with AI tools. The code is written by AI, while the ideas and decisions are mine. It does what I need, but it's still a hobby project, so keep that in mind if you run it. If you spot something that could be better, feel free to open an issue.
+Направих проекта за забавление и за да се науча да работя с AI инструменти. Кодът е написан от AI, а идеите и решенията са мои. Върши ми работа, но си остава хоби проект, така че го имай предвид, ако решиш да го ползваш. Ако видиш нещо, което може да е по-добре, отвори issue.
 
-## Support
+## Подкрепа
 
-If you like my work, buy me a beer on Ko-fi:
+Ако ти харесва това, което правя, почерпи ме една бира в Ko-fi:
 
 [![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/nedevski/tip)
 
-## License
+## Лиценз
 
-The code is under the [MIT license](LICENSE). [Chart.js](app/static/vendor/chart.LICENSE.md) and the [Onest font](app/static/vendor/onest.LICENSE.txt) have their own licenses.
+Кодът е под [лиценз MIT](LICENSE). [Chart.js](app/static/vendor/chart.LICENSE.md) и [шрифтът Onest](app/static/vendor/onest.LICENSE.txt) имат собствени лицензи.
 
-Radio Diary is not affiliated with the radio stations, Spotify, Deezer or YouTube. Their names and logos, and the album covers, belong to their owners and are not covered by the license.
+Радио Дневник не е свързан с радиостанциите, Spotify, Deezer или YouTube. Техните имена и лога, както и обложките на албумите, принадлежат на собствениците си и не са обхванати от лиценза.

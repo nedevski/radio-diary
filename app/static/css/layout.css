@@ -110,6 +110,7 @@ main.narrow {
 
 .header-end {
   display: flex;
+  grid-column: -2; /* also on the login page, which has no links */
   align-items: center;
   justify-content: end;
   gap: 12px;
@@ -148,6 +149,32 @@ main.narrow {
 
 .last-sync.problem {
   --light: var(--warning-line);
+}
+
+/* The flag and short name of the other language, as high as what is next to it */
+.language {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 7px;
+  padding: 0 12px 0 11px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-full);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 32px;
+}
+
+/* The line shows where the white of a flag ends */
+.language img {
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+.language:hover {
+  background: var(--fill);
+  color: var(--text);
 }
 
 .log-in {
@@ -343,7 +370,12 @@ body:has(.player) .site-footer {
   .header-end {
     flex: 1;
     min-width: 0;
-    gap: 14px;
+    gap: 8px;
+  }
+
+  /* Only the first letter of the user, as there is no room for more */
+  .user-name {
+    display: none;
   }
 
   .last-sync {

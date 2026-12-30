@@ -15,6 +15,7 @@ import {
   plural,
   songText,
 } from "./format.js";
+import { t } from "./i18n.js";
 
 const { Chart } = globalThis;
 Chart.defaults.font.family = "Onest, system-ui, sans-serif";
@@ -28,21 +29,26 @@ function fullLabel({ start, end }, size) {
 
 /** What to say about a bar. */
 function describe(bar, previous) {
-  if (bar.no_data) return ["Before the first recorded play"];
+  if (bar.no_data) return [t("Before the first recorded play")];
   const lines = [plural(bar.plays, "play")];
   if (bar.songs !== undefined && bar.top) {
     lines.push(
       plural(bar.songs, "different song"),
-      `Top: ${songText(bar.top)} (${formatNumber(bar.top.plays)})`,
+      t("Top: {song}", { song: `${songText(bar.top)} (${formatNumber(bar.top.plays)})` }),
     );
   }
   if (previous && !bar.partial && !previous.partial && !previous.no_data) {
     const change = bar.plays - previous.plays;
     const share = previous.plays && change ? ` (${percent(change, previous.plays)})` : "";
-    lines.push(`${change > 0 ? "+" : ""}${formatNumber(change)}${share} from the previous bar`);
+    lines.push(
+      t("{change} from the previous bar", {
+        change: `${change > 0 ? "+" : ""}${formatNumber(change)}${share}`,
+      }),
+    );
   }
-  if (bar.partial) lines.push("Incomplete: only part of it is counted");
-  if (bar.gaps.length) lines.push(`Songs may be missing: ${bar.gaps.join(", ")}`);
+  if (bar.partial) lines.push(t("Incomplete: only part of it is counted"));
+  if (bar.gaps.length)
+    lines.push(t("Songs may be missing: {stations}", { stations: bar.gaps.join(", ") }));
   return lines;
 }
 
@@ -175,18 +181,24 @@ function draw(canvas, { buckets, bucket: size }, details) {
   });
 }
 
+const LABELS = {
+  day: t("Plays per day. The table below has the same numbers."),
+  week: t("Plays per week. The table below has the same numbers."),
+  month: t("Plays per month. The table below has the same numbers."),
+};
+
 /** The graph with its notes and the same numbers as a table. */
 export function playsChart(data, { details = true } = {}) {
   const { buckets, bucket: size } = data;
   const canvas = el("canvas", {
     role: "img",
-    "aria-label": `Plays per ${size}. The table below has the same numbers.`,
+    "aria-label": LABELS[size],
   });
   const notes = [
-    buckets.some(({ partial }) => partial) && "Lighter bars are incomplete.",
-    buckets.some(({ gaps }) => gaps.length) && "▲ Songs may be missing.",
+    buckets.some(({ partial }) => partial) && t("Lighter bars are incomplete."),
+    buckets.some(({ gaps }) => gaps.length) && `▲ ${t("Songs may be missing")}.`,
   ].filter(Boolean);
-  const numbers = el("details", {}, el("summary", {}, "Show as table"));
+  const numbers = el("details", {}, el("summary", {}, t("Show as table")));
   numbers.addEventListener("toggle", () => numbers.append(barTable(buckets, size, details)), {
     once: true,
   });
@@ -245,7 +257,7 @@ export function requestsChart({ bars, services, colors, tick, label }) {
               title: ([{ dataIndex }]) => {
                 const { start } = bars[dataIndex];
                 const end = bars[dataIndex + 1]?.start;
-                return `${formatDate(start)}, ${formatTime(start)} – ${end ? formatTime(end) : "now"}`;
+                return `${formatDate(start)}, ${formatTime(start)} – ${end ? formatTime(end) : t("now")}`;
               },
               label: ({ dataset, raw }) => `${dataset.label}: ${formatNumber(raw ?? 0)}`,
             },
@@ -270,14 +282,18 @@ export function requestsChart({ bars, services, colors, tick, label }) {
 
 /** The same numbers as in the graph. */
 function barTable(buckets, size, details) {
-  const names = ["Period", "Plays", ...(details ? ["Songs", "Top song", "Notes"] : [])];
+  const names = [
+    t("Period"),
+    t("Plays"),
+    ...(details ? [t("Songs"), t("Top song"), t("Notes")] : []),
+  ];
   const row = (bar) => [
     fullLabel(bar, size),
     formatNumber(bar.plays),
     details && formatNumber(bar.songs),
     details && bar.top && `${songText(bar.top)} (${formatNumber(bar.top.plays)})`,
     details &&
-      [bar.partial && "Incomplete", bar.gaps.length > 0 && "Songs may be missing"]
+      [bar.partial && t("Incomplete"), bar.gaps.length > 0 && t("Songs may be missing")]
         .filter(Boolean)
         .join(", "),
   ];

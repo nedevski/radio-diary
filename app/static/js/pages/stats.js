@@ -13,6 +13,7 @@ import {
   plural,
   songText,
 } from "../format.js";
+import { t } from "../i18n.js";
 import { periodFilters } from "../period.js";
 import { artistLink, matchButton, rankedList, songName, timelineItem } from "../songs.js";
 import { stationName, status } from "../status.js";
@@ -29,7 +30,7 @@ const songs = el("section", { class: "stats-songs" });
 const details = el("div", { class: "columns" });
 
 main.append(
-  pageHeader("Stats", {
+  pageHeader(t("Stats"), {
     below: el("div", { class: "stats-top" }, overview, music, filters.node),
   }),
   songs,
@@ -38,19 +39,28 @@ main.append(
 
 function comparedTile(label, name, { totals, previous }) {
   const value = totals[name];
-  if (!previous) return tile(label, formatNumber(value), "No earlier data");
+  if (!previous) return tile(label, formatNumber(value), t("No earlier data"));
   const change = value - previous[name];
   const size = previous[name] ? percent(change, previous[name]) : formatNumber(change);
   const arrow = change > 0 ? "▲" : "▼";
-  const days = plural(countDays(previous.from, previous.to), "day");
+  const days = countDays(previous.from, previous.to);
+  const since =
+    days === 1
+      ? t("from the previous day")
+      : t("from the previous {days}", { days: plural(days, "day") });
   return tile(
     label,
     formatNumber(value),
     el(
       "span",
-      { title: `${formatNumber(previous[name])} in ${formatPeriod(previous.from, previous.to)}` },
-      change ? `${arrow} ${size}` : "No change",
-      el("span", { class: "long" }, ` from the previous ${days}`),
+      {
+        title: t("{count} in {period}", {
+          count: formatNumber(previous[name]),
+          period: formatPeriod(previous.from, previous.to),
+        }),
+      },
+      change ? `${arrow} ${size}` : t("No change"),
+      el("span", { class: "long" }, ` ${since}`),
     ),
   );
 }
@@ -81,11 +91,16 @@ function musicTile(station) {
     update({ music_s, total_s }) {
       const known = total_s > 0;
       node.title = known
-        ? `${formatDuration(music_s / 60)} of music in ${formatDuration(total_s / 60)}`
-        : "No data in this period";
+        ? t("{music} of music in {total}", {
+            music: formatDuration(music_s / 60),
+            total: formatDuration(total_s / 60),
+          })
+        : t("No data in this period");
       bar.style.width = known ? `${(music_s / total_s) * 100}%` : 0;
       share.replaceChildren(
-        ...(known ? [percent(music_s, total_s), el("span", { class: "unit" }, " music")] : ["–"]),
+        ...(known
+          ? [percent(music_s, total_s), el("span", { class: "unit" }, ` ${t("music")}`)]
+          : ["–"]),
       );
     },
   };
@@ -124,16 +139,16 @@ async function load() {
   await Promise.all([
     fill(overview, numbers, (data) =>
       overview.replaceChildren(
-        comparedTile("Plays", "plays", data),
+        comparedTile(t("Plays"), "plays", data),
         comparedTile(
           [
-            el("span", { class: "long" }, "Different songs"),
-            el("span", { class: "short" }, "Songs"),
+            el("span", { class: "long" }, t("Different songs")),
+            el("span", { class: "short" }, t("Songs")),
           ],
           "songs",
           data,
         ),
-        comparedTile("Artists", "artists", data),
+        comparedTile(t("Artists"), "artists", data),
       ),
     ),
     fill(music, musicTime(selection), (data) => {
@@ -149,9 +164,9 @@ async function load() {
 }
 
 function showSongs(first, fetchPage) {
-  const title = el("h2", {}, "Top songs");
+  const title = el("h2", {}, t("Top songs"));
   if (!first.songs.length) {
-    songs.replaceChildren(title, note("No songs in this period."));
+    songs.replaceChildren(title, note(t("No songs in this period.")));
     return;
   }
   // The first song has the most plays, so its number is the widest.
@@ -170,7 +185,7 @@ function showSongs(first, fetchPage) {
 
 const topArtists = (entries) =>
   section(
-    "Top artists",
+    t("Top artists"),
     entries.length
       ? rankedList(
           entries.map(({ artist, plays, songs: count }) => [
@@ -183,19 +198,23 @@ const topArtists = (entries) =>
             plays,
           ]),
         )
-      : note("No artists in this period."),
+      : note(t("No artists in this period.")),
   );
 
 function newSongs({ available_from, count, songs: entries }) {
-  const title = "Heard for the first time";
+  const title = t("Heard for the first time");
   if (count === null) {
-    const when = available_from ? ` from ${formatDay(available_from)}` : " after 30 days of data";
-    return section(title, note(`Available${when}. Until then, almost every song is new.`));
+    const when = available_from
+      ? t("Available from {day}. Until then, almost every song is new.", {
+          day: formatDay(available_from),
+        })
+      : t("Available after 30 days of data. Until then, almost every song is new.");
+    return section(title, note(when));
   }
-  if (!count) return section(title, note("No new songs in this period."));
+  if (!count) return section(title, note(t("No new songs in this period.")));
   return section(
     title,
-    note(`${plural(count, "song")}, latest first`),
+    note(t("{songs}, latest first", { songs: plural(count, "song") })),
     el(
       "ul",
       { class: "list" },

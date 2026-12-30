@@ -3,6 +3,7 @@
 import { api, query } from "./api.js";
 import { actionButton, el, icon, iconButton } from "./dom.js";
 import { formatNumber, plural, songText } from "./format.js";
+import { t } from "./i18n.js";
 import { isOwner, status } from "./status.js";
 
 /** An icon that opens another site, with its name next to it or as a tooltip. */
@@ -50,14 +51,14 @@ async function play(song) {
 function openPlayer(song) {
   const player = el(
     "aside",
-    { class: "player", "aria-label": "Player" },
+    { class: "player", "aria-label": t("Player") },
     el("iframe", {
       src: `https://open.spotify.com/embed/track/${song.spotify_id}`,
-      title: `Spotify player: ${songText(song)}`,
+      title: t("Spotify player: {song}", { song: songText(song) }),
       allow: "autoplay; encrypted-media; clipboard-write; fullscreen; picture-in-picture",
       height: 80,
     }),
-    iconButton("close", "Close the player", () => player.remove()),
+    iconButton("close", t("Close the player"), () => player.remove()),
   );
   document.querySelector(".player")?.remove();
   document.body.append(player);
@@ -87,7 +88,7 @@ export function matchButton(song, { withText = false } = {}) {
   if (!isOwner || !needsReview(song)) return false;
   return songElement(song, (current) => {
     if (current !== song) return false;
-    const button = iconButton("match", "Find the right song", () =>
+    const button = iconButton("match", t("Find the right song"), () =>
       openPicker({
         song,
         onsaved: (saved) => {
@@ -99,7 +100,7 @@ export function matchButton(song, { withText = false } = {}) {
     );
     if (withText) {
       button.classList.add("with-text");
-      button.append("Match");
+      button.append(t("Match"));
     }
     return button;
   });
@@ -112,7 +113,7 @@ function star(song) {
   const update = (button, on) => {
     button.replaceChildren(icon(on ? "star-filled" : "star"));
     button.setAttribute("aria-pressed", on);
-    button.title = on ? "Remove from favourites" : "Add to favourites";
+    button.title = on ? t("Remove from favourites") : t("Add to favourites");
   };
   const button = actionButton(
     "",
@@ -127,7 +128,7 @@ function star(song) {
     {
       class: "favourite icon-button",
       "data-song": song.id,
-      "aria-label": `Favourite: ${songText(song)}`,
+      "aria-label": t("Favourite: {song}", { song: songText(song) }),
     },
   );
   update(button, song.favourite);
@@ -155,9 +156,9 @@ function links(song, { withText = false } = {}) {
     { class: "links" },
     !withText && isOwner && el("span", { class: "match-place" }, matchButton(song)),
     (song.spotify_id && spotifyLink(song.spotify_id, withText)) ||
-      (canBePlayed(song) && external(isrcSearch(song), "search", "Find on Spotify", withText)) ||
+      (canBePlayed(song) && external(isrcSearch(song), "search", t("Find on Spotify"), withText)) ||
       (song.deezer_id && deezerLink(song.deezer_id, withText)) ||
-      external(spotifySearch(names), "search", "Search Spotify", withText),
+      external(spotifySearch(names), "search", t("Search Spotify"), withText),
     external(
       `https://www.youtube.com/results?search_query=${encodeURIComponent(names)}`,
       "youtube",
@@ -173,7 +174,7 @@ export function playButton(song) {
     "button",
     { type: "button", class: "primary", onclick: () => play(song) },
     icon("play"),
-    "Play",
+    t("Play"),
   );
 }
 
@@ -184,7 +185,7 @@ export const coverImage = ({ cover_url: src }) =>
 function cover(song) {
   if (!isOwner || !canBePlayed(song))
     return el("span", { class: "cover" }, coverImage(song) || icon("music"));
-  const label = `Play ${song.title}`;
+  const label = t("Play {song}", { song: song.title });
   return el(
     "button",
     {

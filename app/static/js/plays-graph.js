@@ -3,11 +3,12 @@
 import { api, query } from "./api.js";
 import { playsChart } from "./chart.js";
 import { choices, el, panel, section, show, titleRow } from "./dom.js";
+import { t } from "./i18n.js";
 
 const SIZES = [
-  ["day", "Daily"],
-  ["week", "Weekly"],
-  ["month", "Monthly"],
+  ["day", t("Daily")],
+  ["week", t("Weekly")],
+  ["month", t("Monthly")],
 ];
 
 /**
@@ -15,9 +16,9 @@ const SIZES = [
  * size, "load" uses the usual one for the period.
  */
 export function playsGraph({ title, values, filters, onsize, details = true }) {
-  const heading = el("h2", {}, "Plays");
+  const heading = el("h2", {}, t("Plays"));
   const content = el("div");
-  const sizes = choices("Bars", SIZES, (size) => {
+  const sizes = choices(t("Bars"), SIZES, (size) => {
     onsize?.(size);
     load(size);
   });

@@ -3,6 +3,7 @@
 import { api, page, params, query } from "../api.js";
 import { choices, el, main, note, show, titleRow } from "../dom.js";
 import { formatMonthName, formatTime, todayNow } from "../format.js";
+import { t } from "../i18n.js";
 import { favouriteButton, matchButton, rankedList, songName, timelineItem } from "../songs.js";
 import { allStations, refreshStatus, stationLogo, stationName, status } from "../status.js";
 
@@ -22,11 +23,11 @@ const lastPlayed = (plays) =>
     "section",
     { class: "last-played" },
     titleRow(
-      el("h2", {}, "Last played"),
+      el("h2", {}, t("Last played")),
       el(
         "a",
         { href: `plays${query({ station: station?.id, day: status.today })}` },
-        "All songs today",
+        t("All songs today"),
       ),
     ),
     plays.length
@@ -37,7 +38,7 @@ const lastPlayed = (plays) =>
             timelineItem([!station && stationLogo({ id, name }), formatTime(started_at)], song),
           ),
         )
-      : note("No songs yet."),
+      : note(t("No songs yet.")),
   );
 
 const topSongs = (songs) =>
@@ -50,7 +51,7 @@ const topSongs = (songs) =>
           matchButton(song),
         ]),
       )
-    : note("No songs yet.");
+    : note(t("No songs yet."));
 
 /** The chosen period stays the same on the other stations, until the browser tab is closed. */
 const PERIOD = "dashboard-period";
@@ -58,7 +59,7 @@ const PERIOD = "dashboard-period";
 /** One top 10 at a time. Each period has a name, its songs, and its dates on the stats page. */
 function mostPlayed(periods) {
   const lists = periods.map(({ songs }) => el("div", {}, topSongs(songs)));
-  const link = el("a", {}, "Stats");
+  const link = el("a", {}, t("Stats"));
   const select = (index) => {
     sessionStorage.setItem(PERIOD, index);
     link.href = `stats${query({ station: station?.id, ...periods[index].dates })}`;
@@ -68,7 +69,7 @@ function mostPlayed(periods) {
     });
   };
   const buttons = choices(
-    "Period",
+    t("Period"),
     periods.map(({ name }, index) => [index, name]),
     select,
   );
@@ -77,7 +78,7 @@ function mostPlayed(periods) {
   return el(
     "section",
     { class: "most-played" },
-    titleRow(el("h2", {}, "Most played"), link),
+    titleRow(el("h2", {}, t("Most played")), link),
     buttons.node,
     lists,
   );
@@ -97,7 +98,7 @@ async function load() {
     mostPlayed([
       { name: formatMonthName(to), songs: top.month, dates: { from: `${to.slice(0, 7)}-01`, to } },
       { name: year, songs: top.year, dates: { from: `${year}-01-01`, to } },
-      { name: "Lifetime", songs: top.lifetime, dates: { range: "lifetime" } },
+      { name: t("Lifetime"), songs: top.lifetime, dates: { range: "lifetime" } },
     ]),
   );
 }
@@ -118,7 +119,7 @@ const tab = (href, isCurrent, name) => el("a", { href, "aria-current": isCurrent
 
 if (stations.length) {
   main.append(
-    el("h1", { class: "visually-hidden" }, station?.name ?? "All stations"),
+    el("h1", { class: "visually-hidden" }, station?.name ?? t("All stations")),
     el(
       "div",
       { class: "dashboard" },
@@ -127,11 +128,11 @@ if (stations.length) {
         { class: "station" },
         el(
           "nav",
-          { class: "station-tabs", "aria-label": "Stations" },
-          tab("./", !station, allStations("All stations")),
+          { class: "station-tabs", "aria-label": t("Stations") },
+          tab("./", !station, allStations(t("All stations"))),
           stations.map((entry) => tab(address(entry), entry === station, stationName(entry))),
         ),
-        station?.active === false && note("Paused, so new songs are not collected."),
+        station?.active === false && note(t("Paused, so new songs are not collected.")),
         left,
       ),
       right,
@@ -142,5 +143,5 @@ if (stations.length) {
   setInterval(refresh, CHECK);
   document.addEventListener("visibilitychange", refresh);
 } else {
-  main.append(el("h1", {}, "Now playing"), note("There are no stations yet."));
+  main.append(el("h1", {}, t("Now playing")), note(t("There are no stations yet.")));
 }

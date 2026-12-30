@@ -19,6 +19,7 @@ from fastapi.routing import APIRoute
 
 from app.auth import COOKIE, Auth
 from app.config import Settings
+from app.language import language, translate
 from app.limits import Limiter, Turns, parse_address, visitor
 from app.pages import render, root, template
 
@@ -53,8 +54,6 @@ CACHE_ENTRIES = 100
 # The database work for visitors at one time. The rest of the threads are for the owner.
 VISITORS_AT_ONCE = 4
 MAX_WAIT_SECONDS = 30
-
-NOT_FOUND = template("not-found.html")
 
 
 def without_private(value):
@@ -96,14 +95,17 @@ def host_name(request: Request) -> str:
 def refuse(request: Request, status: int, text: str) -> Response:
     if request.scope["path"].startswith("/api/"):
         return JSONResponse({"detail": text}, status_code=status)
-    return PlainTextResponse(text, status_code=status)
+    return PlainTextResponse(translate(text, language(request), "server"), status_code=status)
 
 
 def not_found(request: Request) -> Response:
     path = request.scope["path"]
     if path.startswith("/api/"):
         return refuse(request, 404, "This address does not exist")
-    return HTMLResponse(render("Page not found", path=path, content=NOT_FOUND), status_code=404)
+    lang = language(request)
+    content = template("not-found.html", lang)
+    page = render("Page not found", path=path, lang=lang, content=content)
+    return HTMLResponse(page, status_code=404)
 
 
 class Access:

@@ -3,6 +3,7 @@
 import { loginAddress, page } from "./api.js";
 import { closeOutside, el, icon, main } from "./dom.js";
 import { formatDate, formatDay, formatMoment, formatTime } from "./format.js";
+import { fromServer, t } from "./i18n.js";
 import { isOwner, onStatus, status } from "./status.js";
 
 function userMenu() {
@@ -14,7 +15,7 @@ function userMenu() {
       { class: "user-menu" },
       el(
         "summary",
-        { "aria-label": `Menu of ${status.user}` },
+        { "aria-label": t("Menu of {user}", { user: status.user }) },
         el("span", { class: "avatar" }, [...status.user][0].toUpperCase()),
         el("span", { class: "user-name" }, status.user),
         icon("chevron-down"),
@@ -22,13 +23,13 @@ function userMenu() {
       el(
         "div",
         { class: "menu" },
-        link("favourites", "star", "Favourites"),
-        link("match", "match", "Match songs"),
-        link("admin", "admin", "Admin"),
+        link("favourites", "star", t("Favourites")),
+        link("match", "match", t("Match songs")),
+        link("admin", "admin", t("Admin")),
         el(
           "form",
           { method: "post", action: "logout" },
-          el("button", {}, icon("log-out"), "Log out"),
+          el("button", {}, icon("log-out"), t("Log out")),
         ),
       ),
     ),
@@ -39,29 +40,31 @@ function problems() {
   if (!isOwner) return [];
   const syncing = status.sync_problems.map(
     ({ station, error, last_ok }) =>
-      `${station} is not syncing: ${error}. ` +
-      (last_ok ? `Last success: ${formatMoment(last_ok)}.` : "It has never worked."),
+      `${t("{station} is not syncing: {error}.", { station, error: fromServer(error) })} ${
+        last_ok
+          ? t("Last success: {moment}.", { moment: formatMoment(last_ok) })
+          : t("It has never worked.")
+      }`,
   );
   const { error } = status.spotify;
-  return error ? [...syncing, `Songs are only matched with Deezer: ${error}`] : syncing;
+  return error
+    ? [...syncing, t("Songs are only matched with Deezer: {error}", { error: fromServer(error) })]
+    : syncing;
 }
 
 function syncText() {
   const moment = status.last_sync;
-  if (!moment) return ["Not synced yet"];
+  if (!moment) return [t("Not synced yet")];
   const isToday = formatDate(moment) === formatDay(status.today);
-  return ["Synced", el("strong", {}, isToday ? formatTime(moment) : formatMoment(moment))];
+  return [t("Synced"), el("strong", {}, isToday ? formatTime(moment) : formatMoment(moment))];
 }
 
 const lastSync = el("span", { class: "last-sync muted" });
 const warnings = el("div", { class: "warnings", role: "status" });
 main.before(warnings);
-document
-  .querySelector(".header-end")
-  .append(
-    lastSync,
-    isOwner ? userMenu() : el("a", { class: "log-in", href: loginAddress() }, "Log in"),
-  );
+const end = document.querySelector(".header-end");
+end.prepend(lastSync);
+end.append(isOwner ? userMenu() : el("a", { class: "log-in", href: loginAddress() }, t("Log in")));
 
 onStatus(() => {
   const found = problems();

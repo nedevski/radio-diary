@@ -4,6 +4,7 @@ import { params } from "./api.js";
 import { choices, el, iconButton } from "./dom.js";
 import { dateField, stationChoice } from "./fields.js";
 import { addDays, countDays, todayNow } from "./format.js";
+import { t } from "./i18n.js";
 import { refreshStatus, status } from "./status.js";
 
 /** The first day with plays, of one station or all of them. */
@@ -16,13 +17,13 @@ function firstDay(station) {
 
 const RANGES = [
   // Value, name, name on phones, first day
-  ["week", "Week", "1W", () => addDays(status.today, -6)],
-  ["month", "Month", "1M", () => addDays(status.today, -29)],
-  ["3months", "3 months", "3M", () => addDays(status.today, -90)],
-  ["6months", "6 months", "6M", () => addDays(status.today, -181)],
-  ["year", "Year", "1Y", () => addDays(status.today, -364)],
-  ["ytd", "Year to date", "YTD", () => `${status.today.slice(0, 4)}-01-01`],
-  ["lifetime", "Lifetime", "All", firstDay],
+  ["week", t("Week"), "1W", () => addDays(status.today, -6)],
+  ["month", t("Month"), "1M", () => addDays(status.today, -29)],
+  ["3months", t("3 months"), "3M", () => addDays(status.today, -90)],
+  ["6months", t("6 months"), "6M", () => addDays(status.today, -181)],
+  ["year", t("Year"), "1Y", () => addDays(status.today, -364)],
+  ["ytd", t("Year to date"), "YTD", () => `${status.today.slice(0, 4)}-01-01`],
+  ["lifetime", t("Lifetime"), "All", firstDay],
 ];
 
 const earlier = (...days) => days.sort()[0];
@@ -63,12 +64,12 @@ export function periodFilters(onchange) {
   let station = get("station");
   let range = "";
 
-  const from = dateField("From", () => changeDays());
-  const to = dateField("To", () => changeDays());
-  const previous = iconButton("chevron-left", "Previous period", () => move(-1));
-  const next = iconButton("chevron-right", "Next period", () => move(1));
+  const from = dateField(t("From"), () => changeDays());
+  const to = dateField(t("To"), () => changeDays());
+  const previous = iconButton("chevron-left", t("Previous period"), () => move(-1));
+  const next = iconButton("chevron-right", t("Next period"), () => move(1));
   const shortcuts = choices(
-    "Period",
+    t("Period"),
     RANGES.map(([value, name, short]) => [
       value,
       el("span", { class: "long" }, name),
@@ -144,8 +145,8 @@ export function periodFilters(onchange) {
         "div",
         { class: "dates" },
         previous,
-        el("div", {}, "From ", from.node),
-        el("div", {}, "to ", to.node),
+        el("div", {}, `${t("From")} `, from.node),
+        el("div", {}, `${t("to")} `, to.node),
         next,
       ),
     ),
