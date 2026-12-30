@@ -1,9 +1,8 @@
 <p align="center"><img src="docs/images/banner.png" width="390" alt="Radio Diary"></p>
 
 <p align="center">
-  <a href="https://github.com/nedevski/radio-diary/actions/workflows/docker.yml"><img src="https://img.shields.io/github/actions/workflow/status/nedevski/radio-diary/docker.yml?branch=main&amp;label=build&amp;style=flat-square" alt="Build"></a>
-  <a href="https://hub.docker.com/r/nedevski/radio-diary"><img src="https://img.shields.io/docker/v/nedevski/radio-diary?sort=semver&amp;label=docker&amp;style=flat-square" alt="Docker version"></a>
-  <a href="https://hub.docker.com/r/nedevski/radio-diary/tags"><img src="https://img.shields.io/docker/image-size/nedevski/radio-diary/latest?style=flat-square" alt="Image size"></a>
+  <a href="https://github.com/nedevski/radio-diary/actions/workflows/publish.yml"><img src="https://img.shields.io/github/actions/workflow/status/nedevski/radio-diary/publish.yml?branch=main&amp;label=build&amp;style=flat-square" alt="Build"></a>
+  <a href="https://github.com/nedevski/radio-diary/pkgs/container/radio-diary"><img src="https://img.shields.io/badge/image-ghcr.io-blue?style=flat-square" alt="Docker image on ghcr.io"></a>
   <a href="https://sonarcloud.io/summary/overall?id=nedevski_radio-diary"><img src="https://img.shields.io/sonar/quality_gate/nedevski_radio-diary?server=https%3A%2F%2Fsonarcloud.io&amp;style=flat-square" alt="Quality gate"></a>
   <a href="https://sonarcloud.io/component_measures?id=nedevski_radio-diary&amp;metric=coverage&amp;view=list"><img src="https://img.shields.io/sonar/coverage/nedevski_radio-diary?server=https%3A%2F%2Fsonarcloud.io&amp;style=flat-square" alt="Coverage"></a>
 </p>

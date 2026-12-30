@@ -1,6 +1,6 @@
 services:
   radio-diary:
-    image: nedevski/radio-diary:latest
+    image: ghcr.io/nedevski/radio-diary:latest
     container_name: radio-diary
     restart: unless-stopped
     env_file: .env

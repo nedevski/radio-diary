@@ -1,23 +1,17 @@
 # Deployment
 
-GitHub Actions builds the image and pushes it to Docker Hub. The server only needs `docker-compose.yml` and `.env`.
+GitHub Actions builds the image and pushes it to GitHub's container registry, as `ghcr.io/nedevski/radio-diary`. The server only needs `docker-compose.yml` and `.env`.
 
 - **Pull request:** runs the tests and builds the image. Nothing is pushed.
-- **Push to `main`:** the same, then pushes the image as `latest` and as the next version: `0.1`, `0.2`, `0.3` and so on. A build that fails skips a number.
+- **Push to `main`:** the same, then pushes the image as `latest` and as the next version: `1.0`, `1.1`, `1.2` and so on. A build that fails skips a number, unless you run the same one again with **Re-run jobs**.
 - Changes to documentation alone do not start the pipeline.
 
-## Connect Docker Hub (once)
+## Make the image public (once)
 
-1. On [Docker Hub](https://hub.docker.com), create a public repository named `radio-diary`.
-2. In Docker Hub's account settings, create a personal access token with **Read & Write** access. Copy it; it is shown only once.
-3. In the GitHub repository, open **Settings → Secrets and variables → Actions** and add:
+The pipeline logs in to the registry by itself, so there are no passwords to set up. A new image can start as private, and then the server cannot pull it. After the first push:
 
-   | Tab | Name | Value |
-   |---|---|---|
-   | Variables | `DOCKERHUB_USERNAME` | Your Docker Hub username |
-   | Secrets | `DOCKERHUB_TOKEN` | The token from step 2 |
-
-The next push to `main` that changes the app publishes the image.
+1. Open the [settings of the image](https://github.com/users/nedevski/packages/container/radio-diary/settings).
+2. If it is private, choose **Change visibility → Public**. This cannot be undone.
 
 ## Connect SonarCloud (once)
 
@@ -25,7 +19,7 @@ The next push to `main` that changes the app publishes the image.
 
 1. On [SonarCloud](https://sonarcloud.io/projects/create), import the GitHub repository into the organization `nedevski`. The project key must be `nedevski_radio-diary`, as in `sonar-project.properties`.
 2. In the project, open **Administration → Analysis Method** and turn off **Automatic Analysis**. The scan fails while it is on.
-3. In [your SonarCloud account](https://sonarcloud.io/account/security), create a token. Add it to the GitHub repository as the secret `SONAR_TOKEN`, next to `DOCKERHUB_TOKEN`.
+3. In [your SonarCloud account](https://sonarcloud.io/account/security), create a token. Add it to the GitHub repository as the secret `SONAR_TOKEN`, under **Settings → Secrets and variables → Actions**.
 4. In GitHub, open **Actions → SonarCloud** and choose **Run workflow** for the first scan.
 
 The quality gate needs a second scan before it shows a result.
@@ -88,6 +82,6 @@ docker compose pull && docker compose up -d
 
 The version that is running, and the day it was built, are at the bottom of every page. The commit it was made from is in the image's `org.opencontainers.image.revision` label.
 
-To go back to an older version, replace `latest` in `docker-compose.yml` with a version from Docker Hub, such as `0.12`, and run the same command. If the app then says the database is newer than the app, restore the `before-upgrade` copy from that day. Plays saved since the upgrade are lost.
+To go back to an older version, replace `latest` in `docker-compose.yml` with a version from [the list](https://github.com/nedevski/radio-diary/pkgs/container/radio-diary/versions), such as `1.2`, and run the same command. If the app then says the database is newer than the app, restore the `before-upgrade` copy from that day. Plays saved since the upgrade are lost.
 
 After changing `.env`, run `docker compose up -d`. A plain `restart` does not read the new values.

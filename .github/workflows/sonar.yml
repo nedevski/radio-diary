@@ -1,4 +1,4 @@
-# Sends the code and the test coverage to SonarCloud. Separate from docker.yml, so that a problem
+# Sends the code and the test coverage to SonarCloud. Separate from publish.yml, so that a problem
 # there never stops an image from being published.
 name: SonarCloud
 

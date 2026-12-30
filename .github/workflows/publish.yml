@@ -1,6 +1,6 @@
-# Publishes the image as "latest" and as the next version: 0.1, 0.2, 0.3 and so on.
-# The version is GitHub's count of the runs of this file. Do not rename this file: the count
-# would start again and replace old versions.
+# Publishes the image as "latest" and as the next version: 1.0, 1.1, 1.2 and so on.
+# The version is GitHub's count of the runs of this file, minus one. Do not rename this file: the
+# count would start again and replace old versions.
 name: Publish
 
 on:
@@ -35,17 +35,22 @@ jobs:
   image:
     needs: checks
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
     env:
-      IMAGE: ${{ vars.DOCKERHUB_USERNAME }}/radio-diary
-      VERSION: 0.${{ github.run_number }}
+      IMAGE: ghcr.io/nedevski/radio-diary
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
-          username: ${{ vars.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
-      - run: echo "BUILD_DATE=$(date -u '+%-d %b %Y')" >> "$GITHUB_ENV"
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - run: |
+          echo "VERSION=1.$((GITHUB_RUN_NUMBER - 1))" >> "$GITHUB_ENV"
+          echo "BUILD_DATE=$(date -u '+%-d %b %Y')" >> "$GITHUB_ENV"
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
@@ -56,6 +61,8 @@ jobs:
           tags: |
             ${{ env.IMAGE }}:latest
             ${{ env.IMAGE }}:${{ env.VERSION }}
+          # The source connects the image to this repository on GitHub
           labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
             org.opencontainers.image.version=${{ env.VERSION }}
             org.opencontainers.image.revision=${{ github.sha }}

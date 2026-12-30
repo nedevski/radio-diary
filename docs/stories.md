@@ -49,6 +49,7 @@ In order of implementation. Each story ends with something that runs. It is comm
 | 34 | Quicker filters | Done |
 | 35 | Review before the release | Done, needs a check by the owner |
 | 36 | Artist links | Done, needs a check by the owner |
+| 37 | Image on GitHub | Done, needs a check after the first push |
 
 Deploy story 2 as soon as it works. The feeds only go back about two hours, so history starts on that day.
 
@@ -778,3 +779,12 @@ As the owner or a visitor, I want to click the name of an artist, so that I see 
 - The search may also find other songs with the same words in the artist or title. "Earth, Wind & Fire" searches for "Earth", which finds too much.
 - A song that is not matched yet is missed if the radio calls the artist something completely different, or if a link includes guests written another way, such as "FT.".
 - A table of artists with their own GUIDs, and separate links for guests, are not worth it for now. One function makes the address, so that this can change later.
+
+## 37. Image on GitHub
+
+As the owner, I want the image next to the code on GitHub, so that publishing needs no other account or password.
+
+- A push to `main` publishes the image to `ghcr.io/nedevski/radio-diary`, as `latest` and as the next version. The first version there is `1.0`.
+- The pipeline logs in with the token that GitHub gives to every run.
+- `docker-compose.yml` uses the new image. The settings and the data stay the same.
+- Nothing new is published to Docker Hub. The owner deletes the old images there.

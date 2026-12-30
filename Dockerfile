@@ -26,7 +26,7 @@ FROM base AS app
 WORKDIR /srv
 COPY app ./app
 RUN install -d -o 99 -g 100 /data
-# Shown at the bottom of every page. The pipeline sets both, such as 0.1 and 29 Dec 2026.
+# Shown at the bottom of every page. The pipeline sets both, such as 1.0 and 30 Dec 2026.
 ARG VERSION="" BUILD_DATE=""
 ENV BUILD_VERSION=$VERSION BUILD_DATE=$BUILD_DATE
 # Starts as root to prepare /data, then runs the app as 99:100.

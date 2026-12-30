@@ -1,4 +1,4 @@
-# For pull requests, and used by docker.yml before it publishes an image.
+# For pull requests, and used by publish.yml before it publishes an image.
 name: Checks
 
 on:
