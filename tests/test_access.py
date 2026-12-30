@@ -13,10 +13,9 @@ from app import access, limits
 from app.api import create_api
 from app.limits import Limiter, visitor
 from app.main import create_app
-from tests.test_stats import START
+from tests.helpers import DOMAIN, client_of
 
 LOGIN = {"username": "me", "password": "pässword"}
-DOMAIN = "radio.example.com"
 PUBLIC = {
     "/",
     "/plays",
@@ -31,37 +30,10 @@ PUBLIC = {
     "/api/stats",
     "/api/stats/songs",
     "/api/stats/details",
+    "/api/stats/music",
     "/api/songs/{song_id}",
 }
 ALWAYS = {("GET", "/health"), ("GET", "/login"), ("POST", "/login")}
-
-
-@pytest.fixture
-def public_app(settings, db):
-    with db.connect() as conn:
-        conn.executescript(
-            f"""INSERT INTO stations (id, mount, name, sort_order) VALUES (1, 'SECRET_M', 'One', 1);
-            INSERT INTO songs (id, artist, title, main_artist, artist_key, title_key, match_status,
-                favorited_at, created_at) VALUES (1, 'A', 'B', 'A', 'a', 'b', 'unmatched', 1, 1);
-            INSERT INTO radio_names (id, song_id, artist_raw, title_raw, match_key)
-                VALUES (1, 1, 'A', 'B', 'a|b');
-            INSERT INTO plays (station_id, radio_name_id, started_at, local_date, local_hour)
-                VALUES (1, 1, {START}, '2026-01-05', 12);
-            INSERT INTO sync_runs (station_id, ran_at, ok, error)
-                VALUES (1, 1, 0, 'inner detail');"""
-        )
-    app = create_app(replace(settings, public_access=True, domain=DOMAIN))
-    app.state.matcher.error = "rejected key"
-    return app
-
-
-def client_of(app, address="172.18.0.2", host=DOMAIN):
-    return TestClient(app, f"http://{host}", follow_redirects=False, client=(address, 1))
-
-
-@pytest.fixture
-def visiting(public_app):
-    return client_of(public_app)
 
 
 def every_route(app):
@@ -147,7 +119,7 @@ def test_the_host_header_does_not_open_addresses(visiting, settings):
 
 
 def test_only_the_domain_serves_the_app(public_app):
-    paths = ("/", "/login", "/health", "/static/app.css", "/api/status")
+    paths = ("/", "/login", "/health", "/static/css/base.css", "/api/status")
     for host in ("192.168.1.5:8080", "localhost", f"x.{DOMAIN}", f"{DOMAIN}.evil.example"):
         http = client_of(public_app, host=host)
         assert [http.get(path).status_code for path in paths] == [403] * len(paths)
@@ -238,8 +210,9 @@ def test_unknown_addresses(visiting, client, path):
         response = http.get(path)
         assert response.status_code == 404
         assert "Page not found" in response.text
-        style = re.search(r'href="([^"]*app.css)"', response.text)[1]
-        assert http.get(urljoin(path, style)).status_code == 200
+        # The styles and links are found from any depth
+        home = urljoin(path, re.search(r'<base href="([^"]*)"', response.text)[1])
+        assert http.get(urljoin(home, "static/css/base.css")).status_code == 200
         assert http.get(f"/api{path}").json() == {"detail": "This address does not exist"}
 
 

@@ -3,7 +3,7 @@ import pytest
 
 from app import feed
 from app.feed import Entry, FeedError, parse
-from tests.conftest import FIXTURES
+from tests.helpers import FIXTURES
 
 
 def xml(*items):

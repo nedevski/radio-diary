@@ -6,14 +6,16 @@ from typing import Annotated, Self
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, Field, model_validator
 
-from app import debug, matching, queries, suggestions
+from app import links, matching, queries, suggestions
+from app.clock import DAY, now_ms
 from app.config import MOUNT_PATTERN
 from app.db import Database
 from app.deezer import DeezerClient, DeezerError
 from app.feed import FeedError
-from app.matching import Matcher
+from app.matcher import Matcher
+from app.report import RecentLog, report
 from app.spotify import SpotifyError
-from app.sync import HOUR, Syncer, now_ms
+from app.sync import Syncer
 from app.text import clean
 
 MAX_NAME = 60
@@ -84,7 +86,7 @@ def create_admin_api(
     syncer: Syncer,
     matcher: Matcher,
     deezer: DeezerClient,
-    recent: debug.RecentLog,
+    recent: RecentLog,
 ) -> APIRouter:
     api = APIRouter(prefix="/api/admin")
 
@@ -173,12 +175,12 @@ def create_admin_api(
     @api.get("/health")
     def health() -> dict:
         with db.connect() as conn:
-            since = now_ms() - HEALTH_DAYS * 24 * HOUR
+            since = now_ms() - HEALTH_DAYS * DAY
             return {"days": HEALTH_DAYS, "stations": queries.station_health(conn, since)}
 
-    @api.get("/debug")
-    def debug_report() -> dict:
-        return debug.report(db, matcher, syncer, recent)
+    @api.get("/report")
+    def get_report() -> dict:
+        return report(db, matcher, syncer, recent)
 
     @api.get("/unmatched")
     def unmatched(
@@ -210,7 +212,7 @@ def create_admin_api(
         text = q.strip()
         with db.connect() as conn:
             name = radio_name(conn, name_id)
-            artist = matching.alias_for(conn, name["artist"]) or name["artist"]
+            artist = links.alias_for(conn, name["artist"]) or name["artist"]
         tracks, problems = suggestions.suggest(matcher.spotify, deezer, artist, name["title"], text)
         return {
             "search": text or matching.search_texts(artist, name["title"])[0],
@@ -246,13 +248,13 @@ def create_admin_api(
         if track is None:
             raise HTTPException(422, "This song is no longer available. Choose another one.")
         with db.transaction() as conn:
-            return {"song_id": matching.link_by_hand(conn, name_id, track)}
+            return {"song_id": links.link_by_hand(conn, name_id, track)}
 
     @api.delete("/names/{name_id}/track")
     def unlink_name(name_id: Id) -> dict:
         with db.transaction() as conn:
             radio_name(conn, name_id)
-            return {"song_id": matching.unlink(conn, name_id)}
+            return {"song_id": links.unlink(conn, name_id)}
 
     @api.get("/aliases")
     def aliases() -> dict:
@@ -266,7 +268,7 @@ def create_admin_api(
         if not clean(radio_artist) or not clean(search_artist):
             raise HTTPException(422, "Fill in both names")
         with db.transaction() as conn:
-            again = matching.save_alias(conn, radio_artist, search_artist)
+            again = links.save_alias(conn, radio_artist, search_artist)
         matcher.notify()
         return {"looked_up_again": again}
 

@@ -2,7 +2,7 @@ import uuid
 
 import pytest
 
-from tests.test_plays import DAY, START, fill
+from tests.helpers import DAY, START, fill
 
 
 @pytest.fixture
@@ -32,14 +32,12 @@ def test_song(played):
             "id": 1,
             "name": "Station 1",
             "plays": 2,
-            "first_played": START,
             "last_played": START + 2 * DAY,
         },
         {
             "id": 2,
             "name": "Station 2",
             "plays": 1,
-            "first_played": START + 3 * DAY,
             "last_played": START + 3 * DAY,
         },
     ]
@@ -91,9 +89,9 @@ def test_changes_need_the_login(anonymous):
 
 def test_pages(client):
     for address in ("/song/01a2c29b-57f0-70e7-a45e-52fc643c25c9", "/song?id=1"):
-        assert 'src="static/song.js"' in client.get(address).text
+        assert 'src="static/js/pages/song.js"' in client.get(address).text
     assert '<base href="../" />' in client.get("/song/1").text
-    assert 'src="static/favourites.js"' in client.get("/favourites").text
+    assert 'src="static/js/pages/favourites.js"' in client.get("/favourites").text
 
 
 def test_song_ids(client, db, settings):

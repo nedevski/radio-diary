@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <base href="$root" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#111113" media="(prefers-color-scheme: dark)" />
+    <title>$title · Radio Diary</title>
+    <link rel="icon" href="static/icon.svg" />
+    <link rel="stylesheet" href="static/css/base.css" />
+    <link rel="stylesheet" href="static/css/layout.css" />
+    <link rel="stylesheet" href="static/css/components.css" />
+    <link rel="stylesheet" href="static/css/pages.css" />
+    $scripts
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="./" aria-label="Radio Diary">
+        <img src="static/icon.svg" alt="" width="34" height="34" />
+        <span>Radio Diary</span>
+      </a>
+      $navigation
+      <div class="header-end"></div>
+    </header>
+    <main>$content</main>
+    <noscript>This app needs JavaScript.</noscript>
+    <footer class="site-footer">
+      Radio Diary · Built by <a href="https://github.com/nedevski">@nedevski</a> · © $year<span
+        class="dot"
+      >
+        · </span
+      ><span class="build">$build</span>
+    </footer>
+  </body>
+</html>

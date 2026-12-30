@@ -1,7 +1,7 @@
 import pytest
 
 from app.feed import Entry, FeedError
-from tests.test_plays import START, fill, titles
+from tests.helpers import START, fill, titles
 
 ADMIN = "/api/admin/stations"
 
@@ -123,4 +123,4 @@ def test_needs_the_login(anonymous):
 
 
 def test_page(client):
-    assert 'src="static/admin.js"' in client.get("/admin").text
+    assert 'src="static/js/pages/admin.js"' in client.get("/admin").text

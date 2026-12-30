@@ -5,7 +5,6 @@ import logging
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from pathlib import Path
-from string import Template
 from urllib.parse import parse_qs, quote
 
 from fastapi import FastAPI, Request
@@ -13,18 +12,18 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 
-from app.access import Access, root
+from app.access import Access
 from app.admin import create_admin_api
 from app.api import create_api
 from app.auth import COOKIE, SESSION_SECONDS, Auth, safe_next
 from app.config import Settings
 from app.db import Database
-from app.debug import RecentLog
 from app.deezer import DeezerClient
 from app.feed import Entry, fetch
-from app.footer import footer
 from app.limits import LoginLock
-from app.matching import Matcher
+from app.matcher import Matcher
+from app.pages import render, template
+from app.report import RecentLog
 from app.spotify import SpotifyClient
 from app.sync import Syncer, seed_stations
 from app.usage import RADIO, count_request
@@ -60,10 +59,9 @@ WRONG_LOGINS = 5
 LOCK_SECONDS = 30 * 60
 
 
-def page(file: str, **values: str) -> Callable[[], HTMLResponse]:
+def page(path: str, script: str, title: str) -> Callable[[], HTMLResponse]:
     """An endpoint without parameters that serves one page."""
-    template = Template((HERE / "pages" / file).read_text(encoding="utf-8"))
-    return lambda: HTMLResponse(template.substitute(values, footer=footer()))
+    return lambda: HTMLResponse(render(title, path=path, scripts=("layout", f"pages/{script}")))
 
 
 def create_app(settings: Settings) -> FastAPI:
@@ -174,9 +172,15 @@ def create_app(settings: Settings) -> FastAPI:
     )
     for router in routers:
         app.include_router(router)
-    app.add_api_route("/login", page("login.html"))
+    login_form = template("login.html")
+
+    @app.get("/login")
+    def login_page() -> HTMLResponse:
+        content = render("Log in", content=login_form, scripts=("login",), navigation=False)
+        return HTMLResponse(content)
+
     for path, (script, title) in PAGES.items():
-        app.add_api_route(path, page("page.html", root=root(path), script=script, title=title))
+        app.add_api_route(path, page(path, script, title))
 
     access.set_routes([*app.routes, *(route for router in routers for route in router.routes)])
     app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")

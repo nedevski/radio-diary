@@ -1,0 +1,317 @@
+@font-face {
+  font-family: Onest;
+  src: url("../vendor/onest-latin.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range:
+    U+D, U+20-7E, U+A0-A3, U+A5, U+A7-AB, U+AE-B4, U+B6-FF, U+131, U+152-153, U+1D5-1D8, U+1DB-1DC, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+300-304, U+308-309, U+323, U+329, U+1EA0-1EA1, U+1EA4-1EAD, U+1EB8-1EB9, U+1EBE-1EC7, U+1ECC-1ECD, U+1ED0-1ED9, U+2009, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2039-203A, U+2044, U+20AC, U+2122, U+2191, U+2193, U+2212;
+}
+
+@font-face {
+  font-family: Onest;
+  src: url("../vendor/onest-latin-ext.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range:
+    U+D, U+20, U+A0, U+100-130, U+132-151, U+154-17F, U+181, U+186-18A, U+18E-194, U+196-199, U+19D, U+1A0-1A1, U+1A4-1A5, U+1AC-1AD, U+1AF-1B0, U+1B2-1B4, U+1B7, U+1CD-1DD, U+1E6-1E7, U+1F0, U+1F8-1F9, U+218-21B, U+237, U+244-245, U+24C-24D, U+253-254, U+256-257, U+259, U+25B, U+260, U+263, U+268-269, U+272, U+289, U+28B-28C, U+292, U+294, U+2B7, U+2BC, U+2C7, U+2DD, U+300-301, U+303-304, U+308-309, U+323, U+329, U+1E04-1E05, U+1E0C-1E0D, U+1E24-1E25, U+1E32-1E3B, U+1E3E-1E3F, U+1E42-1E47, U+1E56-1E57, U+1E5A-1E5D, U+1E62-1E63, U+1E6C-1E6D, U+1E80-1E85, U+1E90-1E93, U+1E9E, U+1EF2-1EF9, U+20B4, U+20B8, U+20BA, U+20BC-20BD, U+A78B-A78C;
+}
+
+@font-face {
+  font-family: Onest;
+  src: url("../vendor/onest-cyrillic.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range:
+    U+D, U+20, U+A0, U+301, U+401-40C, U+40E-44F, U+451-45C, U+45E-45F, U+490-491, U+4B0-4B1, U+2116;
+}
+
+/* Every color, size and radius that is used more than once. Fingers get larger controls below. */
+:root {
+  color-scheme: light;
+  --page: #ffffff;
+  --surface: #ffffff;
+  --fill: #f4f4f5;
+  --fill-strong: #e9e9eb;
+  --raised: #ffffff;
+  --line: #e8e8eb;
+  --text: #18181b;
+  --muted: #62626a;
+  --accent: #1f63b8;
+  --accent-soft: color-mix(in srgb, var(--accent) 14%, var(--page));
+  --bar: #257de0;
+  --bar-hover: #1b64be;
+  --series-2: #eb6834;
+  --good: #2f9e5b;
+  --danger: #b92c2d;
+  --star: #b87a00;
+  --state-waiting: #a1a1aa;
+  --state-review: #f5b90b;
+  --state-weak: #9333ea;
+  --state-no-link: #6cc0fa;
+  --state-not-on-spotify: #1d4fc4;
+  --state-no-match: #dc3b3c;
+  --warning-line: #fbb315;
+  --warning-surface: #fff6e0;
+  --shadow: 0 1px 2px rgb(0 0 0 / 6%), 0 8px 28px rgb(0 0 0 / 12%);
+
+  --radius-s: 6px; /* logos, badges */
+  --radius-m: 10px; /* buttons, fields, covers, rows of a list */
+  --radius-l: 14px; /* boxes, frames, menus */
+  --radius-xl: 20px; /* what is on top of the page, and the large songs on the home page */
+  --radius-full: 99px;
+
+  --control: 38px; /* the height of buttons and fields */
+  --control-small: 32px;
+  --control-icon: 34px;
+
+  --width: 1880px;
+  --side: 20px; /* the space next to the page */
+  --gap: 40px; /* between the parts of a page */
+  --nav: 0px; /* the height of the bar at the bottom on phones */
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #111113;
+    --surface: #1c1c1f;
+    --fill: #1f1f22;
+    --fill-strong: #303035;
+    --raised: #45454c;
+    --line: #2c2c31;
+    --text: #ededef;
+    --muted: #a1a1aa;
+    --accent: #6aabf1;
+    --bar: #338ced;
+    --bar-hover: #84b9f3;
+    --series-2: #d95926;
+    --good: #4cc27c;
+    --danger: #f08080;
+    --star: #fbb315;
+    --state-waiting: #85858f;
+    --state-weak: #b46cf5;
+    --state-no-link: #7ccbff;
+    --state-not-on-spotify: #2f62e0;
+    --state-no-match: #ef5350;
+    --warning-surface: #332a12;
+    --shadow: 0 0 0 1px #333338, 0 8px 28px rgb(0 0 0 / 60%);
+  }
+}
+
+@media (pointer: coarse) {
+  :root {
+    --control: 44px;
+    --control-small: 40px;
+    --control-icon: 44px;
+  }
+}
+
+@media (width <= 640px) {
+  :root {
+    --side: 16px;
+    --gap: 32px;
+    --nav: calc(58px + env(safe-area-inset-bottom));
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* The header stays on top of the page */
+html {
+  scroll-padding-top: 76px;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--text);
+  font:
+    15px / 1.5 Onest,
+    system-ui,
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  /* Keeps the footer at the bottom of short pages */
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+:where(h1, h2, h3, p, ul, ol, dl, dd) {
+  margin: 0;
+}
+
+:where(ul, ol) {
+  padding: 0;
+  list-style: none;
+}
+
+h1,
+h2,
+h3 {
+  font-weight: 600;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: 32px;
+  letter-spacing: -0.025em;
+}
+
+h2 {
+  font-size: 19px;
+  letter-spacing: -0.01em;
+}
+
+h3 {
+  font-size: 15px;
+}
+
+a {
+  color: inherit;
+  text-decoration-color: var(--muted);
+  text-underline-offset: 3px;
+}
+
+code {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 12px;
+}
+
+button,
+input {
+  min-height: var(--control);
+  padding: 6px 14px;
+  border: 0;
+  border-radius: var(--radius-m);
+  background: var(--fill);
+  color: inherit;
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+  font-weight: 500;
+}
+
+button:hover:not(:disabled) {
+  background: var(--fill-strong);
+}
+
+button:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+
+button.primary {
+  background: var(--text);
+  color: var(--page);
+}
+
+button.primary:hover:not(:disabled) {
+  background: var(--text);
+  opacity: 0.85;
+}
+
+::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+summary {
+  width: fit-content;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 14px;
+}
+
+summary:hover {
+  color: var(--text);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Everything that changes under the mouse does so with the same quick fade. The outline is not
+   part of it, as the keyboard's outline has to be clear at once. */
+a,
+button,
+summary,
+li,
+[role="option"],
+.icon-play,
+button.cover::after,
+.timeline :is(.song, .marker, .links, li::before) {
+  transition: 150ms;
+  transition-property: background-color, color, opacity, text-decoration-color;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.error {
+  color: var(--danger);
+}
+
+/* Two texts for the same thing, of which phones show the short one */
+.short {
+  display: none;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* The parts of a section, one below the other */
+:where(section, section > div:not([class]), .picker, .picker-dialog, .picker-dialog > div) > * + * {
+  margin-top: 14px;
+}
+
+:where(section, section > div:not([class])) > h3 {
+  margin-top: 28px;
+}
+
+:where(h3) + * {
+  margin-top: 12px;
+}
+
+@media (width <= 640px) {
+  h1 {
+    font-size: 28px;
+  }
+
+  /* iPhones zoom in on fields with smaller text */
+  input {
+    font-size: 16px;
+  }
+
+  .long {
+    display: none;
+  }
+
+  .short {
+    display: inline;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

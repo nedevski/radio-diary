@@ -1,0 +1,1196 @@
+/* What several pages use. The rules for small screens and fingers are next to each part. */
+
+/* Icons take the color of the text around them. The script sets which one it is. */
+.icon {
+  flex: none;
+  display: inline-block;
+  width: 20px;
+  height: 20px;
+  background: currentcolor;
+  mask: center / contain no-repeat;
+}
+
+.icon-button {
+  display: inline-grid;
+  place-items: center;
+  width: var(--control-icon);
+  min-height: var(--control-icon);
+  padding: 0;
+  border-radius: var(--radius-m);
+  background: none;
+  color: var(--muted);
+}
+
+.icon-button:hover {
+  background: var(--fill-strong);
+  color: var(--text);
+}
+
+.icon-button.with-text {
+  display: inline-flex;
+  gap: 6px;
+  width: auto;
+  text-decoration: none;
+}
+
+.favourite[aria-pressed="true"],
+.favourite[aria-pressed="true"]:hover {
+  color: var(--star);
+}
+
+/* Something that is part of a group, such as arrows around a day */
+.group {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+/* Filters */
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.filters label {
+  color: var(--muted);
+}
+
+.filters label > * {
+  margin-left: 4px;
+  color: var(--text);
+}
+
+.dates,
+.dates > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+}
+
+/* One of a few buttons is selected */
+.choices {
+  display: flex;
+  max-width: 100%;
+  padding: 3px;
+  overflow-x: auto;
+  border-radius: var(--radius-m);
+  background: var(--fill);
+  scrollbar-width: none;
+}
+
+.choices button {
+  flex: none;
+  min-height: var(--control-small);
+  padding: 3px 13px;
+  border-radius: calc(var(--radius-m) - 3px);
+  background: none;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.choices button:hover:not(:disabled) {
+  background: none;
+  color: var(--text);
+}
+
+.choices button[aria-pressed="true"],
+.choices button[aria-pressed="true"]:hover {
+  background: var(--raised);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 14%);
+  color: var(--text);
+}
+
+.switch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--control-small);
+  cursor: pointer;
+}
+
+.switch input {
+  position: relative;
+  width: 36px;
+  height: 20px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border-radius: var(--radius-full);
+  background: var(--muted);
+  appearance: none;
+  cursor: pointer;
+}
+
+.switch input::before {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--page);
+  content: "";
+  transition: translate 150ms;
+}
+
+.switch input:checked {
+  background: var(--accent);
+}
+
+.switch input:checked::before {
+  translate: 16px;
+}
+
+/* Menus: of the user, of a filter, and the suggestions of the search */
+.menu {
+  position: absolute;
+  z-index: 2;
+  top: calc(100% + 6px);
+  display: grid;
+  gap: 2px;
+  padding: 6px;
+  border-radius: var(--radius-l);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  color: var(--text);
+}
+
+.menu :is(a, button, [role="option"]) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: var(--control);
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: none;
+  text-align: left;
+  text-decoration: none;
+}
+
+.menu > :is(a, button) {
+  font-weight: 450;
+}
+
+.menu :is(a, button, [role="option"]):is(:hover, [aria-selected="true"]):not(:disabled) {
+  background: var(--fill);
+}
+
+.menu :is([aria-current="page"], [aria-pressed="true"]),
+.menu :is([aria-current="page"], [aria-pressed="true"]):hover:not(:disabled) {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* A button with a menu, for lists with icons and for days */
+.pick {
+  position: relative;
+}
+
+.pick summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: auto;
+  min-height: var(--control);
+  padding: 6px 8px 6px 14px;
+  border-radius: var(--radius-m);
+  background: var(--fill);
+  color: var(--text);
+  font-size: inherit;
+  font-weight: 500;
+  list-style: none;
+  white-space: nowrap;
+}
+
+.pick summary::-webkit-details-marker {
+  display: none;
+}
+
+.pick summary:hover {
+  background: var(--fill-strong);
+}
+
+.pick summary > .icon {
+  color: var(--muted);
+}
+
+.pick summary > :first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pick .menu {
+  left: 0;
+  min-width: 170px;
+  max-height: min(480px, 70vh);
+  overflow-y: auto;
+  white-space: nowrap;
+}
+
+/* The button to clear it takes the place of the arrow */
+.clearable {
+  position: relative;
+}
+
+.clearable > .icon-button {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: var(--control);
+  min-height: var(--control);
+}
+
+.clearable:has(> .icon-button:not([hidden])) summary {
+  padding-right: calc(var(--control) + 4px);
+}
+
+.clearable:has(> .icon-button:not([hidden])) summary > .icon-chevron-down {
+  display: none;
+}
+
+/* A calendar */
+.date {
+  font-variant-numeric: tabular-nums;
+}
+
+.month {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.days {
+  display: grid;
+  grid-template-columns: repeat(7, var(--control));
+  text-align: center;
+}
+
+.days span {
+  padding: 6px 0;
+  font-size: 13px;
+}
+
+.menu :is(.days, .month) button {
+  justify-content: center;
+  width: var(--control);
+  padding: 0;
+}
+
+.days [aria-current] {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* Search */
+.search {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.search > .icon {
+  position: absolute;
+  left: 13px;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.search > input {
+  width: 100%;
+  padding-inline: 42px 48px;
+}
+
+.search > button {
+  position: absolute;
+  right: 2px;
+}
+
+.search .menu {
+  left: 0;
+  width: min(560px, 100%);
+  max-height: min(520px, 70vh);
+  overflow-y: auto;
+}
+
+.search .menu p {
+  padding: 8px 12px;
+}
+
+.search .group-name {
+  padding: 8px 12px 4px;
+  font-size: 13px;
+}
+
+.search [role="option"] {
+  cursor: pointer;
+}
+
+/* As wide as the covers */
+.search [role="option"] > .icon {
+  width: 44px;
+}
+
+/* Songs */
+.song {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.label {
+  display: grid;
+  min-width: 0;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.label .muted {
+  font-size: 14px;
+}
+
+.title {
+  font-weight: 550;
+  text-decoration: none;
+}
+
+/* A line without a color can fade in */
+a.title {
+  text-decoration: underline transparent;
+}
+
+a.title:hover {
+  text-decoration-color: currentcolor;
+}
+
+.version {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.cover {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  border-radius: var(--radius-m);
+  background: var(--fill-strong);
+  color: var(--muted);
+}
+
+.cover > * {
+  grid-area: 1 / 1;
+}
+
+.cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* The mouse on a song shows that its cover can be pressed */
+.cover .icon-play {
+  z-index: 1;
+  background: #ffffff;
+  filter: drop-shadow(0 0 3px rgb(0 0 0 / 60%));
+  opacity: 0;
+}
+
+button.cover::after {
+  position: absolute;
+  background: rgb(0 0 0 / 45%);
+  content: "";
+  inset: 0;
+  opacity: 0;
+}
+
+li:hover button.cover .icon-play,
+li:hover button.cover::after,
+button.cover:is(:hover, :focus-visible) .icon-play,
+button.cover:is(:hover, :focus-visible)::after {
+  opacity: 1;
+}
+
+.links {
+  display: flex;
+  align-items: center;
+}
+
+/* Keeps the icons in columns, also for songs without this button */
+.match-place {
+  width: var(--control-icon);
+}
+
+/* Without a mouse, a small badge does the same */
+@media (hover: none) {
+  .cover img + .icon-play {
+    place-self: end;
+    width: 14px;
+    height: 14px;
+    margin: 0 5px 5px 0;
+    filter: none;
+    opacity: 1;
+  }
+
+  button.cover:has(img)::after {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: rgb(0 0 0 / 65%);
+    inset: auto 2px 2px auto;
+    opacity: 1;
+  }
+}
+
+/* Stations */
+.station-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  vertical-align: middle;
+}
+
+.station-logo {
+  display: grid;
+  flex: none;
+  place-items: center;
+}
+
+:is(.station-name, .station-logo) img {
+  flex: none;
+  border-radius: var(--radius-s);
+}
+
+/* As wide as the logos */
+:is(.station-name, .station-logo) .icon {
+  width: 24px;
+}
+
+/* A list with a line for each song or artist */
+.list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-inline: -10px;
+  padding: 8px 10px;
+  border-radius: var(--radius-m);
+}
+
+.list li:hover {
+  background: var(--fill);
+}
+
+.list li > :is(.song, .label) {
+  flex: 1 1 0;
+}
+
+.list .date {
+  min-width: 92px;
+  text-align: right;
+}
+
+/* A list with the most played ones. The numbers have the same width, so all else is in columns. */
+.top .rank {
+  flex: none;
+  width: 20px;
+  font-variant-numeric: tabular-nums;
+}
+
+.top .count {
+  min-width: max(34px, var(--digits) * 1ch);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.top .meter {
+  width: 120px;
+  height: 4px;
+  border-radius: 2px;
+  background:
+    linear-gradient(var(--bar) 0 0) 0 0 / calc(var(--share) * 100%) no-repeat var(--fill-strong);
+}
+
+/* Songs with everything about them in columns, which all rows share:
+   time, star, song, three details, links */
+.rows {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) repeat(3, auto) auto;
+  margin-inline: -10px;
+}
+
+.rows li {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  align-items: center;
+  padding: 6px 6px 6px 10px;
+  border-radius: var(--radius-m);
+}
+
+.rows li:not(.day):hover {
+  background: var(--fill);
+}
+
+.rows .day > h2 {
+  grid-column: 1 / -1;
+  padding: 24px 0 4px;
+  font-size: 15px;
+}
+
+.rows .day:first-child > h2 {
+  padding-top: 0;
+}
+
+.rows .time {
+  grid-column: 1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.rows .star {
+  grid-column: 2;
+}
+
+.rows .time:not(:empty) {
+  padding-right: 14px;
+}
+
+.rows .star:not(:empty) {
+  padding-right: 10px;
+}
+
+.rows .name {
+  grid-column: 3;
+}
+
+.rows .details {
+  grid-column: 4 / span 3;
+  display: grid;
+  grid-template-columns: subgrid;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.rows .details > * {
+  padding-left: 28px;
+}
+
+.rows .details > :only-child {
+  grid-column: 1 / -1;
+}
+
+.rows .links {
+  grid-column: 7;
+  padding-left: 20px;
+}
+
+/* A row would stay highlighted after a tap */
+@media (hover: none) {
+  .list li:hover,
+  .rows li:not(.day):hover {
+    background: none;
+  }
+}
+
+.more {
+  padding-top: 6px;
+  font-size: 14px;
+  text-align: center;
+}
+
+/* Lines of text with small buttons */
+.names {
+  display: grid;
+  gap: 10px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.actions button {
+  min-height: var(--control-small);
+  padding: 3px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+/* Numbers in boxes */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.tiles.three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.tile {
+  display: grid;
+  align-content: start;
+  min-width: 0;
+  padding: 14px 18px 16px;
+  border-radius: var(--radius-l);
+  background: var(--fill);
+  overflow-wrap: break-word;
+}
+
+.tile strong {
+  font-size: 30px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.25;
+}
+
+.tile strong + .muted {
+  font-size: 13px;
+}
+
+/* The uptime is longer than the other values, but as high */
+.tile strong:has(.unit) {
+  font-size: 24px;
+  line-height: 37.5px;
+}
+
+.tile .unit {
+  margin-left: 1px;
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+/* A frame around a graph or table */
+.panel {
+  min-width: 0;
+  padding: 14px 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-l);
+}
+
+/* Tables */
+.scroll {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 10px 16px 10px 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+
+th {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+:is(th, td):last-child {
+  padding-right: 0;
+}
+
+td:first-child {
+  white-space: nowrap;
+}
+
+tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+/* The names of the columns stay visible */
+.tall {
+  max-height: 440px;
+  overflow-y: auto;
+}
+
+.tall th {
+  position: sticky;
+  top: 0;
+  background: var(--page);
+}
+
+/* Graphs */
+.chart {
+  position: relative;
+  height: 320px;
+}
+
+.chart.small {
+  height: 200px;
+}
+
+.chart ~ * {
+  margin-top: 12px;
+  font-size: 13px;
+}
+
+details > :is(.panel, .scroll) {
+  margin-top: 8px;
+}
+
+.tooltip {
+  position: fixed;
+  z-index: 1;
+  display: grid;
+  padding: 10px 14px;
+  border-radius: var(--radius-m);
+  background: var(--text);
+  color: var(--page);
+  font-size: 13px;
+  pointer-events: none;
+}
+
+/* Player */
+.player {
+  position: fixed;
+  z-index: 3;
+  bottom: calc(var(--nav) + 12px);
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: min(620px, calc(100% - 24px));
+  padding: 8px;
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  translate: -50%;
+}
+
+.player iframe {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  border-radius: 12px;
+  color-scheme: light;
+}
+
+/* How far the match of a song is, before its time. The shapes differ, not only the colors. */
+.state {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 10px;
+  border-radius: 50%;
+  vertical-align: 0.1em;
+}
+
+/* Without a shape, only the names in the menu keep its place */
+.pick summary :is(.state.all, .state.complete) {
+  display: none;
+}
+
+.state.waiting {
+  background: var(--state-waiting);
+}
+
+.state.waiting_spotify {
+  border: 2px solid var(--state-waiting);
+}
+
+/* Black, or white on a dark page */
+.state.error {
+  background: var(--text);
+}
+
+/* A triangle, as wide as the others with their margin */
+.state.failed {
+  width: 10px;
+  height: 9px;
+  margin-inline: -1px 9px;
+  border-radius: 0;
+  background: var(--state-no-match);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+
+.state.review {
+  background: var(--state-review);
+}
+
+.state.weak {
+  background: var(--state-weak);
+}
+
+.state.no_link {
+  background: var(--state-no-link);
+}
+
+.state.not_on_spotify {
+  background: var(--state-not-on-spotify);
+}
+
+.state.no_match {
+  background: var(--state-no-match);
+}
+
+/* Choosing the right song */
+.picker .filters input {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.suggestions {
+  display: grid;
+  gap: 2px;
+}
+
+.suggestions li {
+  display: flex;
+  align-items: center;
+  padding-right: 8px;
+  border-radius: var(--radius-m);
+}
+
+.suggestions li:hover {
+  background: var(--fill);
+}
+
+.suggestions li:has(:checked) {
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.suggestions label {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  padding: 8px 12px;
+  cursor: pointer;
+}
+
+.suggestions input {
+  flex: none;
+  width: 18px;
+  min-height: 18px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.suggestions .details {
+  font-size: 13px;
+}
+
+.suggestions .ids {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* Always visible, however long the list is */
+.picker-actions {
+  position: sticky;
+  bottom: var(--nav);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 12px 0;
+  background: var(--page);
+}
+
+.picker-actions .primary {
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+
+.picker-actions .group {
+  gap: 8px;
+  margin-left: auto;
+}
+
+.picker-dialog {
+  width: min(720px, calc(100% - 24px));
+  max-height: calc(100dvh - 24px);
+  padding: 20px 20px 0;
+  overflow-y: auto;
+  border: 0;
+  border-radius: var(--radius-xl);
+  background: var(--page);
+  box-shadow: var(--shadow);
+  color: var(--text);
+}
+
+.picker-dialog::backdrop {
+  background: rgb(0 0 0 / 45%);
+}
+
+.picker-dialog .title-row {
+  flex-wrap: nowrap;
+  align-items: start;
+}
+
+.picker-dialog .picker-actions {
+  bottom: 0;
+}
+
+@media (width <= 900px) {
+  .tiles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (width <= 640px) {
+  /* Fields and choices use the whole width */
+  .filters label {
+    display: grid;
+    flex: 1 1 100%;
+    gap: 4px;
+    font-size: 13px;
+  }
+
+  .filters label > * {
+    margin: 0;
+  }
+
+  .filters > :is(.pick, .clearable) {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .choices {
+    flex: 1 1 100%;
+  }
+
+  .choices button {
+    flex: 1;
+    padding-inline: 6px;
+  }
+
+  .dates {
+    flex: 1 1 100%;
+    align-items: end;
+    gap: 4px;
+  }
+
+  .dates > div {
+    display: grid;
+    flex: 1 1 0;
+    gap: 4px;
+    min-width: 0;
+    font-size: 13px;
+    text-transform: capitalize;
+  }
+
+  /* The dates need the room, with an arrow at each side */
+  .dates summary {
+    justify-content: center;
+    padding-inline: 4px;
+    font-size: 16px;
+  }
+
+  .dates .icon-chevron-down {
+    display: none;
+  }
+
+  .song {
+    gap: 12px;
+  }
+
+  /* The page of the song has the links to other sites */
+  :is(.rows, .timeline) .links a,
+  .match-place:empty {
+    display: none;
+  }
+
+  .top .meter {
+    display: none;
+  }
+
+  /* The details are under the artist */
+  .rows {
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
+  }
+
+  .rows .details {
+    grid-column: 3 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 12px;
+    padding-left: 56px;
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  .rows .details > * {
+    padding: 0;
+  }
+
+  .rows .station-name {
+    gap: 6px;
+  }
+
+  .rows .station-name :is(img, .icon) {
+    width: 16px;
+    height: 16px;
+  }
+
+  .rows .links {
+    grid-area: 1 / 4;
+    padding: 0;
+  }
+
+  .tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .tiles.three:not(.states) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tiles.states {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .tile {
+    padding: 12px 14px;
+  }
+
+  .tile strong {
+    font-size: 26px;
+  }
+
+  .tile > .muted:first-child {
+    font-size: 13px;
+  }
+
+  .tile strong:has(.unit) {
+    font-size: 21px;
+  }
+
+  .panel {
+    padding: 12px 14px;
+  }
+
+  td:first-child {
+    white-space: normal;
+  }
+
+  /* Each row becomes a small block instead of squeezed columns */
+  .stacked thead {
+    display: none;
+  }
+
+  .stacked :is(table, tbody) {
+    display: block;
+  }
+
+  .stacked tr {
+    display: grid;
+    gap: 6px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .stacked tr:first-child {
+    padding-top: 0;
+  }
+
+  .stacked tr:last-child {
+    padding-bottom: 0;
+    border: 0;
+  }
+
+  .stacked td {
+    display: grid;
+    padding: 0;
+    border: 0;
+  }
+
+  .stacked td[data-label] {
+    grid-template-columns: auto 1fr;
+    justify-items: end;
+    gap: 0 16px;
+    text-align: right;
+  }
+
+  .stacked td[data-label] > * {
+    grid-column: 2;
+  }
+
+  .stacked td[data-label]::before {
+    color: var(--muted);
+    content: attr(data-label);
+  }
+
+  /* The buttons need the whole width, and explain themselves */
+  .stacked td:has(> .actions)::before {
+    display: none;
+  }
+
+  .stacked td > .actions {
+    grid-column: 1 / -1;
+  }
+
+  .chart {
+    height: 240px;
+  }
+
+  .suggestions label {
+    gap: 10px;
+    padding: 8px;
+  }
+
+  .suggestions li {
+    padding-right: 0;
+  }
+
+  .suggestions .ids {
+    display: none;
+  }
+
+  .picker-actions .primary,
+  .picker-actions .group {
+    flex: 1 1 100%;
+  }
+
+  .picker-actions .group button {
+    flex: 1;
+  }
+
+  .picker-actions > .muted {
+    display: none;
+  }
+
+  /* Full screen, with the buttons at the bottom */
+  .picker-dialog {
+    width: 100%;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    padding: 14px var(--side) 0;
+    border-radius: 0;
+  }
+
+  .picker-dialog .picker-actions {
+    padding-bottom: calc(12px + env(safe-area-inset-bottom));
+  }
+}

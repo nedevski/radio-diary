@@ -5,8 +5,6 @@ import json
 import logging
 import time
 from collections.abc import Awaitable, Callable, Iterable
-from pathlib import Path
-from string import Template
 from urllib.parse import quote, urlsplit
 
 from fastapi import Request
@@ -21,8 +19,8 @@ from fastapi.routing import APIRoute
 
 from app.auth import COOKIE, Auth
 from app.config import Settings
-from app.footer import footer
 from app.limits import Limiter, Turns, parse_address, visitor
+from app.pages import render, root, template
 
 log = logging.getLogger(__name__)
 
@@ -42,6 +40,7 @@ PUBLIC_API = {
     "/api/stats": (*PERIOD, "bucket", "song"),
     "/api/stats/songs": (*PERIOD, "offset", "limit"),
     "/api/stats/details": PERIOD,
+    "/api/stats/music": ("from", "to"),
     "/api/songs/{song_id}": (),
 }
 # Left out of every answer to a visitor, wherever they are in it.
@@ -55,7 +54,7 @@ CACHE_ENTRIES = 100
 VISITORS_AT_ONCE = 4
 MAX_WAIT_SECONDS = 30
 
-NOT_FOUND = Template((Path(__file__).parent / "pages/not-found.html").read_text(encoding="utf-8"))
+NOT_FOUND = template("not-found.html")
 
 
 def without_private(value):
@@ -100,16 +99,11 @@ def refuse(request: Request, status: int, text: str) -> Response:
     return PlainTextResponse(text, status_code=status)
 
 
-def root(path: str) -> str:
-    """The way back to the home page. All links are relative to it, however deep the address is."""
-    return "../" * min(path.count("/") - 1, 20) or "./"
-
-
 def not_found(request: Request) -> Response:
     path = request.scope["path"]
     if path.startswith("/api/"):
         return refuse(request, 404, "This address does not exist")
-    return HTMLResponse(NOT_FOUND.substitute(root=root(path), footer=footer()), status_code=404)
+    return HTMLResponse(render("Page not found", path=path, content=NOT_FOUND), status_code=404)
 
 
 class Access:

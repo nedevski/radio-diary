@@ -1,8 +1,7 @@
 import pytest
 
 from app.search import EXACT, LOOSE, matcher
-from tests.test_access import public_app, visiting  # noqa: F401 - fixtures
-from tests.test_plays import START, fill, titles
+from tests.helpers import START, fill, titles
 
 
 @pytest.mark.parametrize(

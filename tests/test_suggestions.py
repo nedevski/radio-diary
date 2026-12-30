@@ -6,10 +6,10 @@ import httpx
 import pytest
 
 from app.deezer import DeezerClient, DeezerError
-from app.matching import apply_track
-from app.spotify import KeysRejected, RateLimited, SpotifyError, Track
-from tests.conftest import FIXTURES
-from tests.test_matching import FakeSpotify, add, songs, track
+from app.links import apply_track
+from app.spotify import KeysRejected, RateLimited, SpotifyError
+from app.tracks import Track
+from tests.helpers import FIXTURES, FakeSpotify, add, songs, track
 
 SAMPLES = json.loads((FIXTURES / "deezer.json").read_text(encoding="utf-8"))
 DRAGON = SAMPLES["track"]

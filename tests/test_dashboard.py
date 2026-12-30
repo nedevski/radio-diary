@@ -1,7 +1,9 @@
 from datetime import date
 
+import pytest
+
 from app import stats
-from tests.test_plays import DAY, START, fill
+from tests.helpers import DAY, START, fill
 
 
 def test_dashboard(client, db, settings):
@@ -49,3 +51,15 @@ def test_periods_and_stations(client, db, settings):
     with db.connect() as conn:
         conn.execute("UPDATE stations SET deleted_at = 1 WHERE id = 2")
     assert ("day 0", 1) in titles(None)
+
+
+@pytest.mark.parametrize("station", [None, 1, 2])
+def test_top_lists_at_once(db, settings, station):
+    """The lists of the home page are the same as when each is made by itself."""
+    plays = [(1 + n % 2, START + n * DAY + n, "A", f"song {n % 7 * n % 5}") for n in range(40)]
+    fill(db, settings, plays)
+    starts = [date(2027, 2, 1), date(2027, 1, 1), date.min]
+    with db.connect() as conn:
+        lists = stats.top_songs_since(conn, station, starts, limit=3)
+        assert lists == [stats.top_songs(conn, station, start, limit=3) for start in starts]
+    assert all(lists)

@@ -1,6 +1,7 @@
 """Counting plays over a period."""
 
 import sqlite3
+from collections import Counter
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
@@ -25,6 +26,56 @@ def period_filter(
     return " AND ".join(where), values
 
 
+def data_start(conn: sqlite3.Connection, station_id: int | None) -> date | None:
+    where, values = period_filter(station_id)
+    first = conn.execute(
+        f"SELECT min(p.local_date) FROM plays p WHERE {where}",  # noqa: S608
+        values,
+    ).fetchone()[0]
+    return date.fromisoformat(first) if first else None
+
+
+def _index(
+    conn: sqlite3.Connection, station_id: int | None, start: date | None, end: date | None
+) -> str:
+    """The index that counts the plays per name on the radio in the least time.
+
+    By name, all plays are read, but they do not have to be sorted. That takes half the time if
+    the period has most of the plays. SQLite cannot know that, so it would always sort.
+    """
+    if station_id is not None:
+        return "plays_station_date"
+    first, last = conn.execute(
+        "SELECT (SELECT min(local_date) FROM plays), (SELECT max(local_date) FROM plays)"
+    ).fetchone()
+    if start is None or first is None:
+        return "plays_name"
+    first, last = date.fromisoformat(first), date.fromisoformat(last)
+    days = min(end or last, last) - max(start, first)
+    return "plays_name" if days * 2 > last - first else "plays_date"
+
+
+def song_plays(
+    conn: sqlite3.Connection,
+    station_id: int | None,
+    start: date | None = None,
+    end: date | None = None,
+) -> tuple[str, list]:
+    """SQL for the number of plays of each song, and the last one.
+
+    The plays are counted per name on the radio first, which is twice as fast as looking up the
+    song of each play.
+    """
+    where, values = period_filter(station_id, start, end)
+    sql = f"""SELECT n.song_id, sum(p.plays) AS plays, max(p.last_played) AS last_played
+        FROM (
+            SELECT p.radio_name_id, count(*) AS plays, max(p.started_at) AS last_played
+            FROM plays p INDEXED BY {_index(conn, station_id, start, end)}
+            WHERE {where} GROUP BY p.radio_name_id
+        ) p JOIN radio_names n ON n.id = p.radio_name_id GROUP BY n.song_id"""  # noqa: S608
+    return sql, values
+
+
 def top_songs(
     conn: sqlite3.Connection,
     station_id: int | None,
@@ -34,32 +85,52 @@ def top_songs(
     limit: int = 10,
     offset: int = 0,
 ) -> list[dict]:
-    where, values = period_filter(station_id, start, end)
+    played, values = song_plays(conn, station_id, start, end)
     rows = conn.execute(
-        f"""SELECT t.plays, t.last_played, {SONG_COLUMNS}
-        FROM (
-            SELECT n.song_id, count(*) AS plays, max(p.started_at) AS last_played
-            FROM plays p JOIN radio_names n ON n.id = p.radio_name_id
-            WHERE {where} GROUP BY n.song_id
-            ORDER BY plays DESC, last_played DESC, n.song_id LIMIT ? OFFSET ?
-        ) t JOIN songs s ON s.id = t.song_id
-        ORDER BY t.plays DESC, t.last_played DESC, s.id""",  # noqa: S608 - only fixed text
+        f"""SELECT t.plays, {SONG_COLUMNS} FROM ({played}) t JOIN songs s ON s.id = t.song_id
+        ORDER BY t.plays DESC, t.last_played DESC, s.id
+        LIMIT ? OFFSET ?""",  # noqa: S608 - only fixed text
         (*values, limit, offset),
     )
-    return [
-        {"plays": row["plays"], "last_played": row["last_played"], "song": song(row)}
-        for row in rows
-    ]
+    return [{"plays": row["plays"], "song": song(row)} for row in rows]
+
+
+def top_songs_since(
+    conn: sqlite3.Connection, station_id: int | None, starts: list[date], limit: int = 10
+) -> list[list[dict]]:
+    """The top songs from each of these days until now. All plays are read once, for all lists."""
+    where, values = period_filter(station_id)
+    lists = range(len(starts))
+    counts = "".join(f", sum(p.local_date >= ?) AS plays_{n}" for n in lists)
+    sums = "".join(f", sum(p.plays_{n}) AS plays_{n}" for n in lists)
+    tops = " UNION ALL ".join(
+        f"""SELECT * FROM (
+            SELECT {n} AS list, plays_{n} AS plays, last_played, song_id FROM played
+            WHERE plays_{n} > 0 ORDER BY plays DESC, last_played DESC, song_id LIMIT ?
+        )"""  # noqa: S608 - only fixed text
+        for n in lists
+    )
+    rows = conn.execute(
+        f"""WITH played AS (
+            SELECT n.song_id, max(p.last_played) AS last_played{sums} FROM (
+                SELECT p.radio_name_id, max(p.started_at) AS last_played{counts}
+                FROM plays p INDEXED BY {_index(conn, station_id, None, None)}
+                WHERE {where} GROUP BY p.radio_name_id
+            ) p JOIN radio_names n ON n.id = p.radio_name_id GROUP BY n.song_id
+        )
+        SELECT t.list, t.plays, {SONG_COLUMNS} FROM ({tops}) t JOIN songs s ON s.id = t.song_id
+        ORDER BY t.list, t.plays DESC, t.last_played DESC, s.id""",  # noqa: S608
+        (*(start.isoformat() for start in starts), *values, *(limit for _ in lists)),
+    )
+    found = [[] for _ in lists]
+    for row in rows:
+        found[row["list"]].append({"plays": row["plays"], "song": song(row)})
+    return found
 
 
 BUCKETS = ("day", "week", "month")
 MAX_BARS = 750
 NEW_SONGS_AFTER_DAYS = 30
-BUCKET_SQL = {
-    "day": "p.local_date",
-    "week": "date(p.local_date, 'weekday 0', '-6 days')",  # the Monday
-    "month": "substr(p.local_date, 1, 7) || '-01'",
-}
 
 
 @dataclass(frozen=True)
@@ -101,15 +172,6 @@ def default_bucket(period: Period) -> str:
     return "week" if period.days <= 366 else "month"
 
 
-def data_start(conn: sqlite3.Connection, station_id: int | None) -> date | None:
-    where, values = period_filter(station_id)
-    first = conn.execute(
-        f"SELECT min(p.local_date) FROM plays p WHERE {where}",  # noqa: S608
-        values,
-    ).fetchone()[0]
-    return date.fromisoformat(first) if first else None
-
-
 def buckets(
     conn: sqlite3.Connection,
     station_id: int | None,
@@ -119,40 +181,22 @@ def buckets(
     timezone: ZoneInfo,
     song_id: str | None = None,
 ) -> list[dict]:
-    """One entry per bar, including empty ones."""
-    where, values = period_filter(station_id, period.start, period.end)
-    if song_id is not None:
-        where += " AND n.song_id = ?"
-        values.append(song_id)
-    # With a single max(), SQLite takes song_id from the row that has the maximum.
-    rows = conn.execute(
-        f"""SELECT t.bucket, t.plays, t.songs, t.top_plays, s.artist, s.title FROM (
-            SELECT bucket, sum(plays) AS plays, count(*) AS songs, max(plays) AS top_plays, song_id
-            FROM (
-                SELECT {BUCKET_SQL[size]} AS bucket, n.song_id, count(*) AS plays
-                FROM plays p JOIN radio_names n ON n.id = p.radio_name_id
-                WHERE {where} GROUP BY bucket, n.song_id
-            ) GROUP BY bucket
-        ) t JOIN songs s ON s.id = t.song_id""",  # noqa: S608 - only fixed text
-        values,
-    )
-    found = {row["bucket"]: row for row in rows}
+    """One entry per bar, including empty ones. Bars for one song only have its plays."""
     first_day = data_start(conn, station_id)
     gaps = _gaps(conn, station_id, period, timezone)
+    song_counts = song_id and _song_counts(conn, station_id, period, size, song_id)
 
     result = []
     start = bucket_start(period.start, size)
     while start <= period.end:
         end = bucket_end(start, size)
-        row = found.get(start.isoformat())
+        shown = Period(max(start, period.start), min(end, period.end))
+        counts = {"plays": song_counts[start]} if song_id else _bar_counts(conn, station_id, shown)
         result.append(
             {
                 "start": start.isoformat(),
                 "end": end.isoformat(),
-                "plays": row["plays"] if row else 0,
-                "songs": row["songs"] if row else 0,
-                "top": row
-                and {"artist": row["artist"], "title": row["title"], "plays": row["top_plays"]},
+                **counts,
                 "no_data": first_day is None or end < first_day,
                 "partial": start < period.start
                 or end > period.end
@@ -163,6 +207,40 @@ def buckets(
         )
         start = end + timedelta(days=1)
     return result
+
+
+def _bar_counts(conn: sqlite3.Connection, station_id: int | None, period: Period) -> dict:
+    """The plays, different songs and top song of one bar. A query for each bar takes half the
+    time of one for all bars, which has to sort the plays of the whole period."""
+    played, values = song_plays(conn, station_id, period.start, period.end)
+    row = conn.execute(
+        f"""SELECT t.*, s.artist, s.title FROM (
+            SELECT song_id, plays AS top_plays, sum(plays) OVER () AS plays,
+                count(*) OVER () AS songs
+            FROM ({played}) ORDER BY top_plays DESC, song_id LIMIT 1
+        ) t JOIN songs s ON s.id = t.song_id""",  # noqa: S608 - only fixed text
+        values,
+    ).fetchone()
+    if row is None:
+        return {"plays": 0, "songs": 0, "top": None}
+    top = {"artist": row["artist"], "title": row["title"], "plays": row["top_plays"]}
+    return {"plays": row["plays"], "songs": row["songs"], "top": top}
+
+
+def _song_counts(
+    conn: sqlite3.Connection, station_id: int | None, period: Period, size: str, song_id: str
+) -> Counter[date]:
+    """The plays of one song, by the first day of each bar."""
+    where, values = period_filter(station_id, period.start, period.end)
+    counts = Counter()
+    for day, plays in conn.execute(
+        f"""SELECT p.local_date, count(*) FROM radio_names n
+        JOIN plays p INDEXED BY plays_name ON p.radio_name_id = n.id
+        WHERE {where} AND n.song_id = ? GROUP BY p.local_date""",  # noqa: S608 - only fixed text
+        (*values, song_id),
+    ):
+        counts[bucket_start(date.fromisoformat(day), size)] += plays
+    return counts
 
 
 def _gaps(
@@ -183,19 +261,25 @@ def _gaps(
     return [gap for gap in gaps if gap[1] <= period.end and gap[2] >= period.start]
 
 
-def totals(conn: sqlite3.Connection, station_id: int | None, period: Period) -> dict:
-    where, values = period_filter(station_id, period.start, period.end)
-    row = conn.execute(
-        f"""SELECT coalesce(sum(t.plays), 0) AS plays, count(*) AS songs,
-            count(DISTINCT s.artist_key) AS artists
-        FROM (
-            SELECT n.song_id, count(*) AS plays
-            FROM plays p JOIN radio_names n ON n.id = p.radio_name_id
-            WHERE {where} GROUP BY n.song_id
-        ) t JOIN songs s ON s.id = t.song_id""",  # noqa: S608 - only fixed text
-        values,
-    ).fetchone()
-    return dict(row)
+def totals(
+    conn: sqlite3.Connection, station_id: int | None, period: Period, limit: int = 10
+) -> tuple[dict, list[dict]]:
+    """The number of plays, songs and artists, and the artists with the most plays."""
+    played, values = song_plays(conn, station_id, period.start, period.end)
+    rows = conn.execute(
+        f"""SELECT max(s.main_artist) AS artist, sum(t.plays) AS plays, count(*) AS songs,
+            sum(sum(t.plays)) OVER () AS all_plays, sum(count(*)) OVER () AS all_songs,
+            count(*) OVER () AS all_artists
+        FROM ({played}) t JOIN songs s ON s.id = t.song_id
+        GROUP BY s.artist_key ORDER BY plays DESC, songs DESC, s.artist_key
+        LIMIT ?""",  # noqa: S608 - only fixed text
+        (*values, limit),
+    ).fetchall()
+    names = ("plays", "songs", "artists")
+    return (
+        {name: rows[0][f"all_{name}"] if rows else 0 for name in names},
+        [{name: row[name] for name in ("artist", "plays", "songs")} for row in rows],
+    )
 
 
 def previous_totals(
@@ -208,7 +292,7 @@ def previous_totals(
     # The first day itself is incomplete.
     if first_day is None or previous.start <= first_day:
         return None
-    return previous.as_json() | totals(conn, station_id, previous)
+    return previous.as_json() | totals(conn, station_id, previous, 1)[0]
 
 
 def music_time(conn: sqlite3.Connection, period: Period, timezone: ZoneInfo) -> list[dict]:
@@ -279,24 +363,6 @@ def _unknown(conn: sqlite3.Connection, station_id: int, start: int, end: int) ->
     ).fetchone()[0]
 
 
-def top_artists(
-    conn: sqlite3.Connection, station_id: int | None, period: Period, limit: int = 10
-) -> list[dict]:
-    where, values = period_filter(station_id, period.start, period.end)
-    rows = conn.execute(
-        f"""SELECT max(s.main_artist) AS artist, sum(t.plays) AS plays, count(*) AS songs
-        FROM (
-            SELECT n.song_id, count(*) AS plays
-            FROM plays p JOIN radio_names n ON n.id = p.radio_name_id
-            WHERE {where} GROUP BY n.song_id
-        ) t JOIN songs s ON s.id = t.song_id
-        GROUP BY s.artist_key ORDER BY plays DESC, songs DESC, s.artist_key
-        LIMIT ?""",  # noqa: S608 - only fixed text
-        (*values, limit),
-    )
-    return [dict(row) for row in rows]
-
-
 def new_songs(
     conn: sqlite3.Connection, station_id: int | None, period: Period, limit: int = 10
 ) -> dict:
@@ -308,12 +374,18 @@ def new_songs(
     if period.end < available_from:
         return {"available_from": available_from.isoformat(), "count": None, "songs": []}
     where, values = period_filter(station_id)
+    # The index has the plays of a name in order, so finding the first one is quick.
     rows = conn.execute(
-        f"""SELECT count(*) OVER () AS total, t.first_played, {SONG_COLUMNS} FROM (
-            SELECT n.song_id, min(p.started_at) AS first_played, min(p.local_date) AS first_day
-            FROM plays p JOIN radio_names n ON n.id = p.radio_name_id
-            WHERE {where} GROUP BY n.song_id HAVING first_day BETWEEN ? AND ?
+        f"""SELECT count(*) OVER () AS total, t.first_played, {SONG_COLUMNS}
+        FROM (
+            SELECT n.song_id, min(first.started_at) AS first_played,
+                min(first.local_date) AS first_day
+            FROM radio_names n JOIN plays first ON first.id = (
+                SELECT p.id FROM plays p INDEXED BY plays_name
+                WHERE p.radio_name_id = n.id AND {where} ORDER BY p.started_at LIMIT 1
+            ) GROUP BY n.song_id
         ) t JOIN songs s ON s.id = t.song_id
+        WHERE t.first_day BETWEEN ? AND ?
         ORDER BY t.first_played DESC LIMIT ?""",  # noqa: S608 - only fixed text
         (*values, max(period.start, available_from).isoformat(), period.end.isoformat(), limit),
     ).fetchall()

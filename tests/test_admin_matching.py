@@ -1,9 +1,9 @@
 import pytest
 
-from app.spotify import RateLimited, Track
-from app.sync import HOUR, now_ms
-from tests.test_matching import FakeSpotify, add, songs, track
-from tests.test_plays import DAY, START, fill
+from app.clock import HOUR, now_ms
+from app.spotify import RateLimited
+from app.tracks import Track
+from tests.helpers import DAY, START, FakeSpotify, add, fill, songs, track
 
 RIGHT = Track("2nLtzopw4rPReszdYBJU6h", ("Linkin Park",), "Numb", "USWB10300474", "cover")
 
@@ -229,7 +229,6 @@ def test_health(client, db, matcher):
         "id": 1,
         "name": "Station 1",
         "active": True,
-        "last_run": now - 3000,
         "last_ok": now - 4000,
         "error": "broken",
         "failures": 1,
@@ -237,5 +236,5 @@ def test_health(client, db, matcher):
         "songs": 3,
         "matched": 1,
     }
-    assert (second["songs"], second["matched"], second["last_run"]) == (1, 0, None)
+    assert (second["songs"], second["matched"], second["last_ok"]) == (1, 0, None)
     assert (new["songs"], new["matched"], new["gaps"]) == (0, 0, [])

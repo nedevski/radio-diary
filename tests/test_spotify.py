@@ -2,14 +2,8 @@ import httpx
 import pytest
 
 from app import spotify
-from app.spotify import (
-    KeysRejected,
-    RateLimited,
-    SpotifyClient,
-    SpotifyError,
-    Track,
-    parse_track_link,
-)
+from app.spotify import KeysRejected, RateLimited, SpotifyClient, SpotifyError, parse_track_link
+from app.tracks import Track
 
 TRACK = {
     "id": "2nLtzopw4rPReszdYBJU6h",

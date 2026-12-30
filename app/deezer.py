@@ -3,7 +3,7 @@
 import httpx
 
 from app.db import Database
-from app.spotify import Track, clean_isrc, readable_tracks, release_year
+from app.tracks import Track, clean_isrc, readable_tracks, release_year
 from app.usage import DEEZER, count_request
 
 API_URL = "https://api.deezer.com"

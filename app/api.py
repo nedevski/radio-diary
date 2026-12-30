@@ -7,10 +7,10 @@ from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel
 
 from app import queries, search, stats
+from app.clock import now_ms
 from app.config import Settings
 from app.db import Database
-from app.matching import Matcher
-from app.sync import now_ms
+from app.matcher import Matcher
 
 RECENT = 16  # songs on the dashboard, about as high as the top 10 next to them
 
@@ -69,10 +69,8 @@ def create_api(settings: Settings, db: Database, matcher: Matcher) -> APIRouter:
                 "user": settings.username,
                 "sync_problems": queries.sync_problems(conn),
                 "spotify": {
-                    "configured": matcher.spotify.configured,
                     "available": not matcher.spotify_wait,
                     "error": matcher.error,
-                    "pending": queries.pending_songs(conn),
                 },
             }
 
@@ -125,16 +123,18 @@ def create_api(settings: Settings, db: Database, matcher: Matcher) -> APIRouter:
     def dashboard(station: int | None = None) -> dict:
         """The latest and the most played songs, of one station or all of them."""
         now = today()
-        starts = {"month": now.replace(day=1), "year": now.replace(month=1, day=1)}
+        starts = [now.replace(day=1), now.replace(month=1, day=1), date.min]
         with db.connect() as conn:
             check_station(conn, station)
             return {
                 "recent": queries.plays(conn, station_id=station, limit=RECENT)["plays"],
-                "top": {
-                    "month": stats.top_songs(conn, station, starts["month"]),
-                    "year": stats.top_songs(conn, station, starts["year"]),
-                    "lifetime": stats.top_songs(conn, station),
-                },
+                "top": dict(
+                    zip(
+                        ("month", "year", "lifetime"),
+                        stats.top_songs_since(conn, station, starts),
+                        strict=True,
+                    )
+                ),
             }
 
     def resolve_period(conn, station, start, end) -> stats.Period:
@@ -196,13 +196,21 @@ def create_api(settings: Settings, db: Database, matcher: Matcher) -> APIRouter:
         with db.connect() as conn:
             check_station(conn, station)
             period = resolve_period(conn, station, start, end)
+            totals, artists = stats.totals(conn, station, period)
             return {
-                "totals": stats.totals(conn, station, period),
+                "totals": totals,
                 "previous": stats.previous_totals(conn, station, period),
-                "music": stats.music_time(conn, period, settings.timezone),
-                "artists": stats.top_artists(conn, station, period),
+                "artists": artists,
                 "new_songs": stats.new_songs(conn, station, period),
             }
+
+    @api.get("/stats/music")
+    def stats_music(start: Start = None, end: End = None) -> dict:
+        """How much of the time each station played songs. This reads every play of the period, so
+        it is not part of the details, which would have to wait for it."""
+        with db.connect() as conn:
+            period = resolve_period(conn, None, start, end)
+            return {"music": stats.music_time(conn, period, settings.timezone)}
 
     @api.get("/songs/{song_id}")
     def song_details(song_id: str) -> dict:

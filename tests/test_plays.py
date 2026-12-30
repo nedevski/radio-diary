@@ -7,25 +7,7 @@ from app.config import parse_stations
 from app.feed import Entry
 from app.queries import STATES
 from app.sync import save_entries
-
-DAY = 24 * 3600 * 1000
-START = 1_798_581_600_000  # 2026-12-30 00:00 in Sofia
-
-
-def fill(db, settings, plays):
-    """plays: (station, time, artist, title)"""
-    with db.transaction() as conn:
-        for station in sorted({play[0] for play in plays}):
-            conn.execute(
-                "INSERT INTO stations (id, mount, name, sort_order) VALUES (?, ?, ?, ?)",
-                (station, f"M{station}", f"Station {station}", -station),
-            )
-            entries = [Entry(*play[1:], radio_id="R1") for play in plays if play[0] == station]
-            save_entries(conn, station, entries, settings.timezone, START + 100 * DAY)
-
-
-def titles(response):
-    return [play["song"]["title"] for play in response.json()["plays"]]
+from tests.helpers import DAY, START, fill, titles
 
 
 def test_filters(client, db, settings):
@@ -45,7 +27,6 @@ def test_filters(client, db, settings):
 
     play = client.get("/api/plays?station=2").json()["plays"][0]
     assert play["station"] == "Station 2"
-    assert play["radio_id"] == "R1"
     assert play["radio_name"] == "Б - песен"
     assert play["song"]["spotify_id"] is None
 
@@ -173,5 +154,8 @@ def test_station_logos(client, db):
 def test_pages(client):
     page = client.get("/plays")
     assert "<title>History · Radio Diary</title>" in page.text
-    assert 'src="static/plays.js"' in page.text
-    assert client.get("/static/plays.js").headers["content-type"].startswith("text/javascript")
+    assert 'src="static/js/pages/plays.js"' in page.text
+    assert client.get("/static/js/pages/plays.js").headers["content-type"] in (
+        "text/javascript; charset=utf-8",
+        "application/javascript",  # on Windows
+    )

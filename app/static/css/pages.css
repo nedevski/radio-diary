@@ -1,0 +1,1045 @@
+/* What only one page has. The rules for small screens are next to each part. */
+
+/* --- Home --- */
+
+/* The stations are in the middle, like the pages above them. "safe" keeps the first one reachable
+   when they are swiped on phones. */
+.station-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: safe center;
+  gap: 8px;
+}
+
+.station-tabs a {
+  padding: 9px 18px 9px 12px;
+  border-radius: var(--radius-full);
+  background: var(--fill);
+  font-weight: 550;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.station-tabs a:hover {
+  background: var(--fill-strong);
+}
+
+.station-tabs a[aria-current] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.dashboard,
+.dashboard .station {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--gap);
+}
+
+.most-played {
+  padding: 20px;
+  border-radius: var(--radius-xl);
+  background: var(--fill);
+}
+
+/* Everything on it is one shade stronger than on the page */
+.most-played > * {
+  --fill: var(--fill-strong);
+}
+
+.most-played .choices button {
+  flex: 1;
+}
+
+.most-played .meter {
+  display: none;
+}
+
+/* Two columns, down the left one first */
+@media (900px < width < 1200px) {
+  .most-played .top {
+    display: grid;
+    grid-template-rows: repeat(5, auto);
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    column-gap: 48px;
+  }
+}
+
+/* The most played songs are next to the last ones. Both fit on a 1920 x 1080 screen. */
+@media (width >= 1200px) {
+  main:has(.dashboard) {
+    padding-block: 20px 24px;
+  }
+
+  .dashboard {
+    grid-template-columns: minmax(0, 1fr) clamp(400px, 26vw, 500px);
+  }
+
+  .dashboard .station {
+    gap: 36px;
+  }
+}
+
+/* All stations on one line */
+@media (1200px <= width < 1400px) {
+  .station-tabs {
+    gap: 6px;
+  }
+
+  .station-tabs a {
+    padding: 8px 12px 8px 8px;
+    font-size: 14px;
+  }
+}
+
+/* One column of last songs: fewer of them, so that both sides are about as high */
+@media (1200px <= width < 1600px) {
+  .last-played li:nth-child(n + 10) {
+    display: none;
+  }
+}
+
+@media (width <= 640px) {
+  /* One line that can be swiped */
+  .station-tabs {
+    flex-wrap: nowrap;
+    margin: 0 calc(-1 * var(--side)) -8px;
+    padding: 0 var(--side) 4px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    scroll-padding: var(--side);
+  }
+
+  .most-played {
+    padding: 16px;
+  }
+}
+
+/* --- Timeline: the last songs on the home page, and the top songs on Stats --- */
+
+/* The time or number of plays, the song, and its buttons */
+.timeline {
+  --line: var(--fill-strong);
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: 10px;
+}
+
+.timeline li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.timeline li > .song {
+  flex: 1 1 0;
+}
+
+.timeline li > .links {
+  flex: none;
+}
+
+.timeline .marker {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* On the home page, only the song is a box, which is as wide as its names */
+.last-played .song {
+  padding: 8px 14px 8px 8px;
+  border-radius: var(--radius-xl);
+  background: var(--fill);
+}
+
+.last-played .cover {
+  border-radius: 13px;
+}
+
+.last-played .match-place:empty {
+  display: none;
+}
+
+@media (width > 640px) {
+  .last-played li {
+    gap: 12px;
+  }
+
+  .last-played li > .song {
+    flex: 0 1 auto;
+    padding-right: 22px;
+  }
+
+  .last-played .cover {
+    width: 54px;
+    height: 54px;
+  }
+
+  /* The names are what the list is about, so they are larger than elsewhere */
+  .last-played .title {
+    font-size: 19px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  .last-played .label > .muted {
+    font-size: 16px;
+  }
+
+  .last-played .marker {
+    gap: 8px;
+    padding: 4px 11px;
+    border-radius: var(--radius-full);
+    background: var(--fill-strong);
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 24px;
+  }
+
+  .last-played .marker:has(.station-logo) {
+    padding-left: 8px;
+  }
+}
+
+@media (width <= 640px) {
+  .last-played .station-logo :is(img, .icon) {
+    width: 16px;
+    height: 16px;
+  }
+}
+
+/* With a mouse, the buttons only show for the song it is on, or that the keyboard is on */
+@media (hover: hover) {
+  .last-played li > .song {
+    outline: 1px solid transparent;
+    outline-offset: -1px;
+  }
+
+  .last-played li:is(:hover, :has(:focus-visible)) > .song {
+    outline-color: var(--accent);
+    background: var(--fill-strong);
+  }
+
+  .last-played li:is(:hover, :has(:focus-visible)) > .marker {
+    background: var(--accent);
+    color: var(--page);
+  }
+
+  .last-played li:not(:hover, :has(:focus-visible)) > .links {
+    opacity: 0;
+  }
+}
+
+/* On Stats, each song is a box with everything inside of it, in two shades of gray in turn.
+   All boxes have the same height, whatever the names are, so the list never jumps. */
+.boxed {
+  /* "1,234 plays". Room for some more digits, so that it is as wide for every station */
+  --marker: calc(max(var(--digits), 2) * 9px + 66px);
+
+  row-gap: 8px;
+}
+
+.boxed li {
+  height: 72px;
+  padding: 6px 10px;
+  outline: 1px solid transparent; /* blue for the song that the mouse is on */
+  outline-offset: -1px;
+  border-radius: var(--radius-l);
+  background: var(--fill);
+}
+
+@container timeline (width < 960px) {
+  .boxed li:nth-child(even) {
+    background: color-mix(in srgb, var(--fill-strong) 70%, var(--fill));
+  }
+}
+
+/* With two sides, the shades take turns down each side */
+@container timeline (width >= 960px) {
+  .boxed li:is(:nth-child(4n + 3), :nth-child(4n)) {
+    background: color-mix(in srgb, var(--fill-strong) 70%, var(--fill));
+  }
+}
+
+.boxed .label {
+  line-height: 1.25;
+}
+
+.boxed .label > * {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+}
+
+.boxed .label > .title {
+  font-size: 16px;
+  -webkit-line-clamp: 2;
+}
+
+/* As wide as the highest number, so that the covers stay in a column */
+.boxed .marker {
+  justify-content: center;
+  min-width: var(--marker);
+  padding: 4px 11px;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--text) 14%, var(--page));
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+@media (hover: hover) {
+  .boxed li:nth-child(n):is(:hover, :has(:focus-visible)) {
+    outline-color: var(--accent);
+    background: var(--fill-strong);
+  }
+}
+
+/* The home page has room for two sides from here, next to the top 10. Stats has it earlier. */
+.stats-songs {
+  container: timeline / inline-size;
+}
+
+@media (width >= 1600px) {
+  .last-played {
+    container: timeline / inline-size;
+  }
+}
+
+/* Songs left and right of a line, each half a song lower than the one before */
+@container timeline (width >= 960px) {
+  .timeline {
+    --to-line: 46px; /* from the songs, with room for half of the time */
+
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: 40px; /* half of a song and its margins */
+    gap: 0 calc(2 * var(--to-line));
+    background: linear-gradient(var(--line) 0 0) center / 2px 100% no-repeat;
+  }
+
+  .timeline:has(.station-logo) {
+    --to-line: 64px;
+  }
+
+  .timeline.boxed {
+    --marker: calc(max(var(--digits), 3) * 9px + 66px);
+    --to-line: calc(var(--marker) / 2 + 22px);
+  }
+
+  .last-played .timeline {
+    grid-auto-rows: minmax(40px, auto); /* long names take more */
+  }
+
+  .timeline li {
+    position: relative;
+    grid-area: auto / 1 / span 2;
+    margin-block: 4px;
+  }
+
+  .timeline li:nth-child(even) {
+    grid-column: 2;
+  }
+
+  /* The songs after it follow in the next free rows */
+  .timeline li:nth-child(2) {
+    grid-row: 2 / span 2;
+  }
+
+  /* The songs left of the line are a mirror image of those right of it */
+  .timeline li:nth-child(odd),
+  .timeline li:nth-child(odd) :is(.song, .links) {
+    flex-direction: row-reverse;
+  }
+
+  .timeline li:nth-child(odd) .label {
+    text-align: right;
+  }
+
+  .last-played li:nth-child(odd) > .song {
+    padding-inline: 22px 8px;
+  }
+
+  /* The time is on the line */
+  .timeline .marker {
+    position: absolute;
+    z-index: 1;
+    top: 50%;
+    right: calc(-1 * var(--to-line));
+    translate: 50% -50%;
+  }
+
+  .timeline li:nth-child(even) > .marker {
+    right: auto;
+    left: calc(-1 * var(--to-line));
+    translate: -50% -50%;
+  }
+
+  /* From the time to its song */
+  .timeline li::before {
+    position: absolute;
+    top: calc(50% - 1px);
+    right: calc(-1 * var(--to-line));
+    width: var(--to-line);
+    height: 2px;
+    background: var(--line);
+    content: "";
+  }
+
+  .timeline li:nth-child(even)::before {
+    right: auto;
+    left: calc(-1 * var(--to-line));
+  }
+
+  .timeline li:is(:hover, :has(:focus-visible))::before {
+    background: var(--accent);
+  }
+
+  /* The line starts at the first time and ends at the last one: this hides the rest of it */
+  .timeline li:is(:first-child, :last-child)::after {
+    position: absolute;
+    top: -4px;
+    right: calc(-1 * var(--to-line) - 1px);
+    bottom: 50%;
+    width: 2px;
+    background: var(--page);
+    content: "";
+  }
+
+  .timeline li:last-child::after {
+    top: 50%;
+    bottom: -4px;
+  }
+
+  .timeline li:nth-child(even)::after {
+    right: auto;
+    left: calc(-1 * var(--to-line) - 1px);
+  }
+}
+
+/* --- History --- */
+
+/* The search has a row of its own above the other filters */
+.history-filters .search {
+  flex: 1 0 100%;
+}
+
+.history-filters .refresh {
+  margin-left: auto;
+}
+
+@media (width <= 640px) {
+  /* Two lists next to each other, and the day below them with the button at its right */
+  .history-filters > :is(.pick, .clearable) {
+    flex: 1 1 calc(50% - 5px);
+  }
+
+  .history-filters > .group {
+    flex: 1 1 0;
+    min-width: 200px;
+  }
+
+  .history-filters .group .pick {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .history-filters .any-day:disabled {
+    display: none;
+  }
+}
+
+/* --- Stats --- */
+
+/* The numbers and the filters, as close as the boxes are to each other */
+.stats-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+/* How much of the time each station played songs. Low, so that the filters stay near the top. */
+.music-time {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(225px, 100%), 1fr));
+  gap: 12px;
+}
+
+.music-time .tile {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px 12px;
+  text-align: left;
+}
+
+/* The page is only about this station */
+.music-time .tile[aria-pressed="true"] {
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.music-time .station-name {
+  line-height: 1.2;
+}
+
+.music-time .tile strong {
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+}
+
+.music-time .unit {
+  font-size: 13px;
+}
+
+.share {
+  grid-column: 1 / -1;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--muted) 45%, transparent);
+}
+
+.share i {
+  display: block;
+  height: 100%;
+  background: var(--good);
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+  gap: var(--gap) 72px;
+  /* Hides the line before the first list of each row, but not the highlight of its songs */
+  clip-path: inset(-12px);
+}
+
+/* A thin line in the middle of the space between two lists */
+.columns > * {
+  position: relative;
+}
+
+.columns > *::before {
+  position: absolute;
+  inset: 0 auto 0 -36px;
+  width: 1px;
+  background: var(--line);
+  content: "";
+}
+
+/* Room for the numbers while they load, so that the filters do not move */
+.stats-top .tiles {
+  min-height: 110px;
+}
+
+@media (width <= 640px) {
+  .stats-top {
+    gap: 10px;
+  }
+
+  .stats-top .tiles.three {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    min-height: 92px;
+  }
+
+  .stats-top .tiles .tile {
+    padding: 10px 12px;
+  }
+
+  .stats-top .tiles strong {
+    font-size: 22px;
+  }
+
+  .music-time {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  /* The percentage is below the name */
+  .music-time .tile {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+}
+
+/* --- Song --- */
+
+/* One row with the cover, the names above the buttons, and the numbers */
+.song-title {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-rows: 1fr auto auto 1fr;
+}
+
+.song-title > img {
+  grid-area: 1 / 1 / -1;
+  align-self: center;
+  width: clamp(112px, 20vw, 250px);
+  height: auto;
+  aspect-ratio: 1;
+  margin-right: clamp(16px, 2vw, 32px);
+  border-radius: var(--radius-l);
+  object-fit: cover;
+}
+
+.song-names {
+  grid-area: 2 / 2;
+  overflow-wrap: anywhere;
+}
+
+.song-names h1 {
+  font-size: clamp(26px, 2.6vw, 46px);
+}
+
+.song-names .artist {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: clamp(17px, 1.4vw, 25px);
+  line-height: 1.35;
+}
+
+.song-title .group {
+  grid-area: 3 / 2;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+
+.song-tiles {
+  grid-area: 1 / 3 / -1;
+  align-self: center;
+  display: grid;
+  gap: 12px;
+  width: 260px;
+  margin-left: 48px;
+}
+
+.song-title :is(.group, .links),
+.song-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* All buttons have the same shape */
+.song-title .group :is(a, .primary, .icon-button) {
+  min-height: var(--control);
+  border-radius: var(--radius-full);
+}
+
+.song-title .group :is(.with-text, .primary) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 16px 6px 12px;
+  color: var(--text);
+  font-weight: 500;
+}
+
+.song-title .group .primary {
+  color: var(--page);
+}
+
+.song-tools .icon-button {
+  background: var(--fill);
+}
+
+.song-tools .icon-button:not(.with-text) {
+  width: var(--control);
+}
+
+.song-tools .icon-button:hover {
+  background: var(--fill-strong);
+}
+
+/* The links to other sites, in the colors of their brands */
+.song-title .links a:hover {
+  opacity: 0.85;
+}
+
+.song-title .links a[href^="https://open.spotify.com/"] {
+  background: #1ed760;
+  color: #000000;
+}
+
+.song-title .links a[href^="https://www.youtube.com/"] {
+  background: #e60000;
+  color: #ffffff;
+}
+
+.song-title .links a[href^="https://www.deezer.com/"] {
+  background: #9a2cf5;
+  color: #ffffff;
+}
+
+/* The IDs, below their icon. The padding lets the mouse move from the icon to the text. */
+.ids-info {
+  position: relative;
+  display: inline-flex;
+}
+
+.ids-tip {
+  position: absolute;
+  z-index: 1;
+  top: 100%;
+  left: 0;
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 4px 14px;
+  padding: 16px 14px 10px;
+  color: var(--page);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.ids-tip::before {
+  position: absolute;
+  z-index: -1;
+  border-radius: var(--radius-m);
+  background: var(--text);
+  content: "";
+  inset: 6px 0 0;
+}
+
+.ids-tip code {
+  user-select: all;
+}
+
+/* Plays by weekday and hour */
+.heatmap {
+  min-width: 720px;
+  border-collapse: separate;
+  border-spacing: 3px;
+  table-layout: fixed;
+}
+
+.heatmap :is(th, td) {
+  height: 28px;
+  padding: 0;
+  border: 0;
+  text-align: center;
+}
+
+.heatmap thead td {
+  width: 40px;
+}
+
+.heatmap tbody th {
+  text-align: left;
+}
+
+/* From light to dark, or from dark to light on a dark page. "--level" goes from 0 to 1. */
+.square {
+  border-radius: var(--radius-s);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.square.filled {
+  background: color-mix(in oklab, var(--heat-most) calc(var(--level) * 100%), var(--heat-least));
+  box-shadow: none;
+}
+
+.heatmap,
+.legend {
+  --heat-least: #cce3fd;
+  --heat-most: #0e3d7e;
+}
+
+@media (prefers-color-scheme: dark) {
+  .heatmap,
+  .legend {
+    --heat-least: #0e3d7e;
+    --heat-most: #cce3fd;
+  }
+}
+
+.heatmap .square:hover {
+  outline: 2px solid var(--text);
+}
+
+.legend {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 12px;
+  font-size: 13px;
+}
+
+.legend .square {
+  width: 18px;
+  height: 12px;
+  border-radius: 4px;
+}
+
+@media (width <= 900px) {
+  .song-tiles {
+    grid-area: 5 / 1 / auto / -1;
+    grid-template-columns: 1fr 1fr;
+    width: auto;
+    margin: 24px 0 0;
+  }
+}
+
+@media (width <= 640px) {
+  .song-title {
+    grid-template-rows: auto auto;
+  }
+
+  .song-title > img {
+    grid-area: 1 / 1;
+  }
+
+  .song-names {
+    grid-area: 1 / 2;
+    align-self: center;
+  }
+
+  /* The buttons need the whole width */
+  .song-title .group {
+    grid-area: 2 / 1 / auto / -1;
+  }
+
+  .song-title .group :is(.with-text, .primary) {
+    gap: 5px;
+    padding-inline: 10px 13px;
+    font-size: 14px;
+  }
+
+  .song-tiles {
+    grid-row: 3;
+    gap: 10px;
+    margin-top: 16px;
+  }
+
+  .song-tiles strong {
+    font-size: 22px;
+  }
+
+  /* All 24 hours fit, so only every third one is named */
+  .heatmap {
+    min-width: 0;
+    border-spacing: 2px 3px;
+  }
+
+  .heatmap thead td {
+    width: 28px;
+  }
+
+  .panel:has(.heatmap) {
+    padding-inline: 8px;
+  }
+
+  .heatmap th {
+    font-size: 11px;
+  }
+
+  .heatmap thead th:not(:nth-child(3n + 2)) {
+    visibility: hidden;
+  }
+
+  .heatmap td {
+    height: 32px;
+  }
+
+  .heatmap .square {
+    border-radius: 3px;
+  }
+}
+
+/* --- Match songs --- */
+
+/* A station whose songs are hidden */
+.toggle[aria-pressed="false"] {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--muted);
+}
+
+.toggle[aria-pressed="false"] .station-name {
+  text-decoration: line-through;
+}
+
+.toggle[aria-pressed="false"] img {
+  opacity: 0.4;
+}
+
+.match-card h2:focus {
+  outline: none;
+}
+
+.match-card {
+  padding-bottom: 0;
+}
+
+.match-card > :last-child:not(.picker) {
+  margin-bottom: 14px;
+}
+
+.match-card ~ section > * + h2 {
+  margin-top: 28px;
+}
+
+@media (width >= 1400px) {
+  .match-card .suggestions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 24px;
+  }
+
+  .match-card ~ section > .list {
+    columns: 2;
+    column-gap: 48px;
+  }
+
+  .match-card ~ section > .list li {
+    break-inside: avoid;
+  }
+}
+
+/* --- Admin --- */
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 24px;
+  border-bottom: 1px solid var(--line);
+}
+
+.tabs a {
+  padding: 8px 0;
+  color: var(--muted);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+}
+
+.tabs a:hover {
+  color: var(--text);
+}
+
+.tabs a[aria-current] {
+  box-shadow: 0 2px 0 var(--accent);
+  color: var(--accent);
+}
+
+.updated {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.graphs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr));
+  gap: 12px;
+}
+
+/* Also the legend of the graph above it */
+.request-totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+}
+
+.request-totals i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 3px;
+  background: var(--bar);
+}
+
+.request-totals .series-2 {
+  background: var(--series-2);
+}
+
+.light {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 10px;
+  border-radius: 50%;
+  background: var(--good);
+  vertical-align: 0.15em;
+}
+
+.light.problem {
+  background: var(--warning-line);
+}
+
+.log-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 20px;
+  margin-bottom: 6px;
+  font-size: 13px;
+}
+
+.log-text {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.level {
+  padding: 2px 8px;
+  border-radius: var(--radius-s);
+  background: var(--fill);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.level.warning {
+  background: var(--warning-surface);
+  color: var(--text);
+}
+
+.level.error {
+  color: var(--danger);
+}
+
+/* --- Log in --- */
+
+.login {
+  display: grid;
+  gap: 16px;
+  width: min(320px, 100%);
+  margin: 10vh auto 0;
+}
+
+.login h1 {
+  margin-bottom: 8px;
+  font-size: 26px;
+}
+
+.login label {
+  display: grid;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.login :is(input, button) {
+  min-height: 44px;
+  color: var(--text);
+  font-size: 16px;
+}
+
+.login button {
+  margin-top: 4px;
+  color: var(--page);
+}

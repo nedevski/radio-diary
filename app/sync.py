@@ -3,11 +3,11 @@
 import logging
 import sqlite3
 import threading
-import time
 from collections.abc import Callable
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
+from app.clock import DAY, HOUR, now_ms
 from app.config import Settings
 from app.db import Database
 from app.feed import Entry, FeedError, fetch
@@ -15,12 +15,7 @@ from app.names import resolve
 
 log = logging.getLogger(__name__)
 
-HOUR = 3600 * 1000
-KEEP_RUNS = 30 * 24 * HOUR
-
-
-def now_ms() -> int:
-    return int(time.time() * 1000)
+KEEP_RUNS = 30 * DAY
 
 
 def seed_stations(db: Database, stations: tuple[tuple[str, str], ...]) -> None:

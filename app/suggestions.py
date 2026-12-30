@@ -7,8 +7,9 @@ from itertools import chain, zip_longest
 
 from app.deezer import DeezerClient, DeezerError
 from app.matching import search_texts
-from app.spotify import SpotifyClient, SpotifyError, Track, parse_track_link
+from app.spotify import SpotifyClient, SpotifyError, parse_track_link
 from app.text import artist_score, title_score
+from app.tracks import Track
 
 SUGGESTIONS = 10
 
@@ -71,8 +72,7 @@ def prefer_spotify(spotify: SpotifyClient, track: Track) -> Track:
     if track.isrc is None:
         return track
     try:
-        found = spotify.search(f"isrc:{track.isrc}")
+        same = spotify.find_recording(track.isrc)
     except SpotifyError:
         return track
-    same = next((other for other in found if other.isrc == track.isrc), None)
     return replace(same, deezer_id=track.deezer_id) if same else track

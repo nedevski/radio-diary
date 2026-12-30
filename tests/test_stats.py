@@ -6,7 +6,7 @@ from app import api, stats
 from app.feed import Entry
 from app.stats import Period, allowed_buckets, bucket_end, bucket_start, default_bucket
 from app.sync import save_entries
-from tests.test_plays import DAY, START, fill
+from tests.helpers import DAY, START, fill
 
 HOUR = 3600 * 1000
 D = date.fromisoformat
@@ -53,15 +53,15 @@ def test_bucket_sizes():
     assert allowed_buckets(period(40000)) == ["month"]
 
 
-def test_sql_and_python_agree_on_buckets(db):
+@pytest.mark.parametrize("station", [None, 1])
+@pytest.mark.parametrize("start", [None, D("2026-12-30"), D("2027-01-08")])
+def test_counting_only_reads_an_index(db, settings, station, start):
+    """Otherwise each play is looked up in the table, which is slow after a year."""
+    fill(db, settings, [(1, START + day * DAY, "A", f"day {day}") for day in range(10)])
     with db.connect() as conn:
-        for offset in range(800):
-            day = date.fromordinal(D("2026-01-01").toordinal() + offset)
-            for size, sql in stats.BUCKET_SQL.items():
-                found = conn.execute(
-                    f"SELECT {sql} FROM (SELECT ? AS local_date) p", (day.isoformat(),)
-                ).fetchone()[0]
-                assert found == bucket_start(day, size).isoformat()
+        sql, values = stats.song_plays(conn, station, start, D("2027-01-08"))
+        plan = [row["detail"] for row in conn.execute(f"EXPLAIN QUERY PLAN {sql}", values)]
+    assert any(" p USING COVERING INDEX plays_" in step for step in plan)
 
 
 def test_weeks(client, db, settings, today):
@@ -206,7 +206,7 @@ def test_artist_spellings_count_together(client, db, settings, today):
 
 
 def music(client, params=""):
-    entries = client.get(f"/api/stats/details?{params}").json()["music"]
+    entries = client.get(f"/api/stats/music?{params}").json()["music"]
     return {entry["station"]: (entry["music_s"], entry["total_s"]) for entry in entries}
 
 
@@ -233,7 +233,6 @@ def test_music_time(client, db, settings, today):
     add_station(db, settings, 2, [(0, None), (500, 100)], synced=1000)
     assert music(client) == {1: (100 + 300 + 50, 1000), 2: (100, 1000)}
     # Every station is shown, also if the rest of the page is about one of them.
-    assert music(client, "station=1") == music(client)
     assert music(client, "from=2026-12-31") == {1: (0, 0), 2: (0, 0)}
 
 

@@ -13,7 +13,7 @@ In order of implementation. Each story ends with something that runs. It is comm
 | # | Story | Status |
 |---|---|---|
 | 0 | Development setup | Done |
-| 1 | Container, login and pipeline | Done, not yet run on GitHub |
+| 1 | Container, login and pipeline | Done |
 | 2 | Collect plays | Done |
 | 3 | Song list | Done |
 | 4 | Match songs with Spotify | Done, needs a check with real keys |
@@ -26,9 +26,9 @@ In order of implementation. Each story ends with something that runs. It is comm
 | 11 | Save album art locally | Optional, planned (to do) |
 | 12 | Match songs by hand | Done |
 | 13 | Public read-only access | Done, needs a check behind the real proxy |
-| 14 | Polish before going public | Done, the pipeline has not run on GitHub yet |
+| 14 | Polish before going public | Done |
 | 15 | Debug page | Done |
-| 16 | New name and footer | Done, the version appears after the first run on GitHub |
+| 16 | New name and footer | Done |
 | 17 | Station logos | Done |
 | 18 | Spotify lookups per station | Potential, only if Spotify blocks the app again |
 | 19 | Graphs of outside requests | Done |
@@ -47,6 +47,8 @@ In order of implementation. Each story ends with something that runs. It is comm
 | 32 | Music time per station | Done |
 | 33 | Clearer page names and logo | Done |
 | 34 | Quicker filters | Done |
+| 35 | Review before the release | Done, needs a check by the owner |
+| 36 | Artist links | Planned, waits for the go-ahead of the owner |
 
 Deploy story 2 as soon as it works. The feeds only go back about two hours, so history starts on that day.
 
@@ -170,7 +172,7 @@ As the owner, I want to fix the few songs the code cannot match, so that the sta
 
 As the owner, I want small cover images saved on my server, so that songs have art without loading it from another service.
 
-**Today.** Matched songs already have covers. `songs.cover_url` holds the link to Spotify's smallest image (64 px) and the browser loads it from `i.scdn.co`. Unmatched songs show a music icon. This story is only worth doing to get art for unmatched songs, or to stop depending on Spotify's image links.
+**Today.** Matched songs already have covers. `songs.cover_url` holds the link to an image of 300 px on Spotify or 250 px on Deezer (see [story 30](#30-larger-saved-covers)), and the browser loads it from there. Unmatched songs show a music icon. This story is only worth doing to get art for unmatched songs, or to stop depending on those links.
 
 **Acceptance criteria**
 
@@ -206,18 +208,18 @@ Spotify's images cannot be used. Its [terms](https://developer.spotify.com/terms
 | 300 px WebP | 100 to 130 MB | An estimate, not tested |
 | 300 px JPEG, not compressed further | 190 MB | 60 Spotify covers, 38 KB on average |
 
-200 px is the owner's choice. The largest cover in the app is 88 px, so it is sharp on high-resolution screens too.
+200 px was the owner's choice when the largest cover in the app was 88 px. The song page now shows it at up to 250 px, so decide on the size again.
 
 **What to change**
 
 - Database: a new migration that adds the filename and the next retry time to `songs`, and drops `cover_url`.
-- `app/matching.py`: `apply_track`, `merge` and `unlink` set or remove the cover. Delete files only after the transaction has succeeded.
+- `app/links.py`: `apply_track`, `merge` and `unlink` set or remove the cover. Delete files only after the transaction has succeeded.
 - A new background thread for covers, started and stopped with the others in `app/main.py`.
 - An address that serves the files. It needs the login by default. Do not put it under `/static/`, which is public.
-- `app/main.py`: remove `https://i.scdn.co` from the `Content-Security-Policy`.
-- `cover_url` is also used in `app/spotify.py`, `app/queries.py`, `app/static/common.js`, `app/static/song.js` and the tests.
+- `app/main.py`: remove the addresses of the covers from the `Content-Security-Policy`.
+- `cover_url` is also used in `app/spotify.py`, `app/deezer.py`, `app/tracks.py`, `app/queries.py`, `app/static/js/songs.js`, `app/static/js/pages/song.js` and the tests.
 - `requirements.txt`: add Pillow, for resizing.
-- `requirements.md`: the database, the number of background threads (now two), and Deezer under "Not planned".
+- `requirements.md`: the database, the number of background threads (now two), and where covers come from.
 - `deployment.md`: covers are not in the database backups, but are downloaded again.
 - No new settings are expected.
 
@@ -226,8 +228,6 @@ Spotify's images cannot be used. Its [terms](https://developer.spotify.com/terms
 1. Is Deezer acceptable, after reading its terms?
 2. Without an album cover, show the artist's picture or only the music icon? The criteria above assume the picture.
 3. Should a wrong cover be replaceable by hand? The criteria above leave it out.
-
-**Smaller alternative.** If covers stay on Spotify, one fix is still useful: the song page shows the 64 px image at 88 px, so it is slightly blurry. Use Spotify's next size, normally 300 px, on that page and keep 64 px in the lists. It takes no space on the server.
 
 ## 12. Match songs by hand
 
@@ -432,7 +432,7 @@ As the owner, I want the problems from the review fixed and the images numbered,
 
 - Correcting a match to another version with the same artist and title does not change the track if the song has several radio spellings.
 - The image name is in both `docker-compose.yml` and the pipeline.
-- The speed of the stats. With generated data, lifetime stats took 1 second for one year and 3 seconds for three years.
+- The speed of the stats. With generated data, lifetime stats took 1 second for one year and 3 seconds for three years. Story 35 made them faster.
 - The GitHub Actions stay at their major version, such as `v4`. The owner decided against pinning them to exact commits.
 
 ## 15. Debug page
@@ -722,3 +722,61 @@ As the owner or a visitor, I want to change the station and the period with one 
 
 - Whole calendar months move by months, so the arrow goes from December to all of November. The year to date goes to the whole year before.
 - The next period ends today at the latest, and the arrow is disabled when the period already does.
+
+## 35. Review before the release
+
+As the owner, I want the whole app reviewed after many small changes, so that it is consistent, easy to change and ready to be released.
+
+**Code**
+
+- Large files are split by what they do, and code that existed more than once is shared. Fields of the API that no page used are gone.
+- The names of files say what they have: the report on the admin page is no longer called "debug".
+- The linter for the pages also finds unused code, and imports that do not exist.
+
+**Pages**
+
+- All pages are built from the same parts, with one set of colors, sizes and corners. See **Look** in [requirements.md](requirements.md#pages).
+- The song page, Favourites and the admin page use the same rows, boxes and frames as the other pages. The login and "Page not found" have the header.
+- The admin tables are easy to read on phones.
+- An automatic check for accessibility finds no problems on any page. Before, it found missing names of links on phones, texts with too little contrast, and tables that the keyboard could not scroll.
+
+**Speed**
+
+Measured with 742,000 plays (a year), 9,000 songs and a month of syncs:
+
+| | Before | After |
+|---|---|---|
+| Home page | 1.2 s | 0.2 s |
+| Stats, a year: numbers and artists | 2.2 s | 0.2 s |
+| Stats, a year: music time | Part of the numbers | 0.6 s, by itself |
+| Stats, a year: top songs | 0.5 s | 0.1 s |
+| Graph of a year | 0.9 s | 0.5 s |
+| Favourites | 0.2 s | 0.02 s |
+
+- The answers are the same as before.
+- The database gets new indexes on the next start. After a year, they make it about a fifth larger.
+
+**Left as it is**
+
+- Music time reads every play of the period. Saving it per day would be faster, but it is not worth more tables yet.
+- The table with the health of the syncs takes 0.4 seconds after a year. Only the owner opens it.
+
+## 36. Artist links
+
+> **Planned, not started.** Do not implement it until the owner says so.
+
+As the owner or a visitor, I want to click the name of an artist, so that I see every play of their songs.
+
+- The name of an artist opens History with a search for it, `/plays?q=<artist>`. The name is in the search field, and all stations and days are shown.
+- This works wherever the title of a song is a link, and also for the artist on the song page and in the top artists on the stats page.
+- Artists keep their color, and are underlined while the mouse is on them, like titles.
+- Songs with several artists have one link, which searches for the name before the first comma: "Shakira, Burna Boy" searches for "Shakira".
+- The suggestions of the search, the song that is being matched, and the results to choose from have no artist links.
+- On phones, the title and the artist are easy to tap separately.
+
+**Decided**
+
+- Only the UI changes. The text search already finds the spellings of the radio and of Spotify or Deezer, in Cyrillic and Latin letters.
+- The search may also find other songs with the same words in the artist or title. "Earth, Wind & Fire" searches for "Earth", which finds too much.
+- A song that is not matched yet is missed if the radio calls the artist something completely different, or if a link includes guests written another way, such as "FT.".
+- A table of artists with their own GUIDs, and separate links for guests, are not worth it for now. One function makes the address, so that this can change later.

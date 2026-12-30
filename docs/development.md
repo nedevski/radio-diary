@@ -27,6 +27,35 @@ scripts/check.sh fix   # fix formatting first
 
 Both are also VS Code tasks.
 
+## Where things are
+
+| Folder or file | What it has |
+|---|---|
+| `app/main.py` | The app: its pages, threads and headers |
+| `app/access.py`, `auth.py`, `limits.py` | Who may see what, the login, and the limits for visitors |
+| `app/api.py`, `admin.py` | The JSON for the pages, and for what only the owner can do |
+| `app/queries.py`, `stats.py`, `search.py`, `report.py` | Reading the database, for lists, numbers, the search and the admin page |
+| `app/sync.py`, `feed.py`, `names.py` | Collecting plays, in a thread |
+| `app/matcher.py` | Looking up songs, in a thread. `matching.py` compares names, `links.py` saves matches |
+| `app/spotify.py`, `deezer.py`, `tracks.py` | The other services, and what they have in common |
+| `app/migrations` | Changes to the database |
+| `app/pages.py`, `templates` | The HTML around every page |
+| `app/static/js` | Parts that pages share. `js/pages` has a script for each page |
+| `app/static/css` | `base.css` for sizes and colors, `layout.css` for the header and footer, `components.css` for shared parts, `pages.css` for what only one page has |
+
+There is no build step for the pages: the browser loads the files as they are.
+
+**When changing a page**
+
+- Use the parts that exist: `dom.js` for titles, boxes, frames, tables and buttons, `songs.js` for songs and lists of them, `fields.js` and `period.js` for filters, `format.js` for dates and numbers.
+- Use the colors, sizes and corners at the top of `base.css`. The rules for phones are next to the part they are for.
+- Check it at 390, 768, 1280 and 1920 pixels, in light and dark.
+
+**When changing a query on `plays`**
+
+- It is the only large table. Check with `EXPLAIN QUERY PLAN` that counting uses a `COVERING INDEX`, and time it with a year of plays.
+- Some queries name their index with `INDEXED BY`, because SQLite would choose a slower one. A test fails if that index is gone.
+
 ## Test the real container
 
 Do this before pushing. Run it on your computer, not inside the dev container, which has no access to Docker.

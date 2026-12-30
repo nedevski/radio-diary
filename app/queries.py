@@ -8,6 +8,8 @@ from pathlib import Path
 
 # A song counts as failed after this many failed lookups in a row. A real answer starts again at 0.
 ATTEMPTS = 3
+# Whether the song "s" is known on Spotify or Deezer
+IDENTIFIED = "(s.spotify_id IS NOT NULL OR s.deezer_id IS NOT NULL)"
 # How far the match of a song is, which is the shape in the song list. A weak match stays weak until
 # it is confirmed, also if Spotify has the track. Among songs without a Spotify ID, "no_link" still
 # has to be looked up, also after an error, and "not_on_spotify" is only tried again in a month.
@@ -24,7 +26,7 @@ STATES = (
     "no_match",
 )
 STATE = f"""CASE
-    WHEN s.spotify_id IS NULL AND s.deezer_id IS NULL THEN CASE
+    WHEN NOT {IDENTIFIED} THEN CASE
         WHEN s.match_status = 'manual' THEN 'no_match'
         WHEN s.match_status = 'pending' AND s.failed_lookups > 0 THEN 'error'
         WHEN s.match_status = 'pending' AND s.deezer_checked_at IS NOT NULL THEN 'waiting_spotify'
@@ -38,7 +40,7 @@ STATE = f"""CASE
         THEN 'not_on_spotify'
     ELSE 'no_link' END"""
 SONG_COLUMNS = f"""s.id AS song_id, s.artist, s.title, s.isrc, s.spotify_id, s.deezer_id,
-    s.cover_url, s.match_status, s.favorited_at,
+    s.cover_url, s.favorited_at,
     s.spotify_id IS NULL AND s.deezer_id IS NOT NULL AND s.next_lookup_at IS NOT NULL
         AS not_on_spotify,
     s.failed_lookups > 0 AS failed, {STATE} AS state"""
@@ -56,7 +58,6 @@ def song(row: sqlite3.Row) -> dict:
         "deezer_id": row["deezer_id"],
         "cover_url": row["cover_url"],
         "not_on_spotify": bool(row["not_on_spotify"]),
-        "status": row["match_status"],
         "state": row["state"],
         "failed": bool(row["failed"]),
         "favourite": row["favorited_at"] is not None,
@@ -82,7 +83,11 @@ def stations(conn: sqlite3.Connection) -> list[dict]:
 
 
 def last_sync(conn: sqlite3.Connection) -> int | None:
-    return conn.execute("SELECT max(ran_at) FROM sync_runs WHERE ok").fetchone()[0]
+    # The index finds the last one of each station, without reading all runs of a month.
+    return conn.execute(
+        """SELECT max((SELECT max(ran_at) FROM sync_runs WHERE station_id = st.id AND ok))
+        FROM stations st"""
+    ).fetchone()[0]
 
 
 def sync_problems(conn: sqlite3.Connection) -> list[dict]:
@@ -98,16 +103,12 @@ def sync_problems(conn: sqlite3.Connection) -> list[dict]:
     return [dict(row) for row in rows]
 
 
-def pending_songs(conn: sqlite3.Connection) -> int:
-    return conn.execute("SELECT count(*) FROM songs WHERE match_status = 'pending'").fetchone()[0]
-
-
 def song_counts(conn: sqlite3.Connection) -> dict:
     """How many songs there are, are matched, have a Spotify link, and have each status."""
     row = conn.execute(
-        """SELECT count(*) AS total, count(spotify_id) AS with_spotify,
-            count(*) FILTER (WHERE spotify_id IS NOT NULL OR deezer_id IS NOT NULL) AS matched
-        FROM songs"""
+        f"""SELECT count(*) AS total, count(s.spotify_id) AS with_spotify,
+            count(*) FILTER (WHERE {IDENTIFIED}) AS matched
+        FROM songs s"""  # noqa: S608 - only fixed text
     ).fetchone()
     found = conn.execute(
         f"SELECT {STATE} AS state, count(*) FROM songs s GROUP BY 1"  # noqa: S608 - only fixed text
@@ -165,7 +166,7 @@ def plays(
         where.append("(p.started_at, p.id) < (?, ?)")
         values.extend(before)
     rows = conn.execute(
-        f"""SELECT p.id, p.started_at, p.radio_id, p.station_id, st.name AS station,
+        f"""SELECT p.id, p.started_at, p.station_id, st.name AS station,
             n.artist_raw, n.title_raw, {SONG_COLUMNS}
         FROM plays p
         JOIN stations st ON st.id = p.station_id
@@ -184,7 +185,6 @@ def plays(
                 "started_at": row["started_at"],
                 "station_id": row["station_id"],
                 "station": row["station"],
-                "radio_id": row["radio_id"],
                 "radio_name": f"{row['artist_raw']} - {row['title_raw']}",
                 "song": song(row),
             }
@@ -215,8 +215,7 @@ def song_details(conn: sqlite3.Connection, song_id: str) -> dict | None:
     if found is None:
         return None
     played = conn.execute(
-        """SELECT st.id, st.name, count(*) AS plays,
-            min(p.started_at) AS first_played, max(p.started_at) AS last_played
+        """SELECT st.id, st.name, count(*) AS plays, max(p.started_at) AS last_played
         FROM radio_names n JOIN plays p ON p.radio_name_id = n.id
         JOIN stations st ON st.id = p.station_id
         WHERE n.song_id = ? AND st.deleted_at IS NULL
@@ -239,13 +238,14 @@ def song_details(conn: sqlite3.Connection, song_id: str) -> dict | None:
 
 def favourites(conn: sqlite3.Connection) -> list[dict]:
     """Favourite songs, the latest played first, with when and where that was."""
+    # CROSS JOIN makes SQLite start with the few favourites, and not with all plays.
     rows = conn.execute(
         f"""WITH played AS (
             SELECT n.song_id, p.started_at, st.id AS station_id, st.name AS station,
                 count(*) OVER song AS plays,
                 row_number() OVER (song ORDER BY p.started_at DESC, p.id DESC) AS number
-            FROM songs f JOIN radio_names n ON n.song_id = f.id
-            JOIN plays p ON p.radio_name_id = n.id
+            FROM songs f CROSS JOIN radio_names n ON n.song_id = f.id
+            CROSS JOIN plays p ON p.radio_name_id = n.id
             JOIN stations st ON st.id = p.station_id
             WHERE f.favorited_at IS NOT NULL AND st.deleted_at IS NULL
             WINDOW song AS (PARTITION BY n.song_id)
@@ -330,12 +330,11 @@ def station_health(conn: sqlite3.Connection, since: int) -> list[dict]:
     songs = {
         row["station_id"]: row
         for row in conn.execute(
-            """SELECT station_id, count(*) AS songs, sum(identified) AS matched FROM (
-                SELECT DISTINCT t.station_id, s.id,
-                    s.spotify_id IS NOT NULL OR s.deezer_id IS NOT NULL AS identified
+            f"""SELECT station_id, count(*) AS songs, sum(identified) AS matched FROM (
+                SELECT DISTINCT t.station_id, s.id, {IDENTIFIED} AS identified
                 FROM (SELECT DISTINCT station_id, radio_name_id FROM plays) t
                 JOIN radio_names n ON n.id = t.radio_name_id JOIN songs s ON s.id = n.song_id
-            ) GROUP BY station_id"""
+            ) GROUP BY station_id"""  # noqa: S608 - only fixed text
         )
     }
     gaps = conn.execute(
@@ -344,7 +343,7 @@ def station_health(conn: sqlite3.Connection, since: int) -> list[dict]:
         (since,),
     ).fetchall()
     runs = conn.execute(
-        """SELECT st.id, st.name, st.active, last.ran_at AS last_run, last.error,
+        """SELECT st.id, st.name, st.active, last.error,
             (SELECT max(ran_at) FROM sync_runs WHERE station_id = st.id AND ok) AS last_ok,
             (SELECT count(*) FROM sync_runs WHERE station_id = st.id AND NOT ok AND ran_at >= ?)
                 AS failures

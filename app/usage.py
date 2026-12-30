@@ -2,11 +2,11 @@
 
 import logging
 import sqlite3
-import time
 from bisect import bisect_right
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
+from app.clock import DAY, HOUR, now_ms
 from app.db import Database
 
 log = logging.getLogger(__name__)
@@ -16,8 +16,6 @@ DEEZER = "Deezer"
 RADIO = "Radio feeds"
 SHOWN = (SPOTIFY, DEEZER)  # in the graphs. The radio feeds are only saved.
 
-HOUR = 3600 * 1000
-DAY = 24 * HOUR
 SLOT = HOUR // 2
 WEEK_BARS = 28
 WEEK_BAR_HOURS = 6
@@ -25,7 +23,7 @@ WEEK_BAR_HOURS = 6
 
 def count_request(db: Database, service: str) -> None:
     """Add one to the current half hour. A problem here never stops the request itself."""
-    slot = int(time.time() * 1000) // SLOT * SLOT
+    slot = now_ms() // SLOT * SLOT
     try:
         with db.connect() as conn:
             conn.execute(
@@ -38,7 +36,7 @@ def count_request(db: Database, service: str) -> None:
 
 
 def requests_last_day(conn: sqlite3.Connection, service: str) -> int:
-    since = int(time.time() * 1000) - DAY
+    since = now_ms() - DAY
     return conn.execute(
         """SELECT coalesce(sum(requests), 0) FROM external_requests
         WHERE service = ? AND started_at > ?""",

@@ -4,13 +4,15 @@ from dataclasses import replace
 
 import pytest
 
-from app import matching, queries
-from app.matching import apply_track, best_track
-from app.spotify import RateLimited, SpotifyError, Track
+from app import matcher as matcher_module
+from app import queries
+from app.links import apply_track
+from app.matching import best_track
+from app.spotify import RateLimited, SpotifyError
 from app.text import other_version
-from tests.test_matching import FakeDeezer, FakeSpotify, add, clock, new_matcher, songs, track
+from app.tracks import Track
+from tests.helpers import FakeDeezer, FakeSpotify, add, new_matcher, songs, track
 
-__all__ = ["clock"]
 DAY = 24 * 3600
 
 
@@ -49,7 +51,7 @@ def test_deezer_is_used_while_spotify_is_blocked(db, clock):
     matcher = new_matcher(db, spotify, deezer)
     assert matcher.match_next() == 0  # blocked
     for _ in range(3):
-        assert matcher.match_next() == matching.DEEZER_SECONDS
+        assert matcher.match_next() == matcher_module.DEEZER_SECONDS
     assert matcher.match_next() is None  # each song is looked up once
     assert len(spotify.searches) == 1
     queen, grafa, kiora = songs(db)
@@ -79,7 +81,7 @@ def test_deezer_is_used_if_spotify_stays_down(db):
     deezer = FakeDeezer({"QUEEN INNUENDO": [INNUENDO]})
     matcher = new_matcher(db, FakeSpotify([SpotifyError("down")] * 3), deezer)
     waits = [matcher.match_next() for _ in range(4)]
-    assert waits == [60, 60, 0, matching.DEEZER_SECONDS]
+    assert waits == [60, 60, 0, matcher_module.DEEZER_SECONDS]
     assert songs(db)[0]["deezer_id"] == 1
 
 
@@ -113,7 +115,7 @@ def test_order_when_spotify_is_back(db):
     assert (found["Often"]["spotify_id"], found["Often"]["deezer_id"]) == ("Often-Link", 2)
     # It stays identified, and is tried again in a month.
     assert (found["Rare"]["spotify_id"], found["Rare"]["match_status"]) == (None, "matched")
-    assert found["Rare"]["next_lookup_at"] > matching.now_ms()
+    assert found["Rare"]["next_lookup_at"] > matcher_module.now_ms()
 
 
 def test_a_weak_song_that_is_not_found_gets_its_link_by_isrc(db):
@@ -135,7 +137,7 @@ def test_a_weak_song_that_is_not_on_spotify_stays_weak(db):
     assert matcher.match_next() is None
     [song] = songs(db)
     assert (song["spotify_id"], song["weak"], song["match_status"]) == (None, 1, "matched")
-    assert song["next_lookup_at"] > matching.now_ms()
+    assert song["next_lookup_at"] > matcher_module.now_ms()
 
 
 def test_a_better_match_replaces_a_weak_one_when_merging(db):

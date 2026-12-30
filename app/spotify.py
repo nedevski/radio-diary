@@ -1,19 +1,15 @@
 """The few Spotify calls the app needs. They only read the public catalogue."""
 
-import logging
 import math
 import re
 import threading
 import time
-from collections.abc import Callable
-from dataclasses import dataclass
 
 import httpx
 
 from app.db import Database
+from app.tracks import Track, clean_isrc, readable_tracks, release_year
 from app.usage import SPOTIFY, count_request, requests_last_day
-
-log = logging.getLogger(__name__)
 
 TOKEN_URL = "https://accounts.spotify.com/api/token"  # noqa: S105 - an address, not a secret
 API_URL = "https://api.spotify.com/v1"
@@ -40,35 +36,6 @@ class RateLimited(SpotifyError):
         self.seconds = seconds
 
 
-@dataclass(frozen=True)
-class Track:
-    """A song on Spotify, or on Deezer if it has no Spotify ID."""
-
-    id: str | None
-    artists: tuple[str, ...]
-    title: str
-    isrc: str | None = None
-    cover_url: str | None = None
-    album: str | None = None
-    year: int | None = None
-    duration_s: int | None = None
-    deezer_id: int | None = None
-
-    def __post_init__(self) -> None:
-        if not self.title or not self.artists or not all(self.artists):
-            raise ValueError("a track without a title or artist")
-
-
-def clean_isrc(isrc: str | None) -> str | None:
-    return (isrc or "").replace("-", "").strip().upper() or None
-
-
-def release_year(date: str | None) -> int | None:
-    """The year of "2003-03-25" or "2003". Unknown dates are "0000-00-00"."""
-    year = (date or "")[:4]
-    return int(year) if year.isdecimal() and int(year) else None
-
-
 def cover(images: list[dict]) -> str | None:
     """The smallest image that is sharp on the song page, normally the one with 300 pixels."""
     by_size = sorted(images, key=lambda image: image.get("width") or 0)
@@ -88,17 +55,6 @@ def parse_track(data: dict) -> Track:
         year=release_year(album.get("release_date")),
         duration_s=round(data["duration_ms"] / 1000) if data.get("duration_ms") else None,
     )
-
-
-def readable_tracks(items: list, parse: Callable[[dict], Track]) -> list[Track]:
-    """The tracks in an answer, without the ones that are not as expected."""
-    tracks = []
-    for item in items:
-        try:
-            tracks.append(parse(item))
-        except (AttributeError, KeyError, TypeError, ValueError) as error:
-            log.warning("Left out an unreadable track (%s: %s)", type(error).__name__, error)
-    return tracks
 
 
 def parse_track_link(link: str) -> str | None:
@@ -176,6 +132,10 @@ class SpotifyClient:
         params = {"q": text, "type": "track", "limit": 10, "market": MARKET}
         data = self._get("/search", params) or {}
         return readable_tracks((data.get("tracks") or {}).get("items") or [], parse_track)
+
+    def find_recording(self, isrc: str) -> Track | None:
+        """The track with exactly this ISRC."""
+        return next((track for track in self.search(f"isrc:{isrc}") if track.isrc == isrc), None)
 
     def track(self, track_id: str) -> Track | None:
         data = self._get(f"/tracks/{track_id}", {"market": MARKET})

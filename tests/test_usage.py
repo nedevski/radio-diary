@@ -4,9 +4,10 @@ from zoneinfo import ZoneInfo
 import httpx
 
 from app import main, usage
+from app.clock import DAY, HOUR
 from app.db import MIGRATIONS, Database
 from app.deezer import DeezerClient
-from app.usage import DAY, DEEZER, HOUR, RADIO, SLOT, SPOTIFY, count_request, history
+from app.usage import DEEZER, RADIO, SLOT, SPOTIFY, count_request, history
 
 SOFIA = ZoneInfo("Europe/Sofia")
 
@@ -31,7 +32,7 @@ def totals(period, service):
 
 def test_one_row_per_half_hour_and_service(db, monkeypatch):
     now = moment(2026, 12, 29, 10, 29, 59) / 1000
-    monkeypatch.setattr(usage.time, "time", lambda: now)
+    monkeypatch.setattr(usage, "now_ms", lambda: int(now * 1000))
     for service in (SPOTIFY, SPOTIFY, RADIO):
         count_request(db, service)
     now += 1

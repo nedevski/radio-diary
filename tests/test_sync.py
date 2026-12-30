@@ -5,10 +5,11 @@ from zoneinfo import ZoneInfo
 import pytest
 
 from app import sync
+from app.clock import HOUR, now_ms
 from app.db import Database
 from app.feed import Entry, FeedError, parse
-from app.sync import HOUR, Syncer, now_ms, save_entries, seed_stations
-from tests.conftest import FIXTURES
+from app.sync import Syncer, save_entries, seed_stations
+from tests.helpers import FIXTURES
 
 SOFIA = ZoneInfo("Europe/Sofia")
 NOW = 2_000_000_000_000
