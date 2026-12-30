@@ -126,13 +126,19 @@ function userMenu() {
     el(
       "summary",
       {},
-      el("span", { class: "avatar" }, icon("user")),
+      el("span", { class: "avatar", "aria-hidden": "true" }, [...status.user][0].toUpperCase()),
       el("span", { class: "user-name" }, status.user),
       icon("chevron-down"),
     ),
     el(
       "div",
       { class: "menu" },
+      el(
+        "div",
+        { class: "signed-in" },
+        el("span", { class: "muted" }, "Logged in as"),
+        el("strong", {}, status.user),
+      ),
       link("favourites", "star", "Favourites"),
       link("match", "match", "Match songs"),
       link("admin", "admin", "Admin"),
@@ -166,7 +172,7 @@ function header() {
         el("a", { href, "aria-current": href === current && "page" }, icon(symbol), name),
       ),
     ),
-    el("span", { class: "muted last-sync" }),
+    el("div", { class: "header-end" }, el("span", { class: "muted last-sync" })),
   );
 }
 
@@ -186,7 +192,7 @@ if (!status) throw new Error("The page cannot be shown without the app's status.
 
 /** False for visitors. The server refuses what they may not do; this only leaves it out. */
 export const isOwner = Boolean(status.user);
-document.querySelector(".site-header").append(account());
+document.querySelector(".header-end").append(account());
 
 const timeZone = status.timezone;
 const formats = {
@@ -245,15 +251,15 @@ function warnings() {
 }
 
 function lastSync(moment) {
-  if (!moment) return "Not synced yet";
+  if (!moment) return ["Not synced yet"];
   const isToday = formatDate(moment) === formatDay(status.today);
-  return `Synced ${isToday ? formatTime(moment) : formatMoment(moment)}`;
+  return ["Synced", el("strong", {}, isToday ? formatTime(moment) : formatMoment(moment))];
 }
 
 function showSync() {
   const problems = warnings();
   const text = document.querySelector(".last-sync");
-  text.textContent = lastSync(status.last_sync);
+  text.replaceChildren(...lastSync(status.last_sync));
   text.classList.toggle("problem", problems.length > 0 || !status.last_sync);
   document.querySelector(".warnings")?.remove();
   if (!problems.length) return;

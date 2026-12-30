@@ -195,7 +195,7 @@ Expect about 650,000 plays a year with five stations.
 | Login | `/login` |
 | Health check, no login | `/health` |
 
-The header has the logo and the pages **Now playing**, **History** and **Stats**, each with an icon. On phones, the pages are in a bar at the bottom, and the dashboard shows the top 10 below the last songs. Everything else stays available.
+The header has the logo and the pages **Now playing**, **History** and **Stats**, each with an icon. They are large buttons in the middle, with the current page in blue. Up to 1200 pixels, they are plain links next to the logo. On phones, the pages are in a bar at the bottom, and the dashboard shows the top 10 below the last songs. Everything else stays available.
 
 **Screen sizes.** The layout depends on the width of the browser window:
 

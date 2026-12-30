@@ -702,6 +702,8 @@ As the owner or a visitor, I want the names of the pages to say what they show, 
 - **Stations** is now **Now playing**, and **Songs** is **History**. The addresses stay the same.
 - The pages in the header have icons on all screens, not only on phones.
 - The logo is larger and bolder.
+- On wide screens, the pages are large buttons in the middle of the header, with the current one in blue.
+- The last sync is in a rounded frame with a small light. The user menu has the first letter of the username, and Log out is apart from the pages.
 
 ## 34. Quicker filters
 
