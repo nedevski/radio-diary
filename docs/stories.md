@@ -43,6 +43,7 @@ In order of implementation. Each story ends with something that runs. It is comm
 | 28 | Favourites in the user menu | Done |
 | 29 | Clearer home page | Done |
 | 30 | Larger saved covers | Done |
+| 31 | Top songs as a timeline | Done |
 
 Deploy story 2 as soon as it works. The feeds only go back about two hours, so history starts on that day.
 
@@ -601,7 +602,7 @@ As the owner or a visitor, I want the home page to show the songs of all station
 As the owner, I want one filter that everything on the stats page follows, and the graphs about the app in one place.
 
 - The shortcuts on Stats only fill in the two dates, and everything on the page follows the dates and the station. **Year to date** is new.
-- Top songs has 20 songs in two columns of 10. **Load more** adds 20 more below them.
+- Top songs has 20 songs in two columns of 10. **Load more** adds 20 more below them. Changed in story 31: they are a timeline.
 - The graph of plays moves from Stats to the admin page, to the new tab **Graphs**, with the same filters. The graphs of requests to other services move there from the tab Stats, and keep their fixed periods.
 - Plays by weekday and hour moves from Stats to the song page, and counts only that song.
 
@@ -661,3 +662,18 @@ As the owner or a visitor, I want every cover to be sharp, so that songs look th
 
 - Spotify's cover is preferred: of 6 songs on both services, 3 had the cover of a compilation on Deezer.
 - The lists load more: about 41 KB for a cover from Spotify instead of 3 KB. A second link with a small image is not worth it, as covers only load when they are near the screen.
+
+## 31. Top songs as a timeline
+
+As the owner or a visitor, I want the top songs on the stats page to look like the home page, so that both are read in the same way.
+
+- The top songs are left and right of a line in turn, with the number of plays on the line. On narrow screens they are one column.
+- Each song is a box with the cover, names and buttons inside of it. The boxes are in two shades of gray in turn, down each side.
+- The song that the mouse is on has a thin blue outline, on the home page too. Its line and its time or number of plays are blue.
+- The numbers of the period are in boxes like on the admin page, above the filters.
+- All hover effects of the app fade in 150 ms.
+
+**Decided**
+
+- The rank and the bars are gone from the top songs: the order shows the rank, and the number of plays is on the line.
+- Boxes as narrow as the names, like on the home page, were tried and rejected here.

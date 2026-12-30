@@ -526,6 +526,17 @@ function name(song) {
   );
 }
 
+/** A song in a timeline: the time or number of plays on the line, the song, and its buttons. */
+export function timelineItem(marker, song) {
+  return el(
+    "li",
+    {},
+    el("span", { class: "marker muted" }, marker),
+    songName(song),
+    el("span", { class: "links" }, songLinks(song), favouriteButton(song)),
+  );
+}
+
 /** Show the first page of a list and a "Load more" button for the rest. */
 export function loadMore(first, fetchPage, addRows) {
   const footer = el("div", { class: "more" });
@@ -543,16 +554,14 @@ export function loadMore(first, fetchPage, addRows) {
 
 /**
  * A numbered list with a bar for each count. The first entry has the highest count. On wide
- * screens, the entries that are added together are a block of two columns.
+ * screens, it can have two columns.
  */
 export function rankedList() {
   const element = el("ol", { class: "top" });
   let most;
-  let rows = 0; // on wide screens
   const add = (entries) => {
     const half = Math.ceil(entries.length / 2);
     entries.forEach(([name, plays, extra, star], index) => {
-      const row = index % half;
       if (most === undefined) {
         most = plays;
         element.style.setProperty("--digits", formatNumber(most).length);
@@ -561,8 +570,7 @@ export function rankedList() {
         el(
           "li",
           {
-            class: rows > 0 && row === 0 && "next-block",
-            style: `--row: ${rows + row + 1}; --column: ${index < half ? 1 : 2}`,
+            style: `--row: ${(index % half) + 1}; --column: ${index < half ? 1 : 2}`,
           },
           el("span", { class: "rank muted" }, element.children.length + 1),
           star,
@@ -573,7 +581,6 @@ export function rankedList() {
         ),
       );
     });
-    rows += half;
     element.style.setProperty("--rank-digits", String(element.children.length).length);
   };
   return { element, add };

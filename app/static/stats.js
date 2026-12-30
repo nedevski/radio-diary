@@ -2,7 +2,6 @@ import { period } from "./chart.js";
 import {
   api,
   el,
-  favouriteButton,
   formatDate,
   formatDay,
   formatNumber,
@@ -16,8 +15,8 @@ import {
   rankedList,
   setParams,
   show,
-  songLinks,
   songName,
+  timelineItem,
 } from "./common.js";
 import { periodFilters } from "./period.js";
 
@@ -25,11 +24,16 @@ const filters = periodFilters(() => {
   setParams(filters.values());
   load();
 });
-const overview = el("div", { class: "tiles" });
-const songs = el("section", {});
+const overview = el("div", { class: "tiles boxes three" });
+const songs = el("section", { class: "stats-songs" });
 const details = el("div", { class: "columns" });
 
-main.append(el("h1", {}, "Stats"), filters.node, overview, songs, details);
+main.append(
+  el("h1", {}, "Stats"),
+  el("div", { class: "stats-top" }, overview, filters.node),
+  songs,
+  details,
+);
 
 function tile(label, name, { totals, previous }) {
   const value = totals[name];
@@ -95,18 +99,15 @@ function showSongs(first, fetchPage) {
     songs.replaceChildren(title, el("p", { class: "muted" }, "No songs in this period."));
     return;
   }
-  const list = rankedList();
+  // The first song has the most plays, so its number is the widest.
+  const digits = formatNumber(first.songs[0].plays).length;
+  const list = el("ol", { class: "timeline rows", style: `--digits: ${digits}` });
   const footer = loadMore(first, fetchPage, (page) => {
-    list.add(
-      page.songs.map(({ song, plays }) => [
-        songName(song),
-        plays,
-        songLinks(song),
-        favouriteButton(song),
-      ]),
-    );
+    for (const { song, plays } of page.songs) {
+      list.append(timelineItem(plural(plays, "play"), song));
+    }
   });
-  songs.replaceChildren(title, list.element, footer);
+  songs.replaceChildren(title, list, footer);
 }
 
 function artists(entries) {

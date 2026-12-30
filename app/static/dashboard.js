@@ -12,10 +12,10 @@ import {
   rankedList,
   refreshStatus,
   show,
-  songLinks,
   songName,
   stationName,
   status,
+  timelineItem,
   todayNow,
 } from "./common.js";
 
@@ -43,7 +43,7 @@ function stationLogo({ station_id, station: name }) {
 function recent(plays) {
   return el(
     "section",
-    {},
+    { class: "last-played" },
     el(
       "div",
       { class: "section-title" },
@@ -57,20 +57,9 @@ function recent(plays) {
     plays.length
       ? el(
           "ol",
-          { class: "recent" },
+          { class: "timeline" },
           plays.map((play) =>
-            el(
-              "li",
-              {},
-              el(
-                "span",
-                { class: "time muted" },
-                !station && stationLogo(play),
-                formatTime(play.started_at),
-              ),
-              songName(play.song),
-              el("span", { class: "links" }, songLinks(play.song), favouriteButton(play.song)),
-            ),
+            timelineItem([!station && stationLogo(play), formatTime(play.started_at)], play.song),
           ),
         )
       : el("p", { class: "muted" }, "No songs yet."),
