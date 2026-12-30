@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/images/banner.png" width="390" alt="Радио Дневник"></p>
+<p align="center"><a href="https://radio.nedevski.com"><img src="docs/images/banner.png" width="390" alt="Радио Дневник"></a></p>
 
 <p align="center">
   <a href="https://github.com/nedevski/radio-diary/actions/workflows/publish.yml"><img src="https://img.shields.io/github/actions/workflow/status/nedevski/radio-diary/publish.yml?branch=main&amp;label=build&amp;style=flat-square" alt="Build"></a>
@@ -13,7 +13,7 @@
 
 Това е личен проект, който работи на домашния ми сървър. Идва настроен за Radio 1, Radio 1 Rock, BG Radio, Radio Energy и Radio City. Интерфейсът е на български и английски.
 
-![Началната страница с последно пуснатите песни и топ 10 за месеца](docs/images/home.png)
+[![Началната страница с последно пуснатите песни и топ 10 за месеца](docs/images/home.png)](https://radio.nedevski.com)
 
 ## Какво прави приложението
 
@@ -26,7 +26,7 @@
 
 По подразбиране всичко е зад парола. Може да се отвори и за посетители, които разглеждат, но не могат да променят нищо.
 
-## Как се пуска
+## Как се пуска локално
 
 Необходим е Docker. Файлът [docker-compose.yml](docker-compose.yml) се поставя в папка заедно с [.env.example](.env.example), запазен като `.env`. В `.env` се попълват потребителско име, парола и папка за данните, след което се изпълнява:
 
