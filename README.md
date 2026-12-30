@@ -41,6 +41,10 @@ The [deployment guide](docs/deployment.md) covers Unraid, putting it on the inte
 
 Python with FastAPI, SQLite, and plain HTML, CSS and JavaScript, all in one container. To work on the code, start with the [development guide](docs/development.md). The [requirements](docs/requirements.md) explain how everything works in detail.
 
+## Made with AI
+
+I built this project for fun, and to learn how to work with AI tools. The code is written by AI, while the ideas and decisions are mine. It does what I need, but it's still a hobby project, so keep that in mind if you run it. If you spot something that could be better, feel free to open an issue.
+
 ## Support
 
 If you like my work, buy me a beer on Ko-fi:
