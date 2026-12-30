@@ -34,9 +34,9 @@ log = logging.getLogger(__name__)
 HERE = Path(__file__).parent
 # Address: (script, title)
 PAGES = {
-    "/": ("dashboard", "Stations"),
-    "/station/{station_id:int}": ("dashboard", "Stations"),
-    "/plays": ("plays", "Songs"),
+    "/": ("dashboard", "Now playing"),
+    "/station/{station_id:int}": ("dashboard", "Now playing"),
+    "/plays": ("plays", "History"),
     "/stats": ("stats", "Stats"),
     "/song/{song_id}": ("song", "Song"),
     "/song": ("song", "Song"),  # old addresses, /song?id=…

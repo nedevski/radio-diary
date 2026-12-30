@@ -1,8 +1,8 @@
 // Shared by all pages: building elements, calling the API, dates and the page header.
 
 const PAGES = [
-  ["./", "Stations", "radio"],
-  ["plays", "Songs", "music"],
+  ["./", "Now playing", "radio"],
+  ["plays", "History", "history"],
   ["stats", "Stats", "chart"],
 ];
 
@@ -156,7 +156,7 @@ function header() {
     el(
       "a",
       { class: "brand", href: "./" },
-      el("img", { src: "static/icon.svg", alt: "", width: 24, height: 24 }),
+      el("img", { src: "static/icon.svg", alt: "", width: 34, height: 34 }),
       el("span", {}, "Radio Diary"),
     ),
     el(

@@ -211,6 +211,74 @@ def previous_totals(
     return previous.as_json() | totals(conn, station_id, previous)
 
 
+def music_time(conn: sqlite3.Connection, period: Period, timezone: ZoneInfo) -> list[dict]:
+    """How many seconds of the period each station played songs, and how many the app knows about.
+
+    Only the time from the first play to the last sync counts, without the gaps. A song ends when
+    the next one starts, as stations often fade songs early.
+    """
+
+    def midnight(day: date) -> int:
+        return int(datetime.combine(day, datetime.min.time(), timezone).timestamp() * 1000)
+
+    first, last = midnight(period.start), midnight(period.end + timedelta(days=1))
+    stations = conn.execute(
+        """SELECT id, (SELECT min(started_at) FROM plays WHERE station_id = st.id) AS first_play,
+            max(coalesce(last_entry_at, 0), coalesce(
+                (SELECT max(ran_at) FROM sync_runs WHERE station_id = st.id AND ok), 0
+            )) AS known_until
+        FROM stations st WHERE deleted_at IS NULL ORDER BY sort_order, id"""
+    ).fetchall()
+    result = []
+    for station in stations:
+        music = total = 0
+        if station["first_play"] is not None:
+            start = max(first, station["first_play"])
+            end = min(last, station["known_until"])
+            if start < end:
+                music = _music(conn, station["id"], start, end)
+                total = end - start - _unknown(conn, station["id"], start, end)
+        result.append(
+            {
+                "station": station["id"],
+                "music_s": round(music / 1000),
+                "total_s": round(total / 1000),
+            }
+        )
+    return result
+
+
+def _music(conn: sqlite3.Connection, station_id: int, start: int, end: int) -> float:
+    """Milliseconds of songs, with the part after the start of a song that began before it."""
+    return conn.execute(
+        """SELECT coalesce(sum(max(0, min(ends_at, next_at) - max(started_at, :start))), 0) FROM (
+            SELECT started_at, started_at + duration_s * 1000 AS ends_at,
+                lead(started_at, 1, :end) OVER (ORDER BY started_at) AS next_at
+            FROM plays WHERE station_id = :station AND started_at < :end AND started_at >= (
+                SELECT max(started_at) FROM plays WHERE station_id = :station
+                    AND started_at <= :start
+            )
+        )""",
+        {"station": station_id, "start": start, "end": end},
+    ).fetchone()[0]
+
+
+def _unknown(conn: sqlite3.Connection, station_id: int, start: int, end: int) -> float:
+    """Milliseconds in gaps. The song before a gap is known, so the gap starts after it."""
+    return conn.execute(
+        """SELECT coalesce(sum(max(0, min(gap_to, :end) - max(gap_from, song_end, :start))), 0)
+        FROM (
+            SELECT gap_from, gap_to, coalesce((
+                SELECT started_at + coalesce(duration_s, 0) * 1000 FROM plays
+                WHERE station_id = r.station_id AND started_at <= r.gap_from
+                ORDER BY started_at DESC LIMIT 1
+            ), 0) AS song_end
+            FROM sync_runs r WHERE station_id = :station AND gap_from < :end AND gap_to > :start
+        )""",
+        {"station": station_id, "start": start, "end": end},
+    ).fetchone()[0]
+
+
 def top_artists(
     conn: sqlite3.Connection, station_id: int | None, period: Period, limit: int = 10
 ) -> list[dict]:

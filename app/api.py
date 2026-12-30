@@ -199,6 +199,7 @@ def create_api(settings: Settings, db: Database, matcher: Matcher) -> APIRouter:
             return {
                 "totals": stats.totals(conn, station, period),
                 "previous": stats.previous_totals(conn, station, period),
+                "music": stats.music_time(conn, period, settings.timezone),
                 "artists": stats.top_artists(conn, station, period),
                 "new_songs": stats.new_songs(conn, station, period),
             }

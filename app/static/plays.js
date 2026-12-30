@@ -63,7 +63,7 @@ const state = choice(
 
 main.classList.add("narrow");
 main.append(
-  el("h1", {}, "Songs"),
+  el("h1", {}, "History"),
   el(
     "div",
     { class: "filters" },

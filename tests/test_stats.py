@@ -3,7 +3,9 @@ from datetime import date, datetime
 import pytest
 
 from app import api, stats
+from app.feed import Entry
 from app.stats import Period, allowed_buckets, bucket_end, bucket_start, default_bucket
+from app.sync import save_entries
 from tests.test_plays import DAY, START, fill
 
 HOUR = 3600 * 1000
@@ -201,6 +203,59 @@ def test_artist_spellings_count_together(client, db, settings, today):
     today("2026-12-31")
     artists = client.get("/api/stats/details").json()["artists"]
     assert artists[0] == {"artist": "Роби", "plays": 2, "songs": 2}
+
+
+def music(client, params=""):
+    entries = client.get(f"/api/stats/details?{params}").json()["music"]
+    return {entry["station"]: (entry["music_s"], entry["total_s"]) for entry in entries}
+
+
+def add_station(db, settings, station, plays, *, synced):
+    """plays: (seconds after START, seconds long)"""
+    with db.transaction() as conn:
+        conn.execute(
+            "INSERT INTO stations (id, mount, name, sort_order) VALUES (?, ?, 'x', 0)",
+            (station, f"M{station}"),
+        )
+        entries = [Entry(START + at * 1000, "A", f"{at}", duration=length) for at, length in plays]
+        save_entries(conn, station, entries, settings.timezone, START + 100 * DAY)
+        conn.execute(
+            "INSERT INTO sync_runs (station_id, ran_at, ok) VALUES (?, ?, 1)",
+            (station, START + synced * 1000),
+        )
+
+
+def test_music_time(client, db, settings, today):
+    today("2026-12-31")
+    # The second song starts before the first one ends. The last one has not ended yet.
+    add_station(db, settings, 1, [(1000, 200), (1100, 300), (1950, 200)], synced=2000)
+    # An unknown length does not count as music.
+    add_station(db, settings, 2, [(0, None), (500, 100)], synced=1000)
+    assert music(client) == {1: (100 + 300 + 50, 1000), 2: (100, 1000)}
+    # Every station is shown, also if the rest of the page is about one of them.
+    assert music(client, "station=1") == music(client)
+    assert music(client, "from=2026-12-31") == {1: (0, 0), 2: (0, 0)}
+
+
+def test_music_time_across_midnight(client, db, settings, today):
+    today("2026-12-31")
+    add_station(db, settings, 1, [(-1000, 200), (-100, 300), (600, 400)], synced=1000)
+    assert music(client, "to=2026-12-29") == {1: (300, 1000)}
+    assert music(client, "from=2026-12-30") == {1: (200 + 400, 1000)}
+    assert music(client) == {1: (900, 2000)}
+
+
+def test_music_time_without_gaps(client, db, settings, today):
+    today("2026-12-31")
+    add_station(db, settings, 1, [(0, 200), (5000, 200)], synced=5400)
+    with db.connect() as conn:
+        conn.execute(
+            "INSERT INTO sync_runs (station_id, ran_at, ok, gap_from, gap_to) "
+            "VALUES (1, 1, 1, ?, ?)",
+            (START, START + 5000 * 1000),
+        )
+    # The song before the gap is known, and so is the time it took.
+    assert music(client) == {1: (400, 600)}
 
 
 def test_no_data(client):

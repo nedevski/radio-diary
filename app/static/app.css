@@ -305,6 +305,10 @@ h1 + :is(.filters, .stats-top) {
   mask-image: url("icons/music.svg");
 }
 
+.icon-history {
+  mask-image: url("icons/history.svg");
+}
+
 .icon-info {
   mask-image: url("icons/info.svg");
 }
@@ -357,8 +361,11 @@ h1 + :is(.filters, .stats-top) {
 .brand {
   display: flex;
   align-items: center;
-  gap: 10px;
-  font-weight: 600;
+  gap: 11px;
+  font-size: 21px;
+  font-weight: 750;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
 }
 
 .site-header nav {
@@ -368,11 +375,14 @@ h1 + :is(.filters, .stats-top) {
 }
 
 .site-header nav a {
+  display: flex;
+  align-items: center;
+  gap: 7px;
   padding: 6px 0;
+  white-space: nowrap;
   color: var(--muted);
 }
 
-.site-header nav .icon,
 .short {
   display: none;
 }
@@ -1955,6 +1965,59 @@ body:has(.player) .site-footer {
   min-height: 90px;
 }
 
+/* How much of the time each station played songs. Low, so that the filters stay near the top. */
+.music-time {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr));
+  gap: 12px;
+}
+
+.music-time .tile {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 10px;
+  padding: 10px 14px 12px;
+  border-radius: 12px;
+  background: var(--fill);
+}
+
+.music-time .station-name {
+  min-width: 0;
+  line-height: 1.2;
+}
+
+.music-time img {
+  border-radius: 6px;
+}
+
+.music-time .tile strong {
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+
+.share {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 2px;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--fill-strong);
+}
+
+.share:has(i) {
+  background: none;
+}
+
+.share i {
+  flex: 0 1 0;
+  background: var(--good);
+}
+
+.share i + i {
+  background: var(--state-no-match);
+}
+
 h2 + :is(.boxes, .graphs, .panel) {
   margin-top: 16px;
 }
@@ -2427,8 +2490,23 @@ summary:hover {
   margin: 0;
 }
 
+/* Small tablets have no room for the name next to the logo */
+@media (max-width: 800px) {
+  .brand span {
+    display: none;
+  }
+}
+
 /* Tablets */
 @media (max-width: 900px) {
+  .site-header {
+    column-gap: 18px;
+  }
+
+  .site-header nav {
+    gap: 16px;
+  }
+
   .song-tiles {
     grid-area: 5 / 1 / auto / -1;
     display: flex;
@@ -2592,10 +2670,6 @@ summary:hover {
     padding: 8px 16px;
   }
 
-  .brand span {
-    display: none;
-  }
-
   .brand {
     margin: -10px;
     padding: 10px;
@@ -2629,7 +2703,6 @@ summary:hover {
   }
 
   .site-header nav .icon {
-    display: block;
     width: 22px;
     height: 22px;
   }
@@ -2765,8 +2838,17 @@ summary:hover {
     grid-template-columns: 1fr;
   }
 
-  .stats-top {
+  .stats-top,
+  .music-time {
     gap: 10px;
+  }
+
+  .music-time {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .music-time .tile {
+    padding: 10px 12px 12px;
   }
 
   .stats-top .boxes {

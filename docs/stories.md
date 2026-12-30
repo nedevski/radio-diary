@@ -44,6 +44,8 @@ In order of implementation. Each story ends with something that runs. It is comm
 | 29 | Clearer home page | Done |
 | 30 | Larger saved covers | Done |
 | 31 | Top songs as a timeline | Done |
+| 32 | Music time per station | Done |
+| 33 | Clearer page names and logo | Done |
 
 Deploy story 2 as soon as it works. The feeds only go back about two hours, so history starts on that day.
 
@@ -677,3 +679,25 @@ As the owner or a visitor, I want the top songs on the stats page to look like t
 
 - The rank and the bars are gone from the top songs: the order shows the rank, and the number of plays is on the line.
 - Boxes as narrow as the names, like on the home page, were tried and rejected here.
+
+## 32. Music time per station
+
+As the owner or a visitor, I want to see how much of the time each radio plays music, so that I can compare how much they talk and advertise.
+
+- The stats page has a second row of boxes, one for each station, for the chosen days. Each has the logo, name and percentage of music.
+- A thin line at the bottom of the box is green for music and red for the rest. The tooltip has the hours.
+- The boxes are low, so that the filters and top songs stay near the top of the page.
+
+**Decided**
+
+- The percentage is the length of the songs divided by the time that the app has data for, and not by the whole period. Days before the first play, gaps, and the time since the last sync do not count.
+- A song ends when the next one starts, as many overlap by a few seconds.
+- The station filter does not change this row, so the stations can always be compared.
+
+## 33. Clearer page names and logo
+
+As the owner or a visitor, I want the names of the pages to say what they show, so that I find my way at once.
+
+- **Stations** is now **Now playing**, and **Songs** is **History**. The addresses stay the same.
+- The pages in the header have icons on all screens, not only on phones.
+- The logo is larger and bolder.

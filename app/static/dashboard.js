@@ -171,5 +171,8 @@ if (stations.length) {
   setInterval(refresh, CHECK);
   document.addEventListener("visibilitychange", refresh);
 } else {
-  main.append(el("h1", {}, "Stations"), el("p", { class: "muted" }, "There are no stations yet."));
+  main.append(
+    el("h1", {}, "Now playing"),
+    el("p", { class: "muted" }, "There are no stations yet."),
+  );
 }

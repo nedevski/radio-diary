@@ -171,7 +171,7 @@ Expect about 650,000 plays a year with five stations.
 ## Access
 
 - Every address needs the login unless it is on the list in `app/access.py`. The server decides this before a request reaches the app. The pages also leave out what a visitor cannot use.
-- With `PUBLIC_ACCESS=true`, visitors can read Stations, Songs, Stats and the song page, and follow links to other sites. Matching, favourites, playing in the app, and the admin page stay with the owner.
+- With `PUBLIC_ACCESS=true`, visitors can read Now playing, History, Stats and the song page, and follow links to other sites. Matching, favourites, playing in the app, and the admin page stay with the owner.
 - Answers to visitors leave out the username, favourites, station mounts, and sync and Spotify problems. The address of a logo does contain the mount, but only for stations that come with the app, whose mounts are public anyway. Answers are cached for a minute.
 - After 5 wrong logins in a row, from any address, nobody can log in for 30 minutes. Browsers that are already logged in and the public pages keep working. A successful login resets the count.
 - Visitors can make 120 requests a minute per address. Each address gets one new answer at a time, and at most four visitors use the database at once. Cached answers never wait. The owner has no limits once logged in.
@@ -185,8 +185,8 @@ Expect about 650,000 plays a year with five stations.
 
 | Page | Address |
 |---|---|
-| Dashboard | `/` for all stations, `/station/1` for one |
-| Song list | `/plays?station=1&day=2026-12-29`, also `&q=grafa`, `&artist=grafa` or `&song=<GUID>`, and `&status=review` when logged in |
+| Now playing | `/` for all stations, `/station/1` for one |
+| History | `/plays?station=1&day=2026-12-29`, also `&q=grafa`, `&artist=grafa` or `&song=<GUID>`, and `&status=review` when logged in |
 | Stats | `/stats?station=1&from=2026-12-01&to=2026-12-30` |
 | Song | `/song/<GUID>` |
 | Favourites, login only | `/favourites` |
@@ -195,7 +195,7 @@ Expect about 650,000 plays a year with five stations.
 | Login | `/login` |
 | Health check, no login | `/health` |
 
-On phones, the pages are in a bar at the bottom, and the dashboard shows the top 10 below the last songs. Everything else stays available.
+The header has the logo and the pages **Now playing**, **History** and **Stats**, each with an icon. On phones, the pages are in a bar at the bottom, and the dashboard shows the top 10 below the last songs. Everything else stays available.
 
 **Screen sizes.** The layout depends on the width of the browser window:
 
@@ -215,9 +215,9 @@ Page data comes from `/api/...` as JSON. Every page shows the owner a warning wh
 
 **Song rows.** The same everywhere: time or rank, star, song (with the station's logo before the time on the home page), then match, Spotify and YouTube. Without a Spotify ID, the Spotify link is a search for the ISRC on its site, also for visitors, or a link to Deezer if Spotify does not have the song, or a search for the name. Each icon has its own column, which stays empty if the icon is missing. In the last songs on the dashboard, the star is after YouTube instead. The top 10 only has the star and match. Phones hide the links, and give the empty match column to the title.
 
-**Dashboard.** The home page is for all stations, in the tab All Stations. After it is a tab for each station, in the admin order. Shows the last 16 songs, or 9 from 1200 to 1599 pixels, so that they are about as high as the top 10 next to them, linking to the song list with that station and today filled in. The cover, title and artist of each are in a box, with the time and the buttons outside of it. Their titles and artists are larger than in other lists. With a mouse, the buttons of a song only show while it is on that song. On touch screens they always show. From 1600 pixels they are a timeline: the songs alternate between the left and right of a line, each half a song lower than the one before. The left side is a mirror image of the right one, with the buttons at the outer side of the boxes. The time of each song is on the line and connected to the song. It is gray, and turns blue while the mouse is on the song, which also gets a thin blue outline. Only All Stations has the logo of the station, always left of the hour, with its name as a tooltip, or a radio icon if it has no logo. An open dashboard refreshes every five minutes and when a new day starts in the configured timezone. **Most played** is a panel at the right, or below the last songs on screens under 1200 pixels. It has the top 10 of this calendar month, this calendar year or lifetime, one at a time, linking to stats with the station and period filled in. The chosen period stays the same on the other stations until the browser tab is closed. Long titles and artists are never cut off, but take more lines. For all stations, the plays of a song on each station are added up. An address of a station that does not exist opens the home page, and the old addresses such as `/?station=1` open the station.
+**Now playing.** The dashboard. The home page is for all stations, in the tab All Stations. After it is a tab for each station, in the admin order. Shows the last 16 songs, or 9 from 1200 to 1599 pixels, so that they are about as high as the top 10 next to them, linking to the song list with that station and today filled in. The cover, title and artist of each are in a box, with the time and the buttons outside of it. Their titles and artists are larger than in other lists. With a mouse, the buttons of a song only show while it is on that song. On touch screens they always show. From 1600 pixels they are a timeline: the songs alternate between the left and right of a line, each half a song lower than the one before. The left side is a mirror image of the right one, with the buttons at the outer side of the boxes. The time of each song is on the line and connected to the song. It is gray, and turns blue while the mouse is on the song, which also gets a thin blue outline. Only All Stations has the logo of the station, always left of the hour, with its name as a tooltip, or a radio icon if it has no logo. An open dashboard refreshes every five minutes and when a new day starts in the configured timezone. **Most played** is a panel at the right, or below the last songs on screens under 1200 pixels. It has the top 10 of this calendar month, this calendar year or lifetime, one at a time, linking to stats with the station and period filled in. The chosen period stays the same on the other stations until the browser tab is closed. Long titles and artists are never cut off, but take more lines. For all stations, the plays of a song on each station are added up. An address of a station that does not exist opens the home page, and the old addresses such as `/?station=1` open the station.
 
-**Song list.** A [search field](#searching), optional station and day filters, and for the owner a status filter. Shows 100 plays, newest first, with a **Load more** button for the next 100. If a day is set, it only loads from that day. Each row shows the status of the match, time, song, station and play links. The station and the links are at the right edge. The list never scrolls sideways. **Refresh**, at the right of the filters, loads the list again from the newest play and keeps the filters. Songs without a match get Spotify and YouTube search links.
+**History.** The song list. A [search field](#searching), optional station and day filters, and for the owner a status filter. Shows 100 plays, newest first, with a **Load more** button for the next 100. If a day is set, it only loads from that day. Each row shows the status of the match, time, song, station and play links. The station and the links are at the right edge. The list never scrolls sideways. **Refresh**, at the right of the filters, loads the list again from the newest play and keeps the filters. Songs without a match get Spotify and YouTube search links.
 
 The status is a small shape left of the time, with its meaning as a tooltip. The filter shows the shapes too. Visitors see the shapes in the list, but cannot filter by them. A song has one status:
 
@@ -239,10 +239,17 @@ If a matched song has no Spotify ID because of an error, only its tooltip says s
 **Stats.** Station filter and from/to dates (no times). Everything on the page is about these days and that station:
 
 - The number of plays, different songs and artists, compared with the previous period of the same length. They are in boxes above the filters.
+- Below them, a low box for each station with its logo, name and how much of the time it played music, as a percentage and as a line in green (music) and red (the rest). The tooltip has the hours. All stations are always shown, so that they can be compared: only the days change these boxes, not the station filter.
 - Top songs: 20, with the most played first. Each is a box with everything inside of it, in two shades of gray in turn. On wide screens they are a timeline like on the home page, with the number of plays on the line instead of the time. The boxes are as wide as their side, and the buttons always show. On narrow screens they are one column, with the number of plays inside the box. The mouse has the same effect as on the home page. **Load more** adds the next 20 below them, in the same way.
 - Top artists, and songs heard for the first time (hidden for the first 30 days of data, when everything is new).
 
 Shortcuts only fill in the two dates: week, month, 3 months, 6 months and year count back from today, year to date starts on 1 January, and lifetime starts on the first day with plays of the chosen station. The address has the dates, so a bookmark always shows the same days. Old addresses with the name of a shortcut still work. Without dates, the page shows the last month.
+
+**Music time.** The time that a station played songs, out of all the time in the period that the app knows about:
+
+- A song counts for its length in the feed, but only until the next song starts. Songs overlap or are cut short. A song without a length does not count.
+- The time starts at the first play of the station and ends at its last successful sync. Gaps do not count, except for the song before them. Otherwise a month with one day of data would have almost no music.
+- A song across midnight counts for both days. A station without data in the period has a dash and a gray line.
 
 **Song page.** At the top, in one row on wide screens: the cover (up to 250 pixels), title and artist with the buttons below them, then the total plays with the count for each station above the last play. After the links to other sites, the buttons have Match if the song needs it, the star and the info icon, together and in the same shape. The Spotify, YouTube and Deezer buttons have the colors of their brands. On narrower screens, the numbers are below. The info icon shows the ISRC and the Spotify or Deezer ID while the mouse is on it. A click keeps them open, until another click or **Escape**. Old addresses, `/song?id=<GUID>`, still work. Below: every play with date, time and station, a plays graph, the Spotify player and a favourite button. Also a grid with the number of plays by weekday and hour, only of this song, for its lifetime and all stations. Hours without plays are empty squares. Opening it as the owner looks up a missing Spotify ID in the background. So does playing a song anywhere. If Spotify cannot be used, playing opens the search for the ISRC in a new tab. Also the radio spellings of the song, each with a way to correct its match.
 
@@ -273,7 +280,7 @@ The bar size can be changed by hand. Weeks start on Monday. Hovering shows the d
 
 **Hovering.** Everything that changes under the mouse does so with the same fade of 150 ms, except for the bars of the graphs. The outline for the keyboard shows at once.
 
-**Filters.** Station, status and day are menus of the app's own, on Songs, Stats and the tab Graphs of the admin page. The browser's fields cannot show icons, and use its own language for dates. Stations have their logos. Days are shown as dd/mm/yyyy, and weeks start on Monday, whatever the browser's language is.
+**Filters.** Station, status and day are menus of the app's own, on History, Stats and the tab Graphs of the admin page. The browser's fields cannot show icons, and use its own language for dates. Stations have their logos. Days are shown as dd/mm/yyyy, and weeks start on Monday, whatever the browser's language is.
 
 **Match songs.** Unidentified songs by station and play count, one open at a time with its suggestions. Stations can be hidden, and the browser remembers which. After saving, the next song opens.
 

@@ -16,6 +16,8 @@ import {
   setParams,
   show,
   songName,
+  stationName,
+  status,
   timelineItem,
 } from "./common.js";
 import { periodFilters } from "./period.js";
@@ -25,12 +27,17 @@ const filters = periodFilters(() => {
   load();
 });
 const overview = el("div", { class: "tiles boxes three" });
+const music = el(
+  "div",
+  { class: "music-time" },
+  status.stations.map((station) => musicTile(station)),
+);
 const songs = el("section", { class: "stats-songs" });
 const details = el("div", { class: "columns" });
 
 main.append(
   el("h1", {}, "Stats"),
-  el("div", { class: "stats-top" }, overview, filters.node),
+  el("div", { class: "stats-top" }, overview, music, filters.node),
   songs,
   details,
 );
@@ -60,6 +67,36 @@ function tile(label, name, { totals, previous }) {
   );
 }
 
+/** "12 h 5 min" */
+function hours(seconds) {
+  const minutes = Math.round(seconds / 60);
+  const rest = `${minutes % 60} min`;
+  return minutes < 60 ? rest : `${formatNumber(Math.floor(minutes / 60))} h ${rest}`;
+}
+
+/** How much of the time a station played songs. Without a time there is nothing to show yet. */
+function musicTile(station, time) {
+  const known = time?.total_s > 0;
+  const share = known ? (time.music_s / time.total_s) * 100 : 0;
+  const text = known
+    ? `${hours(time.music_s)} of music in ${hours(time.total_s)}`
+    : "No data in this period";
+  return el(
+    "div",
+    { class: "tile", title: text },
+    stationName(station),
+    el("strong", {}, known ? percent(time.music_s, time.total_s) : "–"),
+    el(
+      "span",
+      { class: "share", role: "img", "aria-label": text },
+      known && [
+        el("i", { style: `flex-grow: ${share}` }),
+        el("i", { style: `flex-grow: ${100 - share}` }),
+      ],
+    ),
+  );
+}
+
 const days = ({ from: first, to: last }) =>
   Math.round((new Date(last) - new Date(first)) / 86_400_000) + 1;
 
@@ -79,6 +116,14 @@ async function load() {
         tile("Plays", "plays", data),
         tile("Different songs", "songs", data),
         tile("Artists", "artists", data),
+      );
+    }),
+    show(music, async () => {
+      const data = await numbers;
+      if (isOld()) return;
+      const times = new Map(data.music.map((time) => [time.station, time]));
+      music.replaceChildren(
+        ...status.stations.map((station) => musicTile(station, times.get(station.id))),
       );
     }),
     show(songs, async () => {
