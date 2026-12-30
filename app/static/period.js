@@ -1,6 +1,6 @@
 // The filters for station and days, on Stats and above the graph of all plays.
 
-import { addDays, el, params, refreshStatus, status, todayNow } from "./common.js";
+import { addDays, el, iconButton, params, refreshStatus, status, todayNow } from "./common.js";
 import { dateField, stationChoice } from "./fields.js";
 
 /** The first day with plays, of one station or all of them. */
@@ -22,6 +22,35 @@ const RANGES = [
   ["lifetime", "Lifetime", "All", firstDay],
 ];
 
+const earlier = (...days) => days.sort()[0];
+
+/** The first day of a month, some months after the month of a day. */
+const monthStart = (day, count) => {
+  const [year, month] = day.split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1 + count, 1)).toISOString().slice(0, 10);
+};
+
+/**
+ * The period before (-1) or after (1) this one, up to today. Whole months, and months until today,
+ * move by months. Other periods move by their number of days. "range" is the chosen shortcut.
+ */
+function neighbour({ from, to, range }, direction) {
+  const { today } = status;
+  const isWhole = addDays(to, 1) === monthStart(to, 1);
+  const isUntilToday = to === today && (!range || range === "ytd");
+  if (from.endsWith("-01") && (isWhole || isUntilToday)) {
+    const index = (day) => day.slice(0, 4) * 12 + Number(day.slice(5, 7));
+    const months = range === "ytd" ? 12 : index(to) - index(from) + 1;
+    const start = monthStart(from, direction * months);
+    const end = addDays(monthStart(start, months), -1);
+    return { from: start, to: earlier(end, today) };
+  }
+  const days = Math.round((new Date(to) - new Date(from)) / 86_400_000) + 1;
+  const moved = addDays(to, direction * days);
+  const end = earlier(moved, today);
+  return { from: addDays(end, 1 - days), to: end };
+}
+
 /**
  * The shortcuts only fill in the two days, and "values" always has both. They start with what is
  * in the address, or else the last month.
@@ -33,6 +62,8 @@ export function periodFilters(onchange) {
 
   const from = dateField("From", () => changeDays());
   const to = dateField("To", () => changeDays());
+  const previous = iconButton("chevron-left", "Previous period", () => move(-1));
+  const next = iconButton("chevron-right", "Next period", () => move(1));
   const buttons = RANGES.map(([value, name, short]) =>
     el(
       "button",
@@ -47,6 +78,8 @@ export function periodFilters(onchange) {
     RANGES.forEach(([value], index) => {
       buttons[index].setAttribute("aria-pressed", value === range);
     });
+    previous.disabled = range === "lifetime" || from.value <= "2001";
+    next.disabled = to.value >= status.today;
   }
 
   function fill(value) {
@@ -67,6 +100,13 @@ export function periodFilters(onchange) {
     onchange();
   }
 
+  function move(direction) {
+    const moved = neighbour({ from: from.value, to: to.value, range }, direction);
+    from.value = moved.from;
+    to.value = moved.to;
+    changeDays();
+  }
+
   async function choose(value) {
     // A new day may have started since the page was opened.
     if (todayNow() > status.today) await refreshStatus().catch(console.error);
@@ -74,13 +114,14 @@ export function periodFilters(onchange) {
     onchange();
   }
 
-  const stations = stationChoice(station, (value) => {
+  function changeStation(value) {
     station = value;
     if (range === "lifetime")
       fill(range); // each station has its own first day
     else markDays();
     onchange();
-  });
+  }
+  const stations = stationChoice(station, changeStation);
 
   if (get("from") || get("to")) {
     from.value = get("from") || firstDay(station);
@@ -95,15 +136,22 @@ export function periodFilters(onchange) {
     node: el(
       "div",
       { class: "filters" },
-      stations,
+      stations.node,
       el("div", { class: "choices", role: "group", "aria-label": "Period" }, buttons),
       el(
         "div",
         { class: "dates" },
+        previous,
         el("div", {}, "From ", from.node),
         el("div", {}, "to ", to.node),
+        next,
       ),
     ),
+    /** Show another station, as if it was chosen in the list. */
+    showStation(value) {
+      stations.value = value;
+      changeStation(value);
+    },
     values: () => ({ station, from: from.value, to: to.value }),
   };
 }

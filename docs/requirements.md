@@ -239,11 +239,11 @@ If a matched song has no Spotify ID because of an error, only its tooltip says s
 **Stats.** Station filter and from/to dates (no times). Everything on the page is about these days and that station:
 
 - The number of plays, different songs and artists, compared with the previous period of the same length. They are in boxes above the filters.
-- Below them, a low box for each station with its logo, name and how much of the time it played music, as a percentage and as a line in green (music) and red (the rest). The tooltip has the hours. All stations are always shown, so that they can be compared: only the days change these boxes, not the station filter.
-- Top songs: 20, with the most played first. Each is a box with everything inside of it, in two shades of gray in turn. On wide screens they are a timeline like on the home page, with the number of plays on the line instead of the time. The boxes are as wide as their side, and the buttons always show. On narrow screens they are one column, with the number of plays inside the box. The mouse has the same effect as on the home page. **Load more** adds the next 20 below them, in the same way.
+- Below them, a low box for each station with its logo, name and how much of the time it played music, such as "90% music", and as a line in green (music) and gray (the rest). The tooltip has the hours. All stations are always shown, so that they can be compared: only the days change these boxes, not the station filter. A click on a box sets the station filter to it, and another click clears it. The chosen one has a blue outline.
+- Top songs: 20, with the most played first. Each is a box with everything inside of it, in two shades of gray in turn. On wide screens they are a timeline like on the home page, with the number of plays on the line instead of the time. The boxes are as wide as their side and all have the same height, so that the list does not jump when the station changes. A title has up to two lines and the artists one. The rest is cut off, with the full names as a tooltip. The buttons always show. On narrow screens they are one column, with the number of plays inside the box. The mouse has the same effect as on the home page. **Load more** adds the next 20 below them, in the same way.
 - Top artists, and songs heard for the first time (hidden for the first 30 days of data, when everything is new).
 
-Shortcuts only fill in the two dates: week, month, 3 months, 6 months and year count back from today, year to date starts on 1 January, and lifetime starts on the first day with plays of the chosen station. The address has the dates, so a bookmark always shows the same days. Old addresses with the name of a shortcut still work. Without dates, the page shows the last month.
+Shortcuts only fill in the two dates: week, month, 3 months, 6 months and year count back from today, year to date starts on 1 January, and lifetime starts on the first day with plays of the chosen station. The address has the dates, so a bookmark always shows the same days. Old addresses with the name of a shortcut still work. The arrows next to the dates go to the previous or next period of the same length: a week moves by 7 days, whole calendar months by months, and the year to date by a year. The next one is never after today. Lifetime has no previous one. Without dates, the page shows the last month.
 
 **Music time.** The time that a station played songs, out of all the time in the period that the app knows about:
 
@@ -280,7 +280,7 @@ The bar size can be changed by hand. Weeks start on Monday. Hovering shows the d
 
 **Hovering.** Everything that changes under the mouse does so with the same fade of 150 ms, except for the bars of the graphs. The outline for the keyboard shows at once.
 
-**Filters.** Station, status and day are menus of the app's own, on History, Stats and the tab Graphs of the admin page. The browser's fields cannot show icons, and use its own language for dates. Stations have their logos. Days are shown as dd/mm/yyyy, and weeks start on Monday, whatever the browser's language is.
+**Filters.** Station, status and day are menus of the app's own, on History, Stats and the tab Graphs of the admin page. The browser's fields cannot show icons, and use its own language for dates. Stations have their logos. A chosen station can be cleared with the X at its right. Days are shown as dd-mm-yyyy, and weeks start on Monday, whatever the browser's language is.
 
 **Match songs.** Unidentified songs by station and play count, one open at a time with its suggestions. Stations can be hidden, and the browser remembers which. After saving, the next song opens.
 

@@ -27,10 +27,11 @@ const filters = periodFilters(() => {
   load();
 });
 const overview = el("div", { class: "tiles boxes three" });
+const musicTiles = new Map(status.stations.map((station) => [station.id, musicTile(station)]));
 const music = el(
   "div",
   { class: "music-time" },
-  status.stations.map((station) => musicTile(station)),
+  [...musicTiles.values()].map(({ node }) => node),
 );
 const songs = el("section", { class: "stats-songs" });
 const details = el("div", { class: "columns" });
@@ -74,27 +75,44 @@ function hours(seconds) {
   return minutes < 60 ? rest : `${formatNumber(Math.floor(minutes / 60))} h ${rest}`;
 }
 
-/** How much of the time a station played songs. Without a time there is nothing to show yet. */
-function musicTile(station, time) {
-  const known = time?.total_s > 0;
-  const share = known ? (time.music_s / time.total_s) * 100 : 0;
-  const text = known
-    ? `${hours(time.music_s)} of music in ${hours(time.total_s)}`
-    : "No data in this period";
-  return el(
-    "div",
-    { class: "tile", title: text },
+/**
+ * How much of the time a station played songs. Without a time there is nothing to show yet.
+ * A click shows only this station on the page, and another click shows all of them again.
+ */
+function musicTile(station) {
+  const id = String(station.id);
+  const share = el("strong", {});
+  const bar = el("i", {});
+  const line = el("span", { class: "share", role: "img" }, bar);
+  const node = el(
+    "button",
+    {
+      type: "button",
+      class: "tile",
+      onclick: () => filters.showStation(filters.values().station === id ? "" : id),
+    },
     stationName(station),
-    el("strong", {}, known ? percent(time.music_s, time.total_s) : "–"),
-    el(
-      "span",
-      { class: "share", role: "img", "aria-label": text },
-      known && [
-        el("i", { style: `flex-grow: ${share}` }),
-        el("i", { style: `flex-grow: ${100 - share}` }),
-      ],
-    ),
+    share,
+    line,
   );
+  return {
+    node,
+    mark: () => node.setAttribute("aria-pressed", filters.values().station === id),
+    update(time) {
+      const known = time?.total_s > 0;
+      const text = known
+        ? `${hours(time.music_s)} of music in ${hours(time.total_s)}`
+        : "No data in this period";
+      node.title = text;
+      line.setAttribute("aria-label", text);
+      bar.style.width = known ? `${(time.music_s / time.total_s) * 100}%` : 0;
+      share.replaceChildren(
+        ...(known
+          ? [percent(time.music_s, time.total_s), el("span", { class: "unit" }, " music")]
+          : ["–"]),
+      );
+    },
+  };
 }
 
 const days = ({ from: first, to: last }) =>
@@ -106,6 +124,7 @@ async function load() {
   const current = ++request;
   const isOld = () => current !== request;
   const selection = filters.values();
+  for (const tile of musicTiles.values()) tile.mark();
   const numbers = api(`stats/details${query(selection)}`);
 
   await Promise.all([
@@ -121,10 +140,11 @@ async function load() {
     show(music, async () => {
       const data = await numbers;
       if (isOld()) return;
-      const times = new Map(data.music.map((time) => [time.station, time]));
-      music.replaceChildren(
-        ...status.stations.map((station) => musicTile(station, times.get(station.id))),
-      );
+      for (const time of data.music) musicTiles.get(time.station)?.update(time);
+      // Only after an error, as a box that was clicked would lose the focus
+      if (music.querySelector(".error")) {
+        music.replaceChildren(...[...musicTiles.values()].map(({ node }) => node));
+      }
     }),
     show(songs, async () => {
       const fetchPage = (offset) => api(`stats/songs${query({ ...selection, offset })}`);
@@ -149,7 +169,10 @@ function showSongs(first, fetchPage) {
   const list = el("ol", { class: "timeline rows", style: `--digits: ${digits}` });
   const footer = loadMore(first, fetchPage, (page) => {
     for (const { song, plays } of page.songs) {
-      list.append(timelineItem(plural(plays, "play"), song));
+      const item = timelineItem(plural(plays, "play"), song);
+      // Long names are cut off here
+      item.querySelector(".label").title = `${song.title}\n${song.artist}`;
+      list.append(item);
     }
   });
   songs.replaceChildren(title, list, footer);

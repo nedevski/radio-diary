@@ -1,4 +1,4 @@
-// Filters that the browser's own fields cannot show: lists with icons, and days as dd/mm/yyyy.
+// Filters that the browser's own fields cannot show: lists with icons, and days as dd-mm-yyyy.
 
 import { addDays, closeOutside, el, icon, iconButton, stationName, status } from "./common.js";
 
@@ -44,9 +44,10 @@ function field(menu, keys, onopen) {
 
 /**
  * A list to choose from. Each option has a value, a text, and "content", which makes what is
- * shown. The first one is used if the selected value does not exist.
+ * shown. The first one is used if the selected value does not exist. With "clearLabel", a button
+ * goes back to the first one. Setting "value" does not call "onchange".
  */
-export function choice(label, options, selected, onchange) {
+export function choice(label, options, selected, onchange, clearLabel) {
   const buttons = options.map((option) =>
     el(
       "button",
@@ -63,14 +64,29 @@ export function choice(label, options, selected, onchange) {
   );
   const list = el("div", { class: "menu", role: "group", "aria-label": label }, buttons);
   const menu = field(list, { ArrowUp: -1, ArrowDown: 1 }, () => {});
+  const clear =
+    clearLabel &&
+    iconButton("close", clearLabel, () => {
+      choose(options[0]);
+      menu.close();
+      onchange(options[0].value);
+    });
   const choose = (option) => {
+    if (clear) clear.hidden = option === options[0];
     buttons.forEach((button, index) => {
       button.setAttribute("aria-pressed", options[index] === option);
     });
     menu.describe(label, option.text, option.content());
   };
-  choose(options.find(({ value }) => value === String(selected ?? "")) ?? options[0]);
-  return menu.node;
+  const select = (wanted) =>
+    choose(options.find(({ value }) => value === String(wanted ?? "")) ?? options[0]);
+  select(selected);
+  return {
+    node: clear ? el("div", { class: "clearable" }, menu.node, clear) : menu.node,
+    set value(value) {
+      select(value);
+    },
+  };
 }
 
 export const stationChoice = (selected, onchange) =>
@@ -90,9 +106,10 @@ export const stationChoice = (selected, onchange) =>
     ],
     selected,
     onchange,
+    "Show all stations",
   );
 
-/** A day up to today, as "2026-12-30". It is shown as 30/12/2026, and weeks start on Monday. */
+/** A day up to today, as "2026-12-30". It is shown as 30-12-2026, and weeks start on Monday. */
 export function dateField(label, onchange) {
   let value = "";
   let month; // its first day
@@ -156,7 +173,7 @@ export function dateField(label, onchange) {
     );
   }
 
-  const shown = (day) => day.split("-").reverse().join("/");
+  const shown = (day) => day.split("-").reverse().join("-");
   function set(day) {
     value = day;
     const text = day ? shown(day) : "Any day";

@@ -46,6 +46,7 @@ In order of implementation. Each story ends with something that runs. It is comm
 | 31 | Top songs as a timeline | Done |
 | 32 | Music time per station | Done |
 | 33 | Clearer page names and logo | Done |
+| 34 | Quicker filters | Done |
 
 Deploy story 2 as soon as it works. The feeds only go back about two hours, so history starts on that day.
 
@@ -562,7 +563,7 @@ As the owner, I want to see why a song is waiting, and filters that look the sam
 - Songs that Deezer did not find wait for Spotify, and look different from those that are looked up soon. Neither has a match button.
 - A lookup that failed with an error is shown while it is tried again. After the third time, the song has failed and gets a match button. Songs that failed before this story still look as if they were not found.
 - The status filter shows the shapes, and the station filter the logos.
-- Days are dd/mm/yyyy, and weeks start on Monday.
+- Days are dd/mm/yyyy, and weeks start on Monday. Changed in story 34: they are dd-mm-yyyy.
 - The debug page has the number of songs for each status.
 
 ## 23. Search in the song list
@@ -685,7 +686,7 @@ As the owner or a visitor, I want the top songs on the stats page to look like t
 As the owner or a visitor, I want to see how much of the time each radio plays music, so that I can compare how much they talk and advertise.
 
 - The stats page has a second row of boxes, one for each station, for the chosen days. Each has the logo, name and percentage of music.
-- A thin line at the bottom of the box is green for music and red for the rest. The tooltip has the hours.
+- A thin line at the bottom of the box is green for music and red for the rest. Changed in story 34: gray for the rest. The tooltip has the hours.
 - The boxes are low, so that the filters and top songs stay near the top of the page.
 
 **Decided**
@@ -701,3 +702,19 @@ As the owner or a visitor, I want the names of the pages to say what they show, 
 - **Stations** is now **Now playing**, and **Songs** is **History**. The addresses stay the same.
 - The pages in the header have icons on all screens, not only on phones.
 - The logo is larger and bolder.
+
+## 34. Quicker filters
+
+As the owner or a visitor, I want to change the station and the period with one click, so that I can compare them quickly.
+
+- The boxes of the stations say "90% music", with a gray line for the rest instead of a red one.
+- A click on a box shows only that station on the page. Another click on it shows all stations again.
+- A chosen station has an X in the list of stations, on every page with that list, which goes back to all stations.
+- Arrows next to the dates go to the previous and next period of the same length, such as the week or the 3 months before.
+- Dates in the filters are dd-mm-yyyy.
+- The boxes of the top songs all have the same height and distance, and the line stays in its place when the station changes. Very long names are cut off, with a tooltip.
+
+**Decided**
+
+- Whole calendar months move by months, so the arrow goes from December to all of November. The year to date goes to the whole year before.
+- The next period ends today at the latest, and the arrow is disabled when the period already does.
