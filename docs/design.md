@@ -55,7 +55,7 @@ The pages have room to breathe. The owner prefers that over fitting more on the 
 | Filters | `stationChoice()`, `dateField()`, `periodFilters()` | The same everywhere, never the browser's own lists or dates |
 | Text for an empty list | `note()` | Says why it is empty |
 
-A song has the same order everywhere: time or rank, star, song, match, Spotify, YouTube. A timeline has the star last. The cover plays the song, and the title opens its page.
+A song has the same order everywhere: time or rank, star, song, match, Spotify, YouTube. The timeline on Stats has the star last, and the home page has no stars. The cover plays the song, and the title opens its page.
 
 ## Styles
 

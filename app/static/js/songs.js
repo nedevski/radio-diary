@@ -224,32 +224,34 @@ function name(song) {
   return el("span", { class: "song" }, cover(song), songLabel(song, `song/${song.id}`));
 }
 
-/** A song in a timeline: the time or number of plays on the line, the song, and its buttons. */
-export function timelineItem(marker, song) {
+/**
+ * A song in a timeline: the time or number of plays on the line, the song, and its buttons, with
+ * one more after them, if any.
+ */
+export function timelineItem(marker, song, lastButton) {
   return el(
     "li",
     {},
     el("span", { class: "marker muted" }, marker),
     songName(song),
-    el("span", { class: "links" }, songLinks(song), favouriteButton(song)),
+    el("span", { class: "links" }, songLinks(song), lastButton),
   );
 }
 
 /**
  * A numbered list with a bar for each count. The first entry has the highest count. Each entry is
- * a list with the name, the number of plays, and elements before and after the name, if any.
+ * a list with the name, the number of plays, and an element after the name, if any.
  */
 export function rankedList(entries) {
   const most = entries[0][1];
   return el(
     "ol",
     { class: "list top", style: `--digits: ${formatNumber(most).length}` },
-    entries.map(([name, plays, before, after], index) =>
+    entries.map(([name, plays, after], index) =>
       el(
         "li",
         {},
         el("span", { class: "rank muted" }, index + 1),
-        before,
         name,
         after,
         el("span", { class: "meter", style: `--share: ${plays / most}` }),

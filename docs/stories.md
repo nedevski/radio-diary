@@ -879,3 +879,4 @@ As a visitor or the owner, I want the last songs to be left and right of a line 
 **Decided**
 
 - The last songs may be higher than the top 10 next to them.
+- The home page has no stars. Favourites are chosen on the page of a song, in History and on Stats.

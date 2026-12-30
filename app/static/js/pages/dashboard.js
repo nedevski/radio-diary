@@ -4,7 +4,7 @@ import { api, page, params, query } from "../api.js";
 import { choices, el, main, note, show, titleRow } from "../dom.js";
 import { formatMonthName, formatTime, todayNow } from "../format.js";
 import { t } from "../i18n.js";
-import { favouriteButton, matchButton, rankedList, songName, timelineItem } from "../songs.js";
+import { matchButton, rankedList, songName, timelineItem } from "../songs.js";
 import { allStations, refreshStatus, stationLogo, stationName, status } from "../status.js";
 
 const REFRESH = 5 * 60 * 1000;
@@ -43,14 +43,7 @@ const lastPlayed = (plays) =>
 
 const topSongs = (songs) =>
   songs.length
-    ? rankedList(
-        songs.map(({ song, plays }) => [
-          songName(song),
-          plays,
-          favouriteButton(song),
-          matchButton(song),
-        ]),
-      )
+    ? rankedList(songs.map(({ song, plays }) => [songName(song), plays, matchButton(song)]))
     : note(t("No songs yet."));
 
 /** The chosen period stays the same on the other stations, until the browser tab is closed. */

@@ -15,7 +15,14 @@ import {
 } from "../format.js";
 import { t } from "../i18n.js";
 import { periodFilters } from "../period.js";
-import { artistLink, matchButton, rankedList, songName, timelineItem } from "../songs.js";
+import {
+  artistLink,
+  favouriteButton,
+  matchButton,
+  rankedList,
+  songName,
+  timelineItem,
+} from "../songs.js";
 import { stationName, status } from "../status.js";
 
 const filters = periodFilters(() => {
@@ -174,7 +181,7 @@ function showSongs(first, fetchPage) {
   const list = el("ol", { class: "timeline boxed", style: `--digits: ${digits}` });
   const footer = loadMore(first, fetchPage, (page) => {
     for (const { song, plays } of page.songs) {
-      const item = timelineItem(plural(plays, "play"), song);
+      const item = timelineItem(plural(plays, "play"), song, favouriteButton(song));
       // Long names are cut off here
       item.querySelector(".label").title = songText(song);
       list.append(item);
