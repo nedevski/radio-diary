@@ -55,6 +55,7 @@ In order of implementation. Each story ends with something that runs. It is comm
 | 40 | Bulgarian and English | Done, the owner checks the Bulgarian texts |
 | 41 | Stats for today | Done |
 | 42 | Player that plays | Done, needs a check on a real phone |
+| 43 | Timeline on smaller screens | Done, needs a check by the owner |
 
 Deploy story 2 as soon as it works. The feeds only go back about two hours, so history starts on that day.
 
@@ -866,3 +867,15 @@ As the owner, I want a song to play when I press it, on every screen, so that I 
 
 - The app sends the messages of Spotify's own script itself, and does not load that script. If Spotify changes them, the button in its player still works.
 - Without a login to Spotify in the browser, its player only has a preview of 30 seconds.
+
+## 43. Timeline on smaller screens
+
+As a visitor or the owner, I want the last songs to be left and right of a line at 1280 × 720 too, so that the home page looks the same as on a large screen.
+
+- The home page has two sides from about 1000 pixels, at the same width as Stats.
+- Next to the top 10, up to 1599 pixels, long names take more lines and the buttons are below each other.
+- All 16 songs show at every width.
+
+**Decided**
+
+- The last songs may be higher than the top 10 next to them.

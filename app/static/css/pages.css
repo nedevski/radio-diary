@@ -96,13 +96,6 @@
   }
 }
 
-/* One column of last songs: fewer of them, so that both sides are about as high */
-@media (1200px <= width < 1600px) {
-  .last-played li:nth-child(n + 10) {
-    display: none;
-  }
-}
-
 @media (width <= 640px) {
   /* One line that can be swiped */
   .station-tabs {
@@ -319,15 +312,10 @@
   }
 }
 
-/* The home page has room for two sides from here, next to the top 10. Stats has it earlier. */
-.stats-songs {
+/* The home page includes the top 10, so that both pages get two sides at the same width */
+.stats-songs,
+.dashboard {
   container: timeline / inline-size;
-}
-
-@media (width >= 1600px) {
-  .last-played {
-    container: timeline / inline-size;
-  }
 }
 
 /* Songs left and right of a line, each half a song lower than the one before */
@@ -437,6 +425,53 @@
   .timeline li:nth-child(even)::after {
     right: auto;
     left: calc(-1 * var(--to-line) - 1px);
+  }
+}
+
+/* Next to the top 10, both sides are narrow. The names get the room, and take more lines. */
+@media (1200px <= width < 1600px) {
+  .last-played .timeline {
+    --to-line: 44px;
+  }
+
+  .last-played .timeline:has(.station-logo) {
+    --to-line: 58px;
+  }
+
+  .last-played li {
+    gap: 8px;
+  }
+
+  .last-played li > .song {
+    padding-right: 16px;
+  }
+
+  .last-played li:nth-child(odd) > .song {
+    padding-left: 16px;
+  }
+
+  .last-played .title {
+    font-size: 17px;
+  }
+
+  .last-played .label > .muted {
+    font-size: 15px;
+  }
+
+  /* Two buttons below each other are as high as a song */
+  .last-played li > .links {
+    display: grid;
+    grid-template-rows: repeat(2, auto);
+    grid-auto-flow: column;
+  }
+
+  .last-played .links .links {
+    display: contents;
+  }
+
+  /* Mirrors the columns of buttons, which have no text */
+  .last-played li:nth-child(odd) > .links {
+    direction: rtl;
   }
 }
 

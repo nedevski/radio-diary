@@ -60,7 +60,7 @@ A song has the same order everywhere: time or rank, star, song, match, Spotify, 
 ## Styles
 
 - `base.css` has variables and plain elements, `layout.css` the header, footer and page, `components.css` what several pages use, and `pages.css` what one page has.
-- Rules for small screens are next to the part they change. The widths are 640, 900, 1200, 1400 and 1600 pixels. Do not add others. Only the timeline looks at its own width: it has two sides from 960 pixels.
+- Rules for small screens are next to the part they change. The widths are 640, 900, 1200, 1400 and 1600 pixels. Do not add others. Only the timeline looks at its own width: it has two sides when Stats, or the home page with its top 10, is at least 960 pixels wide.
 - Put a new icon as a single-color SVG in `app/static/icons`, and use it with `icon("name")`.
 - Hover effects fade in 150 ms. The outline for the keyboard shows at once.
 
