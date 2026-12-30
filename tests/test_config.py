@@ -6,6 +6,7 @@ import pytest
 from app.config import ConfigError, load_settings
 
 LOGIN = {"APP_USERNAME": "me", "APP_PASSWORD": "secret"}
+WEBSITE = "94db1cb1-74f4-4a40-ad6c-962362670409"
 
 
 def test_login_is_required():
@@ -41,6 +42,12 @@ def test_stations():
         {"APP_DOMAIN": "radio.example.com:8080"},
         {"APP_DOMAIN": "*"},
         {"TZ": "../etc/passwd"},
+        {"UMAMI_SCRIPT_URL": "https://umami.example.com/script.js"},
+        {"UMAMI_WEBSITE_ID": WEBSITE},
+        {"UMAMI_SCRIPT_URL": "umami.example.com/script.js", "UMAMI_WEBSITE_ID": WEBSITE},
+        {"UMAMI_SCRIPT_URL": "https://umami.example.com", "UMAMI_WEBSITE_ID": WEBSITE},
+        {"UMAMI_SCRIPT_URL": 'https://a.example/"; x', "UMAMI_WEBSITE_ID": WEBSITE},
+        {"UMAMI_WEBSITE_ID": "1", "UMAMI_SCRIPT_URL": "https://umami.example.com/script.js"},
     ],
 )
 def test_bad_values_are_explained(bad):
@@ -55,6 +62,15 @@ def test_public_access():
     assert settings.domain == "radio.example.com"
     # The domain name is optional.
     assert load_settings(LOGIN | {"PUBLIC_ACCESS": "true"}).public_access
+
+
+def test_umami():
+    assert load_settings(LOGIN).umami_script_url == ""
+    url = "https://umami.example.com:3000/stats/Script.js"
+    env = {"UMAMI_SCRIPT_URL": url, "UMAMI_WEBSITE_ID": WEBSITE.upper()}
+    settings = load_settings(LOGIN | env)
+    assert settings.umami_script_url == url
+    assert settings.umami_website_id == WEBSITE
 
 
 def test_secrets_are_not_printed():

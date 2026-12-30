@@ -25,6 +25,11 @@ PREVIEW_IMAGE = Template(
     '<meta property="og:image:alt" content="Radio Diary: What’s Bulgaria listening to?" />'
     '<meta name="twitter:card" content="summary_large_image" />'
 )
+# Counts visitors with Umami. It leaves out what is after the ? in an address, because the pages
+# change that for every filter, and it can have the text of a search.
+TRACKER = Template(
+    '<script defer src="$url" data-website-id="$website" data-exclude-search="true"></script>'
+)
 # Used by all pages. The browser loads them at once, instead of finding them one after the other.
 SHARED_SCRIPTS = ("api", "dom", "format", "layout", "songs", "status")
 
@@ -38,6 +43,10 @@ def template(name: str) -> str:
     return (HERE / "templates" / name).read_text(encoding="utf-8")
 
 
+def tracker(url: str, website: str) -> str:
+    return TRACKER.substitute(url=url, website=website) if url else ""
+
+
 def render(
     title: str,
     *,
@@ -46,13 +55,15 @@ def render(
     scripts: tuple[str, ...] = (),
     navigation: bool = True,
     domain: str = "",
+    tracking: str = "",
 ) -> str:
     """A whole page. Most pages have no content of their own, as the scripts fill them."""
     return SHELL.substitute(
         root=root(path),
         title=title,
         preview_image=PREVIEW_IMAGE.substitute(domain=domain) if domain else "",
-        scripts=_scripts(scripts),
+        # Last, so that the page does not wait for another server
+        scripts=_scripts(scripts) + tracking,
         navigation=_navigation(title) if navigation else "",
         content=content,
         year=datetime.now().astimezone().year,

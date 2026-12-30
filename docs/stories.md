@@ -51,6 +51,7 @@ In order of implementation. Each story ends with something that runs. It is comm
 | 36 | Artist links | Done, needs a check by the owner |
 | 37 | Image on GitHub | Done, needs a check after the first push |
 | 38 | Previews of shared links | Done, needs a check on Facebook |
+| 39 | Visitor statistics with Umami | Done, needs a check with the real Umami |
 
 Deploy story 2 as soon as it works. The feeds only go back about two hours, so history starts on that day.
 
@@ -802,3 +803,17 @@ As the owner, I want a link to the site to show an image and a description on Fa
 **Decided**
 
 - All pages share one image and description. A preview with the name and cover of a song is not planned for now.
+
+## 39. Visitor statistics with Umami
+
+As the owner, I want to count visitors with my own Umami, so that I see how many people use the site and which pages they open.
+
+- `UMAMI_SCRIPT_URL` and `UMAMI_WEBSITE_ID` in `.env` turn it on. Both are empty by default, and then nothing changes.
+- The app stops with a clear message if only one is set, or if one is not valid.
+- The pages that visitors can open have the script, also the login page. The "not found" page does not.
+- The browser may only load scripts from, and send data to, the app and that Umami.
+
+**Decided**
+
+- The owner is not counted while logged in.
+- The part of an address after the `?` is not sent. Every change of a filter would count as a new page view, and it can have the text of a search.

@@ -185,6 +185,7 @@ Expect about 650,000 to 750,000 plays a year with five stations. With a year of 
 - Changes sent by a page of another site are refused, and so are requests over 64 KB.
 - Search engines are asked not to list the site.
 - Links that are shared on Facebook and similar sites show a preview with the title of the page, a description and `app/static/social.png`. All pages have the same image and description. Without `APP_DOMAIN`, there is no image, because its whole address is not known.
+- With `UMAMI_SCRIPT_URL` and `UMAMI_WEBSITE_ID`, the pages load the script of the owner's own Umami, which counts visitors. The owner is not counted while logged in. Addresses are sent without the part after the `?`, so changing a filter is not a new visit and searches stay private. Without these settings, nothing is loaded from Umami or sent to it.
 
 ## Pages
 

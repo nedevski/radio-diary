@@ -63,6 +63,24 @@ Nginx Proxy Manager must be on the same server or home network. If the site is b
 
 After 5 wrong logins in a row, from any address, nobody can log in for 30 minutes. Browsers that are already logged in keep working. `docker restart radio-diary` ends it earlier. Changing the password logs out every browser.
 
+## Count visitors with Umami
+
+Optional. It needs your own [Umami](https://umami.is), at an address that visitors can open.
+
+1. In Umami, add a website with the domain name of the app, and open its tracking code.
+2. Copy `src` and `data-website-id` from it to `.env`, then run `docker compose up -d`:
+
+   ```sh
+   UMAMI_SCRIPT_URL=https://umami.example.com/script.js
+   UMAMI_WEBSITE_ID=94db1cb1-74f4-4a40-ad6c-962362670409
+   ```
+
+   Use the `https://` address of Umami. Browsers block an `http://` script on an HTTPS page.
+
+3. Open the app in a private window, where you are not logged in. The visit should appear in Umami.
+
+You are not counted while you are logged in. Ad blockers can block Umami, so the real numbers may be higher.
+
 ## Backups
 
 The app copies its database to `backups/` in the data folder once a day and before every upgrade that changes it. To restore one:

@@ -1,11 +1,12 @@
 import logging
 import threading
+from dataclasses import replace
 
 from fastapi.testclient import TestClient
 
 from app.main import create_app
 from app.sync import seed_stations
-from tests.helpers import DOMAIN
+from tests.helpers import DOMAIN, client_of
 
 
 def test_background_work_runs_as_long_as_the_app(settings, db, monkeypatch):
@@ -47,3 +48,32 @@ def test_shared_links_have_a_preview(visiting, anonymous):
     html = anonymous.get("/login").text
     assert "og:title" in html
     assert "og:image" not in html
+
+
+def test_umami_counts_visitors_but_not_the_owner(settings, public_app):
+    website = "94db1cb1-74f4-4a40-ad6c-962362670409"
+    umami = replace(
+        settings,
+        public_access=True,
+        umami_script_url="https://umami.example.com:3000/script.js",
+        umami_website_id=website,
+    )
+    client = client_of(create_app(umami))
+    for path in ("/", "/song/1", "/login"):
+        response = client.get(path)
+        assert 'src="https://umami.example.com:3000/script.js"' in response.text
+        assert f'data-website-id="{website}"' in response.text
+        policy = response.headers["content-security-policy"].split("; ")
+        assert "script-src 'self' https://umami.example.com:3000" in policy
+        assert "connect-src 'self' https://umami.example.com:3000" in policy
+    client.post("/login", data={"username": "me", "password": "pässword"})
+    for path in ("/", "/admin", "/login"):
+        response = client.get(path)
+        assert response.status_code == 200
+        assert "umami" not in response.text
+
+
+def test_nothing_is_loaded_from_umami_without_its_settings(visiting):
+    response = visiting.get("/")
+    assert "data-website-id" not in response.text
+    assert "script-src" not in response.headers["content-security-policy"]

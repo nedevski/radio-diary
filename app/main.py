@@ -5,7 +5,7 @@ import logging
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from pathlib import Path
-from urllib.parse import parse_qs, quote
+from urllib.parse import parse_qs, quote, urlsplit
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -22,7 +22,7 @@ from app.deezer import DeezerClient
 from app.feed import Entry, fetch
 from app.limits import LoginLock
 from app.matcher import Matcher
-from app.pages import render, template
+from app.pages import render, template, tracker
 from app.report import RecentLog
 from app.spotify import SpotifyClient
 from app.sync import Syncer, seed_stations
@@ -43,13 +43,13 @@ PAGES = {
     "/match": ("match", "Match songs"),
     "/admin": ("admin", "Admin"),
 }
+# Song names come from other services, so scripts may only come from this app, and from Umami.
+CONTENT_SECURITY_POLICY = (
+    "default-src 'self'; img-src 'self' data: https://i.scdn.co https://*.dzcdn.net; "
+    "style-src 'self' 'unsafe-inline'; frame-src https://open.spotify.com; "
+    "frame-ancestors 'self'; base-uri 'self'; form-action 'self'"
+)
 SECURITY_HEADERS = {
-    # Song names come from other services, so scripts may only come from this app.
-    "Content-Security-Policy": (
-        "default-src 'self'; img-src 'self' data: https://i.scdn.co https://*.dzcdn.net; "
-        "style-src 'self' 'unsafe-inline'; frame-src https://open.spotify.com; "
-        "frame-ancestors 'self'; base-uri 'self'; form-action 'self'"
-    ),
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "strict-origin-when-cross-origin",
     "X-Robots-Tag": "noindex, nofollow",
@@ -59,10 +59,29 @@ WRONG_LOGINS = 5
 LOCK_SECONDS = 30 * 60
 
 
-def page(path: str, script: str, title: str, domain: str) -> Callable[[], HTMLResponse]:
+def security_headers(umami_script_url: str) -> dict[str, str]:
+    policy = CONTENT_SECURITY_POLICY
+    if umami_script_url:
+        url = urlsplit(umami_script_url)
+        umami = f"{url.scheme}://{url.netloc}"
+        policy += f"; script-src 'self' {umami}; connect-src 'self' {umami}"
+    return {"Content-Security-Policy": policy, **SECURITY_HEADERS}
+
+
+def page(
+    path: str, script: str, title: str, domain: str, tracking: str
+) -> Callable[[Request], HTMLResponse]:
     """An endpoint without parameters that serves one page."""
     scripts = ("layout", f"pages/{script}")
-    return lambda: HTMLResponse(render(title, path=path, scripts=scripts, domain=domain))
+
+    def endpoint(request: Request) -> HTMLResponse:
+        # Only visitors are counted, not the owner.
+        counted = "" if request.state.owner else tracking
+        return HTMLResponse(
+            render(title, path=path, scripts=scripts, domain=domain, tracking=counted)
+        )
+
+    return endpoint
 
 
 def create_app(settings: Settings) -> FastAPI:
@@ -76,6 +95,8 @@ def create_app(settings: Settings) -> FastAPI:
     deezer = DeezerClient(db=db)
     matcher = Matcher(db, spotify, deezer)
     recent = RecentLog()
+    headers = security_headers(settings.umami_script_url)
+    tracking = tracker(settings.umami_script_url, settings.umami_website_id)
 
     def fetch_feed(mount: str) -> list[Entry]:
         count_request(db, RADIO)
@@ -112,7 +133,7 @@ def create_app(settings: Settings) -> FastAPI:
     @app.middleware("http")
     async def control_access(request: Request, call_next) -> Response:
         response = await access.handle(request, call_next)
-        response.headers.update(SECURITY_HEADERS)
+        response.headers.update(headers)
         # Always check for a newer version, so an update never mixes old and new files.
         # Answers depend on the login, so a proxy or CDN may only keep the static files.
         static = request.scope["path"].startswith("/static/")
@@ -178,18 +199,19 @@ def create_app(settings: Settings) -> FastAPI:
     login_form = template("login.html")
 
     @app.get("/login")
-    def login_page() -> HTMLResponse:
+    def login_page(request: Request) -> HTMLResponse:
         content = render(
             "Log in",
             content=login_form,
             scripts=("login",),
             navigation=False,
             domain=settings.domain,
+            tracking="" if request.state.owner else tracking,
         )
         return HTMLResponse(content)
 
     for path, (script, title) in PAGES.items():
-        app.add_api_route(path, page(path, script, title, settings.domain))
+        app.add_api_route(path, page(path, script, title, settings.domain, tracking))
 
     access.set_routes([*app.routes, *(route for router in routers for route in router.routes)])
     app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
