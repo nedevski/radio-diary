@@ -7,7 +7,7 @@ from tests.test_plays import DAY, START, fill
 def test_dashboard(client, db, settings):
     fill(db, settings, [(1, START + i, "A", f"song {i % 12}") for i in range(40)])
     data = client.get("/api/dashboard?station=1").json()
-    assert len(data["recent"]) == 12
+    assert len(data["recent"]) == 16
     assert data["recent"][0]["song"]["title"] == "song 3"
     assert len(data["top"]["lifetime"]) == 10
     # Songs 0 to 3 were played four times. The most recent one comes first.

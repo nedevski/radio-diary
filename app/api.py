@@ -12,7 +12,7 @@ from app.db import Database
 from app.matching import Matcher
 from app.sync import now_ms
 
-RECENT = 12  # songs on the dashboard, which are two columns of six on wide screens
+RECENT = 16  # songs on the dashboard, about as high as the top 10 next to them
 
 Cursor = Annotated[str | None, Query(pattern=r"^[0-9]{1,15}_[0-9]{1,15}$")]
 Limit = Annotated[int, Query(ge=1, le=100)]

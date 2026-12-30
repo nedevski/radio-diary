@@ -62,11 +62,14 @@ function recent(plays) {
             el(
               "li",
               {},
-              el("span", { class: "time muted" }, formatTime(play.started_at)),
-              !station && stationLogo(play),
-              favouriteButton(play.song),
+              el(
+                "span",
+                { class: "time muted" },
+                !station && stationLogo(play),
+                formatTime(play.started_at),
+              ),
               songName(play.song),
-              songLinks(play.song),
+              el("span", { class: "links" }, songLinks(play.song), favouriteButton(play.song)),
             ),
           ),
         )
@@ -74,7 +77,7 @@ function recent(plays) {
   );
 }
 
-function top(title, songs, stats) {
+function top(songs) {
   const list = rankedList();
   list.add(
     songs.map(({ song, plays }) => [
@@ -84,39 +87,35 @@ function top(title, songs, stats) {
       favouriteButton(song),
     ]),
   );
-  return el(
-    "section",
-    {},
-    el(
-      "div",
-      { class: "section-title" },
-      el("h2", {}, title),
-      el("a", { href: `stats${query({ station: station?.id, ...stats })}` }, "Stats"),
-    ),
-    songs.length ? list.element : el("p", { class: "muted" }, "No songs yet."),
-  );
+  return el("div", {}, songs.length ? list.element : el("p", { class: "muted" }, "No songs yet."));
 }
 
-/** On phones, only one of the three lists is shown. */
-let shown = 0;
-function onlyOne(lists) {
-  const buttons = ["Month", "Year", "Lifetime"].map((name, index) =>
+/** The chosen period stays the same on the other stations, until the browser tab is closed. */
+const PERIOD = "dashboard-period";
+
+/** One top 10 at a time. Each period has a name, its songs, and its dates on the stats page. */
+function mostPlayed(periods) {
+  const lists = periods.map(({ songs }) => top(songs));
+  const link = el("a", {}, "Stats");
+  const buttons = periods.map(({ name }, index) =>
     el("button", { type: "button", onclick: () => select(index) }, name),
   );
   const select = (index) => {
-    shown = index;
+    sessionStorage.setItem(PERIOD, index);
+    link.href = `stats${query({ station: station?.id, ...periods[index].dates })}`;
     buttons.forEach((button, number) => {
       button.setAttribute("aria-pressed", number === index);
-      lists[number].classList.toggle("not-on-phones", number !== index);
+      lists[number].hidden = number !== index;
     });
   };
-  select(shown);
+  const saved = Number(sessionStorage.getItem(PERIOD));
+  select(periods[saved] ? saved : 0);
   return el(
-    "div",
-    {},
-    el("h2", { class: "phones-only" }, "Most played"),
-    el("div", { class: "choices phones-only", role: "group", "aria-label": "Period" }, buttons),
-    el("div", { class: "columns" }, lists),
+    "section",
+    { class: "most-played" },
+    el("div", { class: "section-title" }, el("h2", {}, "Most played"), link),
+    el("div", { class: "choices", role: "group", "aria-label": "Period" }, buttons),
+    lists,
   );
 }
 
@@ -130,12 +129,13 @@ async function load() {
   const { today } = status;
   const month = new Date(today).toLocaleDateString("en-GB", { month: "long", timeZone: "UTC" });
   const year = today.slice(0, 4);
+  const { top: songs } = data;
   content.replaceChildren(
     recent(data.recent),
-    onlyOne([
-      top(`${month} ${year}`, data.top.month, { from: `${today.slice(0, 7)}-01`, to: today }),
-      top(year, data.top.year, { from: `${year}-01-01`, to: today }),
-      top("Lifetime", data.top.lifetime, { range: "lifetime" }),
+    mostPlayed([
+      { name: month, songs: songs.month, dates: { from: `${today.slice(0, 7)}-01`, to: today } },
+      { name: year, songs: songs.year, dates: { from: `${year}-01-01`, to: today } },
+      { name: "Lifetime", songs: songs.lifetime, dates: { range: "lifetime" } },
     ]),
   );
 }

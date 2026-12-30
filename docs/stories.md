@@ -41,6 +41,7 @@ In order of implementation. Each story ends with something that runs. It is comm
 | 26 | Stats by date, and graphs on the admin page | Done |
 | 27 | Larger header on the song page | Done |
 | 28 | Favourites in the user menu | Done |
+| 29 | Clearer home page | Done |
 | 30 | Larger saved covers | Done |
 
 Deploy story 2 as soon as it works. The feeds only go back about two hours, so history starts on that day.
@@ -633,6 +634,19 @@ As the owner, I want all my own pages in one menu, so that the header is calmer.
 
 - **Favourites** is the first entry of the menu under the username. The star in the header is gone.
 - Every entry of the menu has an icon: Favourites, Match songs, Admin and Log out.
+
+## 29. Clearer home page
+
+As the owner or a visitor, I want the songs to stand out on the home page, so that I can read at once what the stations play.
+
+- The last 16 songs are a list, each with its cover and names in a box, about as high as the top 10 next to it, with larger titles and artists. On wide screens they are a timeline: left and right of a line in turn, with the time of each song on the line. Both sides are symmetrical. The star is with the other buttons, which only show while the mouse is on the song. The icons are closer to the song, as the list is narrower.
+- The three top 10s are now one panel, **Most played**, with a switch for the month, year and lifetime. On wide screens it is at the right of the last songs.
+- The stations are buttons with their logos instead of large text.
+- Titles and artists are always shown in full, on more lines if they are long.
+
+**Decided**
+
+- A grid of large covers was tried and rejected: the title and artist matter most, not the cover.
 
 ## 30. Larger saved covers
 
