@@ -266,8 +266,15 @@ main.narrow {
   text-align: center;
 }
 
-.site-footer .build {
+.site-footer :is(.repository, .build) {
   white-space: nowrap;
+}
+
+.site-footer .icon {
+  width: 15px;
+  height: 15px;
+  margin-right: 4px;
+  vertical-align: -2px;
 }
 
 /* Room to scroll the page above the player */
@@ -380,7 +387,7 @@ body:has(.player) .site-footer {
     display: none;
   }
 
-  .site-footer .build {
+  .site-footer :is(.repository, .build) {
     display: block;
   }
 }

@@ -278,7 +278,7 @@ Opening the page as the owner looks up a missing Spotify ID in the background. S
 
 **Width.** Pages use the full width of the screen, up to 1920 pixels. The song list is at most 1280 wide and centred, below a header of the usual width. In lists with two columns, the order goes down the left column, and then continues in the right one.
 
-**Footer.** On every page, also the login: "Radio Diary · Built by @nedevski · © 2026 · version 1.0 (30 Dec 2026)", with a link to the owner's GitHub page. The year is always the current one. The version and the day it was built are set by the pipeline. Other builds show "local build".
+**Footer.** On every page, also the login: "Radio Diary · © 2026 · Check it out on nedevski/radio-diary · version 1.0 (30 Dec 2026)", with the GitHub icon and a link to the repository. The year is always the current one. The version and the day it was built are set by the pipeline. Other builds show "local build".
 
 **Admin.** It has four tabs, and the address remembers which one is open:
 

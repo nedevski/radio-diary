@@ -20,10 +20,11 @@ def test_on_every_page(client, build):
     for path in ("/", "/admin", "/login", "/does/not/exist"):
         page = client.get(path).text
         assert re.fullmatch(
-            r"Radio Diary · Built by @nedevski · © 20\d\d · version 0\.12 \(29 Dec 2026\)",
+            r"Radio Diary · © 20\d\d · Check it out on nedevski/radio-diary"
+            r" · version 0\.12 \(29 Dec 2026\)",
             text(page),
         )
-        assert '<a href="https://github.com/nedevski">@nedevski</a>' in page
+        assert '<a href="https://github.com/nedevski/radio-diary"' in page
 
 
 def test_the_year_changes_while_the_app_runs(client, monkeypatch):
@@ -33,4 +34,6 @@ def test_the_year_changes_while_the_app_runs(client, monkeypatch):
             return cls(2031, 1, 1, tzinfo=tz)
 
     monkeypatch.setattr(pages, "datetime", Later)
-    assert "© 2031 · local build" in text(client.get("/login").text)
+    footer = text(client.get("/login").text)
+    assert "© 2031 ·" in footer
+    assert footer.endswith("· local build")

@@ -455,11 +455,11 @@ As the owner, I want to see why something does not work, so that I do not have t
 
 ## 16. New name and footer
 
-As the owner, I want the product to be called Radio Diary, and a footer that says who built it and which version is running.
+As the owner, I want the product to be called Radio Diary, and a footer that says where the code is and which version is running.
 
 - The name is the same everywhere: the pages, documentation, container, image and GitHub repository.
-- Every page, also the login and "Page not found", ends with "Radio Diary · Built by @nedevski · © 2026 · version 0.1 (29 Dec 2026)".
-- The name links to `https://github.com/nedevski`. The year changes by itself.
+- Every page, also the login and "Page not found", ends with "Radio Diary · © 2026 · Check it out on nedevski/radio-diary · version 0.1 (29 Dec 2026)".
+- The path has the GitHub icon and links to `https://github.com/nedevski/radio-diary`. It replaced "Built by @nedevski" when the repository became public. The year changes by itself.
 - The pipeline sets the version, the same as the image's tag, and the date of the build. An image built any other way shows "local build".
 
 **Decided**
