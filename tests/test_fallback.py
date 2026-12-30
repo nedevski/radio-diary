@@ -37,6 +37,11 @@ def play(db, name_id, times):
         )
 
 
+def pending(db, matcher):
+    with db.connect() as conn:
+        return matcher.pending_on_spotify(conn)
+
+
 def test_deezer_is_used_while_spotify_is_blocked(db, clock):
     add(db, "QUEEN", "INNUENDO")
     add(db, "ГРАФА", "УТРЕ ОТНОВО.")
@@ -103,8 +108,12 @@ def test_order_when_spotify_is_back(db):
         ]
     )
     matcher = new_matcher(db, spotify)
+    # At most 2 requests for the new song, 3 for the weak one, and 1 for each link
+    assert pending(db, matcher) == {"songs": 4, "max_requests": 7}
     while matcher.match_next() is not None:
         pass
+    # The one that was not found is only due again in a month.
+    assert pending(db, matcher) == {"songs": 0, "max_requests": 0}
     assert spotify.searches == ["NEW SONG", "WEAK SONG", "isrc:I2", "isrc:I1"]
     found = {song["main_artist"]: song for song in songs(db)}
     assert (found["Weak"]["isrc"], found["Weak"]["title"], found["Weak"]["weak"]) == (

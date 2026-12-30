@@ -29,6 +29,7 @@ def test_report(client, db):
         "configured": False,
         "error": None,
         "blocked_until": None,
+        "pending": {"songs": 0, "max_requests": 0},
         "requests": {"Spotify": 3, "Deezer": 4},
         "blocks": [{"started_at": 1, "ends_at": 2, "reason": "QUOTA_EXCEEDED", "requests": 700}],
     }

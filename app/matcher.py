@@ -30,6 +30,10 @@ DEEZER_RESULTS = 25
 # Identified on Deezer, but without the Spotify ID that is needed to play it
 WITHOUT_LINK = "s.deezer_id IS NOT NULL AND s.spotify_id IS NULL"
 WEAK = f"{WITHOUT_LINK} AND s.weak AND s.match_status = 'matched'"
+# What Spotify is used for: a search by name, or only the link of a song with a known ISRC
+TO_SEARCH = f"(s.match_status IN ('pending', 'unmatched') OR ({WEAK}))"
+TO_LINK = f"({WITHOUT_LINK} AND s.isrc IS NOT NULL)"
+DUE = "coalesce(s.next_lookup_at, 0) <= ?"
 SONG = "SELECT s.id, s.artist, s.title, s.isrc, s.deezer_id, s.match_status, s.weak FROM songs s"
 
 
@@ -137,8 +141,7 @@ class Matcher:
         with self._opening:  # opening and playing a song at once is one lookup
             with self.db.connect() as conn:
                 song = conn.execute(
-                    f"""{SONG} WHERE s.id = ? AND {WITHOUT_LINK} AND s.isrc IS NOT NULL
-                        AND coalesce(s.next_lookup_at, 0) <= ?""",
+                    f"{SONG} WHERE s.id = ? AND {TO_LINK} AND {DUE}",
                     (song_id, now_ms()),
                 ).fetchone()
             if song is None or self.spotify_wait:
@@ -172,7 +175,7 @@ class Matcher:
     def _next_for_deezer(conn: sqlite3.Connection) -> sqlite3.Row | None:
         return conn.execute(
             f"""{SONG} WHERE s.match_status = 'pending' AND s.deezer_checked_at IS NULL
-                AND coalesce(s.next_lookup_at, 0) <= ? ORDER BY s.id LIMIT 1""",
+                AND {DUE} ORDER BY s.id LIMIT 1""",
             (now_ms(),),
         ).fetchone()
 
@@ -182,21 +185,34 @@ class Matcher:
         now = now_ms()
         return (
             conn.execute(
-                f"""{SONG} WHERE (s.match_status IN ('pending', 'unmatched') OR ({WEAK}))
-                    AND coalesce(s.next_lookup_at, 0) <= ?
+                f"""{SONG} WHERE {TO_SEARCH} AND {DUE}
                 ORDER BY s.match_status = 'pending' DESC, s.match_status = 'unmatched' DESC, s.id
                 LIMIT 1""",
                 (now,),
             ).fetchone()
             or conn.execute(
-                f"""{SONG} WHERE {WITHOUT_LINK} AND s.isrc IS NOT NULL
-                    AND coalesce(s.next_lookup_at, 0) <= ?
+                f"""{SONG} WHERE {TO_LINK} AND {DUE}
                 ORDER BY (SELECT count(*) FROM radio_names n JOIN plays p ON p.radio_name_id = n.id
                     WHERE n.song_id = s.id) DESC, s.id
                 LIMIT 1""",  # noqa: S608 - only fixed text
                 (now,),
             ).fetchone()
         )
+
+    @staticmethod
+    def pending_on_spotify(conn: sqlite3.Connection) -> dict:
+        """The songs that Spotify would be asked about now, and the most requests they can take.
+
+        A search by name has up to two texts. A known ISRC takes one request, for a weak match
+        only if the search finds nothing. So each song takes at least one.
+        """
+        row = conn.execute(
+            f"""SELECT count(*) AS songs,
+                coalesce(sum(2 * {TO_SEARCH} + (s.isrc IS NOT NULL)), 0) AS max_requests
+            FROM songs s WHERE ({TO_SEARCH} OR {TO_LINK}) AND {DUE}""",  # noqa: S608 - only fixed text
+            (now_ms(),),
+        ).fetchone()
+        return dict(row)
 
     def _names(self, song: sqlite3.Row) -> tuple[str, str, float | None]:
         """What to look for: the radio's artist, or its alias, and title, and the length."""

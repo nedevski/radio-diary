@@ -80,15 +80,22 @@ function spotifyState({ configured, error, blocked_until }) {
   return ["Working", "Songs can be looked up"];
 }
 
-function spotify({ requests, ...status }) {
+function spotify({ requests, pending, ...status }) {
   const [state, note] = spotifyState(status);
   const light = el("i", { class: `light${state === "Working" ? "" : " problem"}` });
   return section(
     "Spotify and Deezer",
     el(
       "div",
-      { class: "tiles three" },
+      { class: "tiles four" },
       tile("Spotify status", [light, state], note),
+      tile(
+        "Pending on Spotify",
+        formatNumber(pending.songs),
+        pending.songs
+          ? `Songs, up to ${formatNumber(pending.max_requests)} requests`
+          : "No songs to look up",
+      ),
       tile("Spotify requests", formatNumber(requests.Spotify), "Last 24 hours"),
       tile("Deezer requests", formatNumber(requests.Deezer), "Last 24 hours"),
     ),

@@ -60,6 +60,7 @@ def report(db: Database, matcher: Matcher, syncer: Syncer, recent: RecentLog) ->
                 "configured": matcher.spotify.configured,
                 "error": matcher.error,
                 "blocked_until": matcher.spotify.blocked_until,
+                "pending": matcher.pending_on_spotify(conn),
                 "requests": {
                     service: usage.requests_last_day(conn, service) for service in usage.SHOWN
                 },
