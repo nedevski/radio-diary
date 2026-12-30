@@ -52,10 +52,12 @@ By default, everything needs the login. With public access, anyone can see the s
    PUBLIC_ACCESS=true
    ```
 
-   `APP_DOMAIN` is optional but recommended. Use your own domain name. The app then refuses every other address, also the server's IP address. If it refuses yours, `docker logs radio-diary` shows the name it received.
+   `APP_DOMAIN` is optional but recommended. Use your own domain name. The app then refuses every other address, also the server's IP address. If it refuses yours, `docker logs radio-diary` shows the name it received. Previews of shared links also need it for their image.
 
 4. Check it from outside your network, such as on mobile data. Enter a wrong password once, not more, as five lock the login. The log should show your phone's address, not the proxy's. An IPv6 address is shown as a network ending in `/64`.
 5. Only forward ports 80 and 443 to Nginx Proxy Manager. Never forward `HOST_PORT` in your router. `APP_DOMAIN` does not replace this: a program that reaches the port directly can claim to use any domain name.
+
+To check how a shared link looks, open it in Facebook's [Sharing Debugger](https://developers.facebook.com/tools/debug/). Facebook keeps old previews, so press **Scrape Again** after a change.
 
 Nginx Proxy Manager must be on the same server or home network. If the site is behind Cloudflare's proxy, the app sees Cloudflare's addresses instead of the visitors', so many visitors share the same limits.
 

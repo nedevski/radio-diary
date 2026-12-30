@@ -59,9 +59,10 @@ WRONG_LOGINS = 5
 LOCK_SECONDS = 30 * 60
 
 
-def page(path: str, script: str, title: str) -> Callable[[], HTMLResponse]:
+def page(path: str, script: str, title: str, domain: str) -> Callable[[], HTMLResponse]:
     """An endpoint without parameters that serves one page."""
-    return lambda: HTMLResponse(render(title, path=path, scripts=("layout", f"pages/{script}")))
+    scripts = ("layout", f"pages/{script}")
+    return lambda: HTMLResponse(render(title, path=path, scripts=scripts, domain=domain))
 
 
 def create_app(settings: Settings) -> FastAPI:
@@ -178,11 +179,17 @@ def create_app(settings: Settings) -> FastAPI:
 
     @app.get("/login")
     def login_page() -> HTMLResponse:
-        content = render("Log in", content=login_form, scripts=("login",), navigation=False)
+        content = render(
+            "Log in",
+            content=login_form,
+            scripts=("login",),
+            navigation=False,
+            domain=settings.domain,
+        )
         return HTMLResponse(content)
 
     for path, (script, title) in PAGES.items():
-        app.add_api_route(path, page(path, script, title))
+        app.add_api_route(path, page(path, script, title, settings.domain))
 
     access.set_routes([*app.routes, *(route for router in routers for route in router.routes)])
     app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")

@@ -50,6 +50,7 @@ In order of implementation. Each story ends with something that runs. It is comm
 | 35 | Review before the release | Done, needs a check by the owner |
 | 36 | Artist links | Done, needs a check by the owner |
 | 37 | Image on GitHub | Done, needs a check after the first push |
+| 38 | Previews of shared links | Done, needs a check on Facebook |
 
 Deploy story 2 as soon as it works. The feeds only go back about two hours, so history starts on that day.
 
@@ -788,3 +789,16 @@ As the owner, I want the image next to the code on GitHub, so that publishing ne
 - The pipeline logs in with the token that GitHub gives to every run.
 - `docker-compose.yml` uses the new image. The settings and the data stay the same.
 - Nothing new is published to Docker Hub. The owner deletes the old images there.
+
+## 38. Previews of shared links
+
+As the owner, I want a link to the site to show an image and a description on Facebook, so that people see what it is.
+
+- Every page has the title, description and image for the preview in its HTML, also the login page.
+- The image is the same as the social preview of the GitHub repository. It is in `app/static/social.png`.
+- The slogan is "What's Bulgaria listening to?", on that image and on the banner of the README.
+- The image needs `APP_DOMAIN`. Without it, the preview only has text.
+
+**Decided**
+
+- All pages share one image and description. A preview with the name and cover of a song is not planned for now.

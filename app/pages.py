@@ -17,6 +17,14 @@ NAVIGATION = (
     ("plays", "history", "History"),
     ("stats", "chart", "Stats"),
 )
+# In the previews of shared links. Other sites need the whole address, so it needs the domain name.
+PREVIEW_IMAGE = Template(
+    '<meta property="og:image" content="https://$domain/static/social.png" />'
+    '<meta property="og:image:width" content="1280" />'
+    '<meta property="og:image:height" content="640" />'
+    '<meta property="og:image:alt" content="Radio Diary: What’s Bulgaria listening to?" />'
+    '<meta name="twitter:card" content="summary_large_image" />'
+)
 # Used by all pages. The browser loads them at once, instead of finding them one after the other.
 SHARED_SCRIPTS = ("api", "dom", "format", "layout", "songs", "status")
 
@@ -37,11 +45,13 @@ def render(
     content: str = "",
     scripts: tuple[str, ...] = (),
     navigation: bool = True,
+    domain: str = "",
 ) -> str:
     """A whole page. Most pages have no content of their own, as the scripts fill them."""
     return SHELL.substitute(
         root=root(path),
         title=title,
+        preview_image=PREVIEW_IMAGE.substitute(domain=domain) if domain else "",
         scripts=_scripts(scripts),
         navigation=_navigation(title) if navigation else "",
         content=content,
