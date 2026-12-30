@@ -362,11 +362,11 @@
 }
 
 /* A line without a color can fade in */
-a.title {
+a:is(.title, .artist-link) {
   text-decoration: underline transparent;
 }
 
-a.title:hover {
+a:is(.title, .artist-link):hover {
   text-decoration-color: currentcolor;
 }
 

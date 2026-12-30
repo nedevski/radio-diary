@@ -18,6 +18,7 @@ import { formatDate, formatMoment, formatNumber, formatTime, plural, songText } 
 import { heatmap } from "../heatmap.js";
 import { playsGraph } from "../plays-graph.js";
 import {
+  artistLink,
   favouriteButton,
   matchButton,
   openPicker,
@@ -107,7 +108,7 @@ function header(song, stations) {
       "div",
       { class: "song-names" },
       el("h1", {}, titleParts(song.title)),
-      el("p", { class: "artist" }, song.artist),
+      el("p", { class: "artist" }, artistLink(song.artist)),
     ),
     el(
       "div",

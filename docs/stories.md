@@ -48,7 +48,7 @@ In order of implementation. Each story ends with something that runs. It is comm
 | 33 | Clearer page names and logo | Done |
 | 34 | Quicker filters | Done |
 | 35 | Review before the release | Done, needs a check by the owner |
-| 36 | Artist links | Planned, waits for the go-ahead of the owner |
+| 36 | Artist links | Done, needs a check by the owner |
 
 Deploy story 2 as soon as it works. The feeds only go back about two hours, so history starts on that day.
 
@@ -762,8 +762,6 @@ Measured with 742,000 plays (a year), 9,000 songs and a month of syncs:
 - The table with the health of the syncs takes 0.4 seconds after a year. Only the owner opens it.
 
 ## 36. Artist links
-
-> **Planned, not started.** Do not implement it until the owner says so.
 
 As the owner or a visitor, I want to click the name of an artist, so that I see every play of their songs.
 

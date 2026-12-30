@@ -14,7 +14,7 @@ import {
   songText,
 } from "../format.js";
 import { periodFilters } from "../period.js";
-import { matchButton, rankedList, songName, timelineItem } from "../songs.js";
+import { artistLink, matchButton, rankedList, songName, timelineItem } from "../songs.js";
 import { stationName, status } from "../status.js";
 
 const filters = periodFilters(() => {
@@ -176,7 +176,7 @@ const topArtists = (entries) =>
             el(
               "span",
               { class: "label" },
-              el("span", { class: "title" }, artist),
+              artistLink(artist, "title"),
               el("span", { class: "muted" }, plural(count, "song")),
             ),
             plays,

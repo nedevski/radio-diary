@@ -1,6 +1,6 @@
 // Showing songs, and what can be done with them: play, find, match and keep as a favourite.
 
-import { api } from "./api.js";
+import { api, query } from "./api.js";
 import { actionButton, el, icon, iconButton } from "./dom.js";
 import { formatNumber, plural, songText } from "./format.js";
 import { isOwner, status } from "./status.js";
@@ -205,13 +205,28 @@ export function titleParts(title) {
   return version ? [name, el("span", { class: "version" }, ` - ${version}`)] : [title];
 }
 
-/** The title above the artist. The title is a link if it gets an address. */
+const LONGEST_SEARCH = 100; // the API refuses longer ones
+
+/**
+ * The name of an artist, which opens the history of their songs. With several artists, it searches
+ * for the first one, as the whole text would only find the songs that they made together.
+ */
+export function artistLink(artist, className = "") {
+  const q = (artist.split(",")[0].trim() || artist).slice(0, LONGEST_SEARCH);
+  return el(
+    "a",
+    { class: `artist-link ${className}`.trim(), href: `plays${query({ q })}` },
+    artist,
+  );
+}
+
+/** The title above the artist. Both are links if the title gets an address. */
 export const songLabel = ({ title, artist }, href) =>
   el(
     "span",
     { class: "label" },
     el(href ? "a" : "span", { class: "title", href }, titleParts(title)),
-    el("span", { class: "muted" }, artist),
+    href ? artistLink(artist, "muted") : el("span", { class: "muted" }, artist),
   );
 
 export const songName = (song) => songElement(song, name);
