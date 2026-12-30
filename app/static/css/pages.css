@@ -37,6 +37,11 @@
   gap: var(--gap);
 }
 
+/* The stations are closer to the songs that they change */
+.dashboard .station {
+  gap: 32px;
+}
+
 .most-played {
   padding: 20px;
   border-radius: var(--radius-xl);
@@ -67,18 +72,15 @@
   }
 }
 
-/* The most played songs are next to the last ones. Both fit on a 1920 x 1080 screen. */
+/* The most played songs are next to the last ones */
 @media (width >= 1200px) {
   main:has(.dashboard) {
-    padding-block: 20px 24px;
+    padding-bottom: 24px;
   }
 
   .dashboard {
     grid-template-columns: minmax(0, 1fr) clamp(400px, 26vw, 500px);
-  }
-
-  .dashboard .station {
-    gap: 36px;
+    column-gap: 40px;
   }
 }
 
@@ -122,10 +124,11 @@
 /* The time or number of plays, the song, and its buttons */
 .timeline {
   --line: var(--fill-strong);
+  --between: 10px; /* two songs below each other */
 
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  row-gap: 10px;
+  row-gap: var(--between);
 }
 
 .timeline li {
@@ -166,13 +169,21 @@
 }
 
 @media (width > 640px) {
-  .last-played li {
+  .timeline li {
     gap: 12px;
+  }
+
+  .last-played .timeline {
+    --between: 14px;
+  }
+
+  .last-played li {
+    gap: 16px;
   }
 
   .last-played li > .song {
     flex: 0 1 auto;
-    padding-right: 22px;
+    padding: 10px 22px 10px 10px;
   }
 
   .last-played .cover {
@@ -241,8 +252,7 @@
 .boxed {
   /* "1,234 plays". Room for some more digits, so that it is as wide for every station */
   --marker: calc(max(var(--digits), 2) * 9px + 66px);
-
-  row-gap: 8px;
+  --between: 8px;
 }
 
 .boxed li {
@@ -318,7 +328,7 @@
 /* Songs left and right of a line, each half a song lower than the one before */
 @container timeline (width >= 960px) {
   .timeline {
-    --to-line: 46px; /* from the songs, with room for half of the time */
+    --to-line: 56px; /* from the songs, with room for half of the time */
 
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-auto-rows: 40px; /* half of a song and its margins */
@@ -327,22 +337,22 @@
   }
 
   .timeline:has(.station-logo) {
-    --to-line: 64px;
+    --to-line: 70px;
   }
 
   .timeline.boxed {
     --marker: calc(max(var(--digits), 3) * 9px + 66px);
-    --to-line: calc(var(--marker) / 2 + 22px);
+    --to-line: calc(var(--marker) / 2 + 24px);
   }
 
   .last-played .timeline {
-    grid-auto-rows: minmax(40px, auto); /* long names take more */
+    grid-auto-rows: minmax(44px, auto); /* long names take more */
   }
 
   .timeline li {
     position: relative;
     grid-area: auto / 1 / span 2;
-    margin-block: 4px;
+    margin-block: calc(var(--between) / 2);
   }
 
   .timeline li:nth-child(even) {
@@ -365,7 +375,7 @@
   }
 
   .last-played li:nth-child(odd) > .song {
-    padding-inline: 22px 8px;
+    padding-inline: 22px 10px;
   }
 
   /* The time is on the line */
@@ -406,7 +416,7 @@
   /* The line starts at the first time and ends at the last one: this hides the rest of it */
   .timeline li:is(:first-child, :last-child)::after {
     position: absolute;
-    top: -4px;
+    top: calc(var(--between) / -2);
     right: calc(-1 * var(--to-line) - 1px);
     bottom: 50%;
     width: 2px;
@@ -416,7 +426,7 @@
 
   .timeline li:last-child::after {
     top: 50%;
-    bottom: -4px;
+    bottom: calc(var(--between) / -2);
   }
 
   .timeline li:nth-child(even)::after {

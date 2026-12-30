@@ -652,7 +652,7 @@ As the owner or a visitor, I want the songs to stand out on the home page, so th
 
 - A grid of large covers was tried and rejected: the title and artist matter most, not the cover.
 
-- Changed later: the stations are centred above the last songs, and **Most played** starts next to them. Both columns are about as high and fit in a browser on a 1920 × 1080 screen.
+- Changed later: the stations are centred above the last songs, and **Most played** starts next to them. Both columns are about as high. They have room to breathe, which matters more than fitting without scrolling in a browser on a 1920 × 1080 screen.
 
 ## 30. Larger saved covers
 

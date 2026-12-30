@@ -25,6 +25,20 @@ They are all variables at the top of `app/static/css/base.css`, for light and da
 - **Black** (white on a dark page) is the main button. A form has one at most.
 - In a group of a few buttons, the chosen one is raised instead of blue.
 
+## Space
+
+The pages have room to breathe. The owner prefers that over fitting more on the screen, so do not make these smaller to win a few pixels.
+
+| Between | Space |
+|---|---|
+| Parts of a page | `--gap`: 48 pixels, 36 on phones |
+| Header and page | 32 pixels, 12 on phones |
+| Title of a page and its filters | 28 pixels, 20 on phones |
+| Stations and songs on the home page | 32 pixels |
+| Songs below each other in a timeline | `--between`: 14 pixels on the home page, 10 on phones, 8 on Stats |
+| A song and its time on the home page | At least 16 pixels, 8 on phones |
+| Top and bottom of a row in History | 10 pixels, 8 on phones |
+
 ## Parts
 
 | Part | Make it with | Use it for |

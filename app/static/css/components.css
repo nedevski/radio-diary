@@ -537,7 +537,7 @@ button.cover:is(:hover, :focus-visible)::after {
   display: grid;
   grid-template-columns: subgrid;
   align-items: center;
-  padding: 6px 6px 6px 10px;
+  padding: 10px 6px 10px 10px;
   border-radius: var(--radius-m);
 }
 
@@ -547,7 +547,7 @@ button.cover:is(:hover, :focus-visible)::after {
 
 .rows .day > h2 {
   grid-column: 1 / -1;
-  padding: 24px 0 4px;
+  padding: 28px 0 8px;
   font-size: 15px;
 }
 
@@ -1026,6 +1026,10 @@ details > :is(.panel, .scroll) {
   /* The details are under the artist */
   .rows {
     grid-template-columns: auto auto minmax(0, 1fr) auto;
+  }
+
+  .rows li {
+    padding-block: 8px;
   }
 
   .rows .details {

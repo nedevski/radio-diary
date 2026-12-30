@@ -68,7 +68,7 @@
 
   --width: 1880px;
   --side: 20px; /* the space next to the page */
-  --gap: 40px; /* between the parts of a page */
+  --gap: 48px; /* between the parts of a page */
   --nav: 0px; /* the height of the bar at the bottom on phones */
 }
 
@@ -113,7 +113,7 @@
 @media (width <= 640px) {
   :root {
     --side: 16px;
-    --gap: 32px;
+    --gap: 36px;
     --nav: calc(58px + env(safe-area-inset-bottom));
   }
 }
