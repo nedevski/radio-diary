@@ -5,7 +5,7 @@ import { choices, el, main, note, show, titleRow } from "../dom.js";
 import { formatMonthName, formatTime, todayNow } from "../format.js";
 import { t } from "../i18n.js";
 import { matchButton, rankedList, songName, timelineItem } from "../songs.js";
-import { allStations, refreshStatus, stationLogo, stationName, status } from "../status.js";
+import { refreshStatus, stationLogo, stationTabs, status } from "../status.js";
 
 const REFRESH = 5 * 60 * 1000;
 const CHECK = 60 * 1000;
@@ -15,8 +15,8 @@ const { stations } = status;
 const wanted = page ? Number(page.split("/")[1]) : Number(params.get("station"));
 /** Nothing for all stations */
 const station = stations.find(({ id }) => id === wanted);
-const address = ({ id }) => `station/${id}`;
-if (page ? !station : wanted) location.replace(station ? address(station) : "./");
+const address = (entry) => (entry ? `station/${entry.id}` : "./");
+if (page ? !station : wanted) location.replace(address(station));
 
 const lastPlayed = (plays) =>
   el(
@@ -108,9 +108,9 @@ async function refresh() {
   }
 }
 
-const tab = (href, isCurrent, name) => el("a", { href, "aria-current": isCurrent && "page" }, name);
-
 if (stations.length) {
+  const tabs = stationTabs({ address });
+  tabs.value = station;
   main.append(
     el("h1", { class: "visually-hidden" }, station?.name ?? t("All stations")),
     el(
@@ -119,19 +119,14 @@ if (stations.length) {
       el(
         "div",
         { class: "station" },
-        el(
-          "nav",
-          { class: "station-tabs", "aria-label": t("Stations") },
-          tab("./", !station, allStations(t("All"))),
-          stations.map((entry) => tab(address(entry), entry === station, stationName(entry))),
-        ),
+        tabs.node,
         station?.active === false && note(t("Paused, so new songs are not collected.")),
         left,
       ),
       right,
     ),
   );
-  document.querySelector(".station-tabs [aria-current]").scrollIntoView({ block: "nearest" });
+  tabs.reveal();
   show(left, load);
   setInterval(refresh, CHECK);
   document.addEventListener("visibilitychange", refresh);

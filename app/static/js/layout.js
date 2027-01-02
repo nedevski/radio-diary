@@ -63,7 +63,7 @@ function syncText() {
 }
 
 const lastSync = el("span", { class: "last-sync muted" });
-const warnings = el("div", { class: "warnings", role: "status" });
+const warnings = el("div", { class: "warnings notice", role: "status" });
 main.before(warnings);
 const end = document.querySelector(".header-end");
 end.prepend(lastSync);

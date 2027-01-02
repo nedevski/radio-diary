@@ -5,10 +5,15 @@ import { actionButton, el, form, iconButton, note, show, titleRow } from "./dom.
 import { songText } from "./format.js";
 import { fromServer, t } from "./i18n.js";
 import { coverImage, deezerLink, needsReview, spotifyLink } from "./songs.js";
+import { blockedLink, blockedSave, blockNotice } from "./spotify-block.js";
+import { refreshStatus, setSpotifyBlock } from "./status.js";
 
 /** Suggestions for a name. Another text or a Spotify link can be searched for instead. */
-export const fetchSuggestions = (nameId, q) =>
-  api(`admin/names/${nameId}/suggestions${query({ q })}`);
+export async function fetchSuggestions(nameId, q) {
+  const answer = await api(`admin/names/${nameId}/suggestions${query({ q })}`);
+  setSpotifyBlock(answer.spotify_blocked_until); // now, as the answer may be shown much later
+  return answer;
+}
 
 /** "3:07" */
 const length = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
@@ -40,13 +45,15 @@ function suggestion(entry, onselect) {
 /**
  * The search box, suggestions and buttons. "first" is a request that was already made, and
  * "onsaved" gets the song that the name belongs to now, also if it has no match. An uncertain
- * match is "current", and can be kept.
+ * match is "current", and can be kept. "notice" is false if the page itself shows that Spotify is
+ * blocked.
  */
 export function picker({
   nameId,
   first = fetchSuggestions(nameId),
   buttons = [],
   current: uncertain,
+  notice = true,
   onsaved,
 }) {
   let selected;
@@ -64,8 +71,15 @@ export function picker({
     onsaved(song);
   }
 
-  const choose = ({ spotify_id, deezer_id }) =>
-    save({ method: "PUT", body: spotify_id ? { spotify_id } : { deezer_id } });
+  async function choose({ spotify_id, deezer_id }) {
+    try {
+      await save({ method: "PUT", body: spotify_id ? { spotify_id } : { deezer_id } });
+    } catch (error) {
+      if (!spotify_id || error.status !== 503) throw error;
+      await refreshStatus(); // the block may have started after the suggestions were loaded
+      throw new Error(blockedSave() || error.message);
+    }
+  }
   const confirm = actionButton(
     "",
     async () => {
@@ -82,7 +96,7 @@ export function picker({
   const hint = el("span", { class: "muted" }, t("Select a song to confirm it."));
 
   let request = 0;
-  const load = (answer) => {
+  const load = (answer, typed) => {
     const current = ++request;
     select(null);
     results.replaceChildren(note(t("Searching…")));
@@ -97,6 +111,7 @@ export function picker({
       if (current !== request) return; // another search was started
       text.value = data.search;
       results.replaceChildren(
+        (notice && blockNotice()) || "",
         ...data.problems.map((problem) =>
           el("p", { class: "error", role: "alert" }, fromServer(problem)),
         ),
@@ -106,7 +121,7 @@ export function picker({
               { class: "suggestions" },
               data.suggestions.map((entry) => suggestion(entry, () => select(entry))),
             )
-          : note(t("Nothing found. Try another spelling.")),
+          : note(blockedLink(typed) || t("Nothing found. Try another spelling.")),
       );
     });
   };
@@ -117,7 +132,7 @@ export function picker({
     actionButton(
       t("Search"),
       async () => {
-        if (search.reportValidity()) await load(fetchSuggestions(nameId, text.value));
+        if (search.reportValidity()) await load(fetchSuggestions(nameId, text.value), text.value);
       },
       { type: "submit" },
     ),

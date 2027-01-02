@@ -185,15 +185,15 @@ def create_admin_api(
     @api.get("/unmatched")
     def unmatched(
         offset: Annotated[int, Query(ge=0, le=1_000_000)] = 0,
-        hide: Annotated[str, Query(pattern=r"^([0-9]{1,15}(,[0-9]{1,15})*)?$")] = "",
+        station: Id | None = None,
     ) -> dict:
-        """A page of songs to match by hand. "hide" has the stations to leave out: "1,2"."""
+        """A page of songs to match by hand, of one station or all of them."""
         with db.connect() as conn:
             return queries.unmatched_songs(
                 conn,
                 UNMATCHED_SONGS,
                 offset,
-                hidden={int(station) for station in hide.split(",") if station},
+                station_id=station,
                 pending=matcher.uses_deezer,  # they may have to wait for long
             )
 
@@ -231,6 +231,7 @@ def create_admin_api(
                 for track in tracks
             ],
             "problems": problems,
+            "spotify_blocked_until": matcher.spotify.blocked_until,
         }
 
     @api.put("/names/{name_id}/track")

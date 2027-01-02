@@ -6,6 +6,7 @@ import { el, note, panel, section, table, tile } from "./dom.js";
 import {
   formatDate,
   formatDuration,
+  formatEnd,
   formatLogTime,
   formatMoment,
   formatNumber,
@@ -79,7 +80,7 @@ function songs({ total, matched, with_spotify, states }) {
 function spotifyState({ configured, error, blocked_until }) {
   if (!configured) return [t("No keys"), t("Set them in .env")];
   if (blocked_until)
-    return [t("Blocked"), t("Until {moment}", { moment: formatMoment(blocked_until) })];
+    return [t("Blocked"), t("Until {moment}", { moment: formatEnd(blocked_until) })];
   if (error) return [t("Problem"), fromServer(error)];
   return [t("Working"), t("Songs can be looked up"), true];
 }

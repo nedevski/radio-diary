@@ -1,25 +1,27 @@
 // Going through the unidentified songs one by one.
 
-import { api, query } from "../api.js";
+import { api, params, query, setParams } from "../api.js";
 import { el, main, note, pageHeader, show, titleRow } from "../dom.js";
-import { plural, songText } from "../format.js";
+import { formatNumber, plural, songText } from "../format.js";
 import { t } from "../i18n.js";
 import { fetchSuggestions, picker } from "../picker.js";
 import { songName } from "../songs.js";
-import { stationName, status } from "../status.js";
+import { liveBlockNotice } from "../spotify-block.js";
+import { refreshStatus, stationName, stationTabs, status } from "../status.js";
 
-const HIDDEN = "match-hidden-stations";
+const CHECK = 60 * 1000;
 const stations = new Map(status.stations.map((station) => [station.id, station]));
 
 const count = el("span", { class: "muted", "aria-live": "polite" });
-const filter = el("div", { class: "filters", role: "group", "aria-label": t("Stations") });
+const address = (station) => `match${query({ station: station?.id })}`;
+const tabs = stationTabs({ address, onchoose: choose, counted: true });
 const result = note();
 result.setAttribute("aria-live", "polite");
 const card = el("section", { class: "match-card panel" });
 const list = el("section");
-main.append(pageHeader(t("Match songs"), { end: count, below: [filter, result] }), card, list);
 
-const hidden = new Set(JSON.parse(localStorage.getItem(HIDDEN) ?? "[]"));
+/** Nothing for all stations */
+let chosen = stations.get(Number(params.get("station")));
 let queue = []; // the first one is open
 let seen = new Set();
 let skipped = 0;
@@ -41,10 +43,11 @@ function suggestionsFor(nameId) {
 async function fetchMore(add = true) {
   const current = loading;
   const offset = queue.length + skipped;
-  const page = await api(`admin/unmatched${query({ offset, hide: [...hidden].join() })}`);
+  const page = await api(`admin/unmatched${query({ offset, station: chosen?.id })}`);
   if (current !== loading) return false; // the filter changed
   left = page.total;
-  stationFilter(page.stations);
+  const counts = new Map(page.stations.map(({ id, songs }) => [id, songs]));
+  tabs.counts = (station) => formatNumber(station ? (counts.get(station.id) ?? 0) : page.all);
   for (const entry of add ? page.songs : []) {
     if (!seen.has(entry.song.id)) queue.push(entry);
     seen.add(entry.song.id);
@@ -52,27 +55,29 @@ async function fetchMore(add = true) {
   return true;
 }
 
-function stationFilter(counts) {
-  filter.replaceChildren(
-    ...counts.map(({ id, songs }) =>
-      el(
-        "button",
-        {
-          type: "button",
-          class: "toggle",
-          "aria-pressed": String(!hidden.has(id)),
-          onclick: () => {
-            if (!hidden.delete(id)) hidden.add(id);
-            localStorage.setItem(HIDDEN, JSON.stringify([...hidden]));
-            start();
-          },
-        },
-        stationName(stations.get(id)),
-        " ",
-        el("span", { class: "muted" }, songs),
-      ),
-    ),
-  );
+function choose(station) {
+  chosen = station;
+  setParams({ station: station?.id });
+  tabs.value = station;
+  start().then(tabs.reveal);
+}
+
+/** The songs after the open one get suggestions from Spotify too. */
+function suggestAgain() {
+  const [entry, following] = queue;
+  for (const nameId of suggestions.keys())
+    if (nameId !== entry?.name_id) suggestions.delete(nameId);
+  if (following) suggestionsFor(following.name_id);
+}
+
+/** A block by Spotify can start or end while the page is open. */
+async function checkBlock() {
+  if (document.hidden) return;
+  try {
+    await refreshStatus();
+  } catch (error) {
+    console.error(error); // the next check can work again
+  }
 }
 
 function remove(entry) {
@@ -127,6 +132,7 @@ function draw() {
     picker({
       nameId: name_id,
       first: suggestionsFor(name_id),
+      notice: false,
       buttons: el(
         "button",
         {
@@ -209,4 +215,13 @@ function start() {
   });
 }
 
-start();
+const notice = liveBlockNotice(suggestAgain);
+main.append(
+  pageHeader(t("Match songs"), { end: count, below: [tabs.node, notice, result] }),
+  card,
+  list,
+);
+tabs.value = chosen;
+start().then(tabs.reveal); // the numbers make the stations wider
+setInterval(checkBlock, CHECK);
+document.addEventListener("visibilitychange", checkBlock);

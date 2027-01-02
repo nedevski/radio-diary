@@ -30,6 +30,8 @@ export const formatDate = moments(date);
 export const formatShortDate = moments({ day: "numeric", month: "short" });
 export const formatLongDate = capital(moments({ ...date, weekday: "long", month: "long" }));
 export const formatMoment = (moment) => `${formatDate(moment)}, ${formatTime(moment)}`;
+/** For the end of a wait. Rounded up, so that it is over at that minute. */
+export const formatEnd = (moment) => formatMoment(Math.ceil(moment / 60_000) * 60_000);
 export const formatLogTime = (moment) => `${formatDate(moment)}, ${formatSeconds(moment)}`;
 
 export const formatDay = days(date);

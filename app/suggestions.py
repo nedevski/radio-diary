@@ -7,7 +7,7 @@ from itertools import chain, zip_longest
 
 from app.deezer import DeezerClient, DeezerError
 from app.matching import search_texts
-from app.spotify import SpotifyClient, SpotifyError, parse_track_link
+from app.spotify import RateLimited, SpotifyClient, SpotifyError, parse_track_link
 from app.text import artist_score, title_score
 from app.tracks import Track
 
@@ -17,7 +17,10 @@ SUGGESTIONS = 10
 def suggest(
     spotify: SpotifyClient, deezer: DeezerClient, artist: str, title: str, text: str = ""
 ) -> tuple[list[Track], list[str]]:
-    """The best tracks, and what went wrong. A text replaces the search for the radio's name."""
+    """The best tracks, and what went wrong. A text replaces the search for the radio's name.
+
+    A block by Spotify is not in the problems, as the pages show until when it lasts.
+    """
     if "spotify" in text and (track_id := parse_track_link(text)):
         tracks, problems = _try(lambda: [spotify.track(track_id)])
         return [track for track in tracks if track], problems
@@ -49,6 +52,8 @@ def _search(service: SpotifyClient | DeezerClient, texts: list[str]) -> tuple[li
 def _try(call: Callable[[], list]) -> tuple[list, list[str]]:
     try:
         return call(), []
+    except RateLimited:
+        return [], []
     except (SpotifyError, DeezerError) as error:
         problem = str(error)
         return [], [problem[:1].upper() + problem[1:]]

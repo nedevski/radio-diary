@@ -287,9 +287,6 @@ main.narrow {
   display: grid;
   gap: 4px;
   margin: 8px max(var(--side), calc((100% - var(--width)) / 2)) 0;
-  padding: 12px 16px;
-  border-radius: var(--radius-l);
-  background: var(--warning-surface);
 }
 
 /* Footer */

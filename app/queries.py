@@ -3,7 +3,6 @@
 import json
 import sqlite3
 from collections import Counter
-from collections.abc import Collection
 from pathlib import Path
 
 # A song counts as failed after this many failed lookups in a row. A real answer starts again at 0.
@@ -280,13 +279,13 @@ def unmatched_songs(
     limit: int,
     offset: int = 0,
     *,
-    hidden: Collection[int] = (),
+    station_id: int | None = None,
     pending: bool = False,
 ) -> dict:
     """Songs that were not found on Spotify, by station and then the most played first.
 
-    A song is listed once, under the station that plays it most. It is left out if only
-    "hidden" stations play it. "pending" adds the songs that still have to be looked up.
+    A song is listed once, under the station that plays it most. With a station, only its songs
+    and plays count. "pending" adds the songs that still have to be looked up.
     """
     counts = conn.execute(
         """SELECT n.song_id, p.station_id, min(n.id) AS name_id, count(*) AS plays
@@ -298,7 +297,7 @@ def unmatched_songs(
     ).fetchall()
     found: dict[int, dict] = {}
     for row in counts:
-        if row["station_id"] in hidden:
+        if station_id is not None and row["station_id"] != station_id:
             continue
         # The first row of a song is the station that plays it most.
         entry = found.setdefault(row["song_id"], dict(row) | {"plays": 0})
@@ -321,6 +320,7 @@ def unmatched_songs(
             for entry in entries[offset : offset + limit]
         ],
         "total": len(entries),
+        "all": len({row["song_id"] for row in counts}),
         "stations": [{"id": station, "songs": per_station[station]} for station in order],
     }
 

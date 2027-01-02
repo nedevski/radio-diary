@@ -103,6 +103,79 @@
   color: var(--text);
 }
 
+/* All stations and each of them, of which one is chosen. They are in the middle, like the pages
+   above them. "safe" keeps the first one reachable
+   when they are swiped on phones. */
+.station-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: safe center;
+  gap: 8px;
+}
+
+.station-tabs a {
+  padding: 9px 18px 9px 12px;
+  border-radius: var(--radius-full);
+  background: var(--fill);
+  font-weight: 550;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.station-tabs a:hover {
+  background: var(--fill-strong);
+}
+
+.station-tabs a[aria-current] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.station-tabs .count {
+  display: inline-block;
+  min-width: 2ch;
+  margin-left: 8px;
+  vertical-align: middle;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
+}
+
+.station-tabs a[aria-current] .count {
+  color: inherit;
+}
+
+/* All stations on one line */
+@media (1200px <= width < 1400px) {
+  .station-tabs {
+    gap: 6px;
+  }
+
+  .station-tabs a {
+    padding: 8px 12px 8px 8px;
+    font-size: 14px;
+  }
+}
+
+@media (width <= 640px) {
+  /* One line that can be swiped */
+  .station-tabs {
+    flex-wrap: nowrap;
+    margin: 0 calc(-1 * var(--side)) -8px;
+    padding: 0 var(--side) 4px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    scroll-padding: var(--side);
+  }
+}
+
+/* Something that needs attention, such as a service that does not work */
+.notice {
+  padding: 12px 16px;
+  border-radius: var(--radius-l);
+  background: var(--warning-surface);
+}
+
 .switch {
   display: flex;
   align-items: center;

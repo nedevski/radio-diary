@@ -53,6 +53,8 @@ The pages have room to breathe. The owner prefers that over fitting more on the 
 | Timeline | `timelineItem()` in `.timeline` | Large songs, on the home page and Stats |
 | Buttons | `actionButton()`, `iconButton()`, `choices()` | Work that can fail, an icon, and one of a few |
 | Filters | `stationChoice()`, `dateField()`, `periodFilters()` | The same everywhere, never the browser's own lists or dates |
+| Stations as tabs | `stationTabs()` | The home page and Match songs. In the middle, or at the left below a title |
+| Notice | `.notice` | Something that needs attention, such as a block by Spotify. Not for errors |
 | Text for an empty list | `note()` | Says why it is empty |
 
 A song has the same order everywhere: time or rank, star, song, match, Spotify, YouTube. The timeline on Stats has the star last, and the home page has no stars. The cover plays the song, and the title opens its page.

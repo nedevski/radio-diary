@@ -63,7 +63,7 @@ The ISRC is the official ID. It identifies a recording, so it is optional and th
 - Artist aliases cover names that similarity cannot match, such as `ЕЛ ЗЕТ` and `LZ`.
 - Two radio spellings are the same song if they resolve to the same ISRC, the same Spotify or Deezer track, or the same artist and title there. The ISRC alone is not enough, because Spotify often lists several for one song.
 - No AI. Automatic matches need no approval.
-- Be gentle with Spotify: one search per second at most, and each song looked up once. Spotify also has a quota for the whole developer account, without published numbers: about 600 to 780 searches in one day led to a wait of 19 hours. Wait as long as `Retry-After` says, also after a restart.
+- Be gentle with Spotify: one search per second at most, and each song looked up once. Spotify also has a quota for the whole developer account, without published numbers: about 600 to 780 searches in one day led to a wait of 19 hours. Wait as long as `Retry-After` says, also after a restart. Until then nothing is sent to Spotify, also not for what the owner does by hand.
 - There is no limit of the app's own on Spotify's quota. It is used until Spotify asks to wait.
 - The queue is the songs with the status `pending`. They leave it once they are identified, or Spotify does not find them.
 - If the key is rejected, show a warning and keep the songs queued. Do not mark them as unmatched.
@@ -311,7 +311,7 @@ The bar size can be changed by hand. Weeks start on Monday. Hovering shows the d
 
 **Filters.** Station, status and day are menus of the app's own, on History, Stats and the tab Graphs of the admin page. The browser's fields cannot show icons, and use the browser's language for dates. Stations have their logos. A chosen station can be cleared with the X at its right. Days are shown as dd-mm-yyyy, and weeks start on Monday, in both languages.
 
-**Match songs.** Unidentified songs by station and play count, one open at a time with its suggestions. The others are listed below it, and can be opened first. A song can be skipped. Stations can be hidden, and the browser remembers which. After saving, the next song opens.
+**Match songs.** Unidentified songs by station and play count, one open at a time with its suggestions. The others are listed below it, and can be opened first. A song can be skipped. The stations are the same tabs as on the home page, each with its number of songs. A click shows only the songs and plays of that station, and it is kept in the address. After saving, the next song opens. While Spotify is blocked, a notice above the open song says until which date and time, and that suggestions are only from Deezer. The picker on other pages has the same notice.
 
 ## Searching
 

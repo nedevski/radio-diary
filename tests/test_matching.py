@@ -214,6 +214,7 @@ def test_status_without_keys(client, db):
     assert client.get("/api/status").json()["spotify"] == {
         "available": False,
         "error": None,
+        "blocked_until": None,
     }
 
 

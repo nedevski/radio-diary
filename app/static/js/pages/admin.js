@@ -5,7 +5,7 @@ import { plays } from "../admin-graphs.js";
 import { SECTIONS } from "../admin-report.js";
 import { health, stations } from "../admin-stations.js";
 import { api, params, setParams } from "../api.js";
-import { actionButton, el, main, pageHeader } from "../dom.js";
+import { actionButton, el, followHere, main, pageHeader } from "../dom.js";
 import { formatSeconds } from "../format.js";
 import { t } from "../i18n.js";
 
@@ -33,7 +33,7 @@ for (const [name, tab] of Object.entries(TABS)) {
   tab.pane = el("div", { class: "stack" });
   tab.link = el(
     "a",
-    { href: `admin?tab=${name}`, onclick: (event) => followLink(event, name) },
+    { href: `admin?tab=${name}`, onclick: followHere(() => openTab(name)) },
     tab.name,
   );
 }
@@ -66,9 +66,7 @@ function showTab() {
   selected.open = undefined;
 }
 
-function followLink(event, tab) {
-  if (event.ctrlKey || event.metaKey || event.shiftKey) return; // opens a new tab or window
-  event.preventDefault();
+function openTab(tab) {
   current = tab;
   remember();
   showTab();

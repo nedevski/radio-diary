@@ -56,6 +56,7 @@ In order of implementation. Each story ends with something that runs. It is comm
 | 41 | Stats for today | Done |
 | 42 | Player that plays | Done, needs a check on a real phone |
 | 43 | Timeline on smaller screens | Done, needs a check by the owner |
+| 44 | Spotify block and one station on Match songs | Done, needs a check by the owner |
 
 Deploy story 2 as soon as it works. The feeds only go back about two hours, so history starts on that day.
 
@@ -880,3 +881,34 @@ As a visitor or the owner, I want the last songs to be left and right of a line 
 
 - The last songs may be higher than the top 10 next to them.
 - The home page has no stars. Favourites are chosen on the page of a song, in History and on Stats.
+
+## 44. Spotify block and one station on Match songs
+
+As the owner, I want to see on Match songs how long Spotify is blocked, and to choose one station with a click, so that I know why suggestions are missing and can work through one station at a time.
+
+**Spotify block**
+
+- While Spotify is blocked, a notice between the stations and the open song says until when: "Spotify is blocked until 2 Jan 2027, 14:30. Suggestions are only from Deezer." It always has the date and the time, rounded up to the minute.
+- The notice also appears if the block starts while the page is open. It goes away when the block ends, and the songs after the open one then get suggestions from Spotify too.
+- It replaces "Spotify asked to wait 68967 seconds" above the suggestions. The picker on other pages shows the same notice.
+- A Spotify link that is pasted during a block says that it cannot be looked up until then, instead of "Nothing found".
+- No request is sent to Spotify during a block, also not for a token, after a restart, or for anything done by hand. The client already refuses them. New tests cover each way to reach it: suggestions, a pasted link, confirming a song from Spotify or Deezer, opening or playing a song, and the background lookups.
+
+**Stations**
+
+- The stations look and work like those on the home page: the same tabs, with "All" first, and the chosen one in blue. Each also has its number of songs.
+- Clicking a station shows only its songs. "All" shows every station again. One station is chosen at a time.
+- The chosen station is in the address, `/match?station=1`, like the filters of the other pages. Without it, all stations are shown.
+- With a station chosen, a song is listed if that station plays it, also if another one plays it more. The number of plays is for that station.
+
+**Technical notes**
+
+- The tabs of the home page move to a shared `stationTabs()`, and their styles from `pages.css` to `components.css`. The home page does not change. The `toggle` styles are removed.
+- `GET /api/admin/unmatched` gets `station` instead of `hide`, and the number of all songs for "All". The suggestions and the status of the app also return when the block ends. An open page checks it every minute.
+- No new settings and no change to the database. The block is already in `spotify_blocks`.
+- `requirements.md` and `design.md` change with the code, and the new texts get a Bulgarian translation.
+
+**Decided**
+
+- The notice always has the date and the time.
+- The browser no longer remembers hidden stations, which was added in story 12 to keep BG Radio out of the way. "All" includes it again.

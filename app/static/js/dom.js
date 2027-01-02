@@ -133,6 +133,13 @@ export function actionButton(label, action, props = {}) {
   return button;
 }
 
+/** For links that change something on this page. With a key for a new tab or window, they open. */
+export const followHere = (action) => (event) => {
+  if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+  event.preventDefault();
+  action();
+};
+
 /** A button that only has an icon. */
 export const iconButton = (name, label, onclick) =>
   el(

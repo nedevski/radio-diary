@@ -71,6 +71,7 @@ def create_api(settings: Settings, db: Database, matcher: Matcher) -> APIRouter:
                 "spotify": {
                     "available": not matcher.spotify_wait,
                     "error": matcher.error,
+                    "blocked_until": matcher.spotify.blocked_until,
                 },
             }
 

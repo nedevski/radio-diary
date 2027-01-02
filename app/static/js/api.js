@@ -46,7 +46,7 @@ export async function api(path, { body, method = body ? "POST" : "GET", signal }
   if (!response.ok) {
     const detail =
       typeof data?.detail === "string" ? fromServer(data.detail) : t("Something went wrong.");
-    throw new Error(detail);
+    throw Object.assign(new Error(detail), { status: response.status });
   }
   return data;
 }

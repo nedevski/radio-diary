@@ -76,12 +76,15 @@ def test_unmatched_songs_by_station(client, db, matcher):
     assert [entry["name_id"] for entry in page["songs"]] == [4, 3]
     assert page["stations"] == [{"id": 2, "songs": 1}, {"id": 1, "songs": 2}]
 
-    # Another station still plays it, so hiding one is not enough.
-    assert unmatched(client, "?hide=2") == ([rare, ("КЪСНО Е", 1, 1)], 2)
-    assert unmatched(client, "?hide=1") == ([("КЪСНО Е", 2, 1)], 1)
-    assert unmatched(client, "?hide=1,2") == ([], 0)
-    assert client.get("/api/admin/unmatched?hide=x").status_code == 422
-    assert client.get("/api/admin/unmatched?hide=1").json()["stations"] == page["stations"]
+    assert page["all"] == 2  # a song of two stations counts once
+
+    # Only the songs and plays of one station
+    assert unmatched(client, "?station=1") == ([rare, ("КЪСНО Е", 1, 1)], 2)
+    assert unmatched(client, "?station=2") == ([("КЪСНО Е", 2, 1)], 1)
+    assert unmatched(client, "?station=3") == ([], 0)
+    assert client.get("/api/admin/unmatched?station=x").status_code == 422
+    one = client.get("/api/admin/unmatched?station=2").json()
+    assert (one["stations"], one["all"]) == (page["stations"], 2)
 
 
 def test_pending_songs_are_listed_if_they_cannot_be_looked_up(client, db, matcher):
