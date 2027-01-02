@@ -21,6 +21,8 @@ They are all variables at the top of `app/static/css/base.css`, for light and da
 | `--control`, `--control-small`, `--control-icon` | Heights of buttons and fields. They grow by themselves for fingers |
 | `--gap`, `--side` | The space between the parts of a page, and next to it |
 
+The login page is always dark, because of its photo. It has its own values for these variables, below the others in `base.css`, with `--glass` for the box on the photo and `--shade` to make the photo darker.
+
 - **Blue means selected**, or under the mouse in a timeline. It is not decoration.
 - **Black** (white on a dark page) is the main button. A form has one at most.
 - In a group of a few buttons, the chosen one is raised instead of blue.

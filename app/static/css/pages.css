@@ -1005,16 +1005,69 @@
 
 /* --- Log in --- */
 
-.login {
-  display: grid;
-  gap: 16px;
-  width: min(320px, 100%);
-  margin: 10vh auto 0;
+/* Behind everything, and it stays where it is when a small screen scrolls */
+body:has(.login)::before {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  background:
+    linear-gradient(var(--shade), var(--shade)),
+    url("../studio.webp") center / cover;
 }
 
-.login h1 {
-  margin-bottom: 8px;
-  font-size: 26px;
+/* The splash image has the logo and the name already */
+body:has(.login) .brand {
+  display: none;
+}
+
+body:has(.login) .site-header {
+  position: static;
+  background: none;
+}
+
+body:has(.login) main {
+  margin-block: auto;
+  padding-block: 12px;
+}
+
+body:has(.login) .site-footer {
+  margin-top: 0;
+  padding-bottom: 24px; /* there are no links to the pages below it */
+}
+
+/* One box, with the splash image and the form next to each other */
+.login {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  width: min(820px, 100%);
+  margin: 0 auto;
+  padding: 40px 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-xl);
+  background: var(--glass);
+  backdrop-filter: blur(14px);
+}
+
+.splash {
+  justify-self: center;
+  margin: 0 32px;
+  border-radius: var(--radius-l);
+}
+
+.splash img {
+  display: block;
+  width: min(300px, 100%);
+  height: auto;
+  margin: 0 auto;
+}
+
+.login form {
+  display: grid;
+  gap: 16px;
+  padding: 8px 40px;
+  border-left: 1px solid var(--line);
 }
 
 .login label {
@@ -1026,11 +1079,37 @@
 
 .login :is(input, button) {
   min-height: 44px;
-  color: var(--text);
   font-size: 16px;
 }
 
+.login input {
+  color: var(--text);
+}
+
 .login button {
-  margin-top: 4px;
-  color: var(--page);
+  margin-top: 6px;
+  font-weight: 600;
+}
+
+@media (width <= 640px) {
+  body:has(.login)::before {
+    background-image: linear-gradient(var(--shade), var(--shade)), url("../studio-small.webp");
+  }
+
+  /* Not enough room next to each other */
+  .login {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 24px 0;
+  }
+
+  .splash img {
+    width: min(240px, 100%);
+  }
+
+  .login form {
+    margin-top: 24px;
+    padding: 24px 24px 0;
+    border-top: 1px solid var(--line);
+    border-left: 0;
+  }
 }

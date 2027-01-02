@@ -201,7 +201,7 @@ Expect about 650,000 to 750,000 plays a year with five stations. With a year of 
 | Login | `/login` |
 | Health check, no login | `/health` |
 
-The header has the logo and the pages **Now playing**, **History** and **Stats**, each with an icon. They are buttons in the middle, with the current page in blue. Under 1200 pixels, they are smaller and next to the logo. On phones, they are in a bar at the bottom. The login page only has the logo.
+The header has the logo and the pages **Now playing**, **History** and **Stats**, each with an icon. They are buttons in the middle, with the current page in blue. Under 1200 pixels, they are smaller and next to the logo. On phones, they are in a bar at the bottom. The login page only has the button for the language in its header.
 
 **Screen sizes.** The layout depends on the width of the browser window:
 
@@ -285,6 +285,8 @@ Opening the page as the owner looks up a missing Spotify ID in the background. S
 - Dates and numbers follow the language, except for the days in the filters. The short periods on phones, such as 1D, 1W and YTD, are the same in both.
 - The names of artists, songs and stations are not translated, and neither are the log lines and the "mount" of a station.
 - In Bulgarian, the app is called "Радио Дневник" and its slogan is "Какво слуша България?"
+
+**Login.** One box, with the logo, name and slogan on the left, a line, and the form on the right. On phones, the form is below. The logo, name and slogan are one image, in the language of the page, which opens the home page. Behind the box is a dark photo of a mixing console, which the app serves itself. The page is always dark, also on a device with light colors.
 
 **Footer.** On every page, also the login: "Radio Diary · © 2026 · nedevski/radio-diary · version 1.0 (30 Dec 2026)", with the GitHub icon and a link to the repository. The year is always the current one. The version and the day it was built are set by the pipeline. Other builds show "local build".
 

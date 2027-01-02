@@ -5,6 +5,7 @@ import logging
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from pathlib import Path
+from string import Template
 from urllib.parse import parse_qs, quote, urlencode, urlsplit
 
 from fastapi import FastAPI, Request
@@ -235,7 +236,7 @@ def create_app(settings: Settings) -> FastAPI:
             "Log in",
             path="/login",
             lang=lang,
-            content=template("login.html", lang),
+            content=Template(template("login.html", lang)).substitute(lang=lang),
             scripts=("login",),
             navigation=False,
             domain=settings.domain,

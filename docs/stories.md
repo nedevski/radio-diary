@@ -57,6 +57,7 @@ In order of implementation. Each story ends with something that runs. It is comm
 | 42 | Player that plays | Done, needs a check on a real phone |
 | 43 | Timeline on smaller screens | Done, needs a check by the owner |
 | 44 | Spotify block and one station on Match songs | Done, needs a check by the owner |
+| 45 | New login page | Done |
 
 Deploy story 2 as soon as it works. The feeds only go back about two hours, so history starts on that day.
 
@@ -912,3 +913,41 @@ As the owner, I want to see on Match songs how long Spotify is blocked, and to c
 
 - The notice always has the date and the time.
 - The browser no longer remembers hidden stations, which was added in story 12 to keep BG Radio out of the way. "All" includes it again.
+
+## 45. New login page
+
+As the owner, I want a modern login page with the logo, name and slogan, so that the first page I see looks like the rest of the app.
+
+**Splash image**
+
+- A new, more vertical version of the banner: the blue icon on top, the name below it, and the slogan under the name, all centred.
+- It has a transparent background, and light text for a dark page. It is an SVG, so it is sharp on every screen, with the letters of Onest as shapes.
+- There is one in Bulgarian and one in English. The page shows the one for its language.
+
+**Page**
+
+- A photo of a mixing console in a dark studio fills the whole window, darkened so that it stays in the background.
+- In the middle is one slightly transparent dark box with round corners. It has the splash image on the left, a vertical line, and the form on the right. Up to 640 pixels, the image is above the form, with the line between them.
+- The form has the username, the password and one wide button. Errors are in the box, above the fields.
+- The header is transparent, and only has the button for the language. The logo is not shown twice. The splash image opens the home page instead.
+- The footer stays at the bottom, in light text on the photo.
+- The page is always dark, also if the device uses light colors.
+- Everything fits without scrolling at 1280 x 720 and 390 x 844, also with an error. Smaller windows and phones on their side can scroll, and the photo stays in place.
+
+**Does not change**
+
+- Logging in, the lock after wrong attempts, the page that opens afterwards, and password managers.
+
+**Technical notes**
+
+- The photo is ["Audio mixing console in dark studio"](https://unsplash.com/photos/gray-and-black-audio-mixer-macro-shot-9Thbhn-hbsk) from Unsplash. It is by freestocks and free to use under the Unsplash License, as noted in `studio.LICENSE.txt`.
+- It is served by the app as WebP, in a large and a small size, at most about 200 and 80 KB. No request goes to Unsplash, and the security headers stay the same. Only the login page loads it.
+- The login page has its own short list of dark colors in `base.css`. `light-dark()` would be shorter, but the graphs read the variables as text and cannot use it.
+- No new settings, no change to the database, and no new library in the app.
+- `requirements.md` and `design.md` change with the code. Tests check the image for each language.
+
+**Decided**
+
+- The image and the form are next to each other. The owner also tried the image above and below the form.
+- The page is always dark, also on a device with light colors.
+- The banner of the README and the preview of shared links stay as they are. The new image is only for the login page.

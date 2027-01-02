@@ -102,6 +102,21 @@
   }
 }
 
+/* The login page is always dark, as it is on top of a dark photo. Its boxes let the photo through. */
+:root:has(.login) {
+  color-scheme: dark;
+  --page: #111113;
+  --fill: rgb(255 255 255 / 9%);
+  --fill-strong: rgb(255 255 255 / 15%);
+  --line: rgb(255 255 255 / 14%);
+  --text: #ededef;
+  --muted: #b8b8c0;
+  --accent: #6aabf1;
+  --danger: #ff9c9c;
+  --glass: rgb(24 24 28 / 72%); /* the box with the form */
+  --shade: rgb(10 10 14 / 77%); /* makes the photo darker, so that the footer is readable */
+}
+
 @media (pointer: coarse) {
   :root {
     --control: 44px;

@@ -62,6 +62,14 @@ def test_shared_links_have_a_preview(visiting, anonymous):
     assert "og:image" not in html
 
 
+def test_login_page_has_the_splash_image_of_its_language(anonymous):
+    for lang in ("bg", "en"):
+        anonymous.cookies.set("lang", lang)
+        assert f'src="static/splash-{lang}.svg"' in anonymous.get("/login").text
+        response = anonymous.get(f"/static/splash-{lang}.svg")
+        assert response.headers["content-type"] == "image/svg+xml"
+
+
 def test_umami_counts_visitors_but_not_the_owner(settings, public_app):
     website = "94db1cb1-74f4-4a40-ad6c-962362670409"
     umami = replace(
