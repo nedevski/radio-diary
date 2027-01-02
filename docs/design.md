@@ -39,6 +39,7 @@ The pages have room to breathe. The owner prefers that over fitting more on the 
 | Stations and songs on the home page | 32 pixels |
 | Songs below each other in a timeline | `--between`: 14 pixels on the home page, 10 on phones, 8 on Stats |
 | A song and its time on the home page | At least 16 pixels, 8 on phones |
+| A song and its buttons in the timeline of the home page | 4 pixels |
 | Top and bottom of a row in History | 10 pixels, 8 on phones |
 
 ## Parts
@@ -59,7 +60,7 @@ The pages have room to breathe. The owner prefers that over fitting more on the 
 | Notice | `.notice` | Something that needs attention, such as a block by Spotify. Not for errors |
 | Text for an empty list | `note()` | Says why it is empty |
 
-A song has the same order everywhere: time or rank, star, song, match, Spotify, YouTube. The timeline on Stats has the star last, and the home page has no stars. The cover plays the song, and the title opens its page.
+A song has the same order everywhere: time or rank, star, song, match, Spotify, YouTube. The timeline on Stats has the star last, and the home page has no stars and no match buttons. Its buttons are below each other, so that the boxes of songs with long names can be wider. The cover plays the song, and the title opens its page.
 
 ## Styles
 

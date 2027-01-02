@@ -133,16 +133,17 @@ const isrcSearch = ({ isrc }) => spotifySearch(`isrc:${isrc}`);
 
 /**
  * Links to other sites. Songs without a match get a Spotify search. In lists, the match button is
- * before them. It leaves an empty place when it is missing, so that the icons are in columns.
+ * before them, unless `match` is false. It leaves an empty place when it is missing, so that the
+ * icons are in columns.
  */
 export const songLinks = (song, options) => songElement(song, (current) => links(current, options));
 
-function links(song, { withText = false } = {}) {
+function links(song, { withText = false, match = !withText } = {}) {
   const names = `${song.artist} ${song.title}`;
   return el(
     "span",
     { class: "links" },
-    !withText && isOwner && el("span", { class: "match-place" }, matchButton(song)),
+    match && isOwner && el("span", { class: "match-place" }, matchButton(song)),
     (song.spotify_id && spotifyLink(song.spotify_id, withText)) ||
       (canBePlayed(song) && external(isrcSearch(song), "search", t("Find on Spotify"), withText)) ||
       (song.deezer_id && deezerLink(song.deezer_id, withText)) ||
@@ -225,16 +226,15 @@ function name(song) {
 }
 
 /**
- * A song in a timeline: the time or number of plays on the line, the song, and its buttons, with
- * one more after them, if any.
+ * A song in a timeline: the time or number of plays on the line, the song, and its buttons.
  */
-export function timelineItem(marker, song, lastButton) {
+export function timelineItem(marker, song, ...buttons) {
   return el(
     "li",
     {},
     el("span", { class: "marker muted" }, marker),
     songName(song),
-    el("span", { class: "links" }, songLinks(song), lastButton),
+    el("span", { class: "links" }, buttons),
   );
 }
 

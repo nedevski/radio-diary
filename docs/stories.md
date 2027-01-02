@@ -58,6 +58,7 @@ In order of implementation. Each story ends with something that runs. It is comm
 | 43 | Timeline on smaller screens | Done, needs a check by the owner |
 | 44 | Spotify block and one station on Match songs | Done, needs a check by the owner |
 | 45 | New login page | Done |
+| 46 | Wider songs on the home page | Done, needs a check by the owner |
 
 Deploy story 2 as soon as it works. The feeds only go back about two hours, so history starts on that day.
 
@@ -951,3 +952,13 @@ As the owner, I want a modern login page with the logo, name and slogan, so that
 - The image and the form are next to each other. The owner also tried the image above and below the form.
 - The page is always dark, also on a device with light colors.
 - The banner of the README and the preview of shared links stay as they are. The new image is only for the login page.
+
+## 46. Wider songs on the home page
+
+As the owner, I want the boxes of the last songs to be wider, so that long names have more room.
+
+- The home page has no match buttons, also not in the top 10. Songs are matched from the other pages.
+- The Spotify and YouTube buttons of a song are below each other, at every width that shows them.
+- The timeline takes the same space as before. Each box is as wide as its names, and can fill its side except for the two buttons.
+- Phones have no buttons next to the songs, so all boxes reach the edge.
+- Stats and the other lists do not change.

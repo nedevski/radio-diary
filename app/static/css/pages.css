@@ -97,7 +97,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* On the home page, only the song is a box, which is as wide as its names */
+/* On the home page, only the song is a box. It is as wide as its names, up to the buttons */
 .last-played .song {
   padding: 8px 14px 8px 8px;
   border-radius: var(--radius-xl);
@@ -108,8 +108,14 @@
   border-radius: 13px;
 }
 
-.last-played .match-place:empty {
-  display: none;
+/* Two buttons below each other. They use the space between the songs, so that they fit next to one,
+   also when they are larger for fingers */
+.last-played .links {
+  display: grid;
+}
+
+.last-played li > .links {
+  margin-block: calc(var(--between) / -2);
 }
 
 @media (width > 640px) {
@@ -163,6 +169,11 @@
 }
 
 @media (width <= 640px) {
+  /* Phones have no links to other sites */
+  .last-played li > .links {
+    display: none;
+  }
+
   .last-played .station-logo :is(img, .icon) {
     width: 16px;
     height: 16px;
@@ -293,6 +304,11 @@
     grid-auto-rows: minmax(44px, auto); /* long names take more */
   }
 
+  /* The time is on the line, so this is only between the song and its buttons */
+  .last-played li {
+    gap: 4px;
+  }
+
   .timeline li {
     position: relative;
     grid-area: auto / 1 / span 2;
@@ -389,10 +405,6 @@
     --to-line: 58px;
   }
 
-  .last-played li {
-    gap: 8px;
-  }
-
   .last-played li > .song {
     padding-right: 16px;
   }
@@ -407,22 +419,6 @@
 
   .last-played .label > .muted {
     font-size: 15px;
-  }
-
-  /* Two buttons below each other are as high as a song */
-  .last-played li > .links {
-    display: grid;
-    grid-template-rows: repeat(2, auto);
-    grid-auto-flow: column;
-  }
-
-  .last-played .links .links {
-    display: contents;
-  }
-
-  /* Mirrors the columns of buttons, which have no text */
-  .last-played li:nth-child(odd) > .links {
-    direction: rtl;
   }
 }
 
