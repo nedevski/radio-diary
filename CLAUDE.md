@@ -5,6 +5,7 @@
 - Run `scripts/check.sh` before every commit. See [docs/development.md](docs/development.md).
 - When a task is completed, rebuild and recreate the local container, so the owner can see the result: `docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build`. Check that it becomes healthy.
 - Never commit `.env`, keys or passwords. The image is public.
+- Start every commit message with the number of its story, then the page or feature, then what changed, such as `RD-45: Login page rework - logo, slogan, photo background`. See "Commits" in [docs/development.md](docs/development.md).
 - Commit locally. Do not push until the owner has checked the work.
 
 ## Keep it consistent

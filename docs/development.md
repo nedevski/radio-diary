@@ -35,6 +35,18 @@ python -m pytest --cov
 
 [SonarCloud](https://sonarcloud.io/project/overview?id=nedevski_radio-diary) shows the same number, and checks the code for bugs and security problems. Its settings are in `sonar-project.properties`, and the setup is in [deployment.md](deployment.md#connect-sonarcloud-once).
 
+## Commits
+
+Every commit message starts with `RD-` and the number of the story in [stories.md](stories.md). Then comes the page or feature, and then what changed:
+
+```
+RD-45: Login page rework - logo, slogan, photo background
+```
+
+The most important words come first, so that the message is still clear when it is cut off. Details go in the text below the first line.
+
+A later change to something that is done uses the number of the story that it changes. Changes to the development setup and these instructions use `RD-0`.
+
 ## Packages
 
 `requirements.in` and `requirements-dev.in` have the packages that the app and the checks use. `requirements.txt` and `requirements-dev.txt` are made from them, with the exact version of every package. Do not edit those two by hand. After changing an `.in` file, run this on your computer:
