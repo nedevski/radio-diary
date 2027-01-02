@@ -1,5 +1,19 @@
 /* What is around every page: the header, warnings, footer, and the space between its parts. */
 
+/* Faint notes behind every page, except the login, which has a photo. They stay in place while it
+   scrolls, and always fill the largest size of the window, so that they do not jump when a phone
+   hides its address bar. */
+body:not(:has(.login))::before {
+  position: fixed;
+  z-index: -1;
+  inset: 0 0 auto;
+  height: 100lvh;
+  background: url("../notes.svg") center / cover;
+  opacity: 0.05;
+  pointer-events: none;
+  content: "";
+}
+
 main {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

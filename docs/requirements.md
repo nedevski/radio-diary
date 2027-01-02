@@ -218,6 +218,7 @@ No page may scroll sideways as a whole. A wide table may scroll on its own.
 
 **Look.** All pages use the same parts. They are always dark, whatever the setting of the device is. The details are in [design.md](design.md).
 
+- Very faint musical notes fill the window behind every page, and stay in place while it scrolls. Only the login has a photo instead.
 - Every page starts with its title, with something small at its right and its filters or tabs below. The home page and the song page have no such title.
 - Numbers are in gray boxes. Graphs, tables and the grid of hours are in frames.
 - Blue means selected: the current page, station and tab, and a chosen option. The main button of a form is white.

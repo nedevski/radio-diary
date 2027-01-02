@@ -1,0 +1,3 @@
+notes.svg: "Musical notes background" by GDJ
+https://openclipart.org/detail/301890/musical-notes-background
+Public domain (CC0). Made smaller and white for this app.

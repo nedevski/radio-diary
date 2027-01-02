@@ -61,6 +61,7 @@ In order of implementation. Each story ends with something that runs. It is comm
 | 46 | Wider songs on the home page | Done, needs a check by the owner |
 | 47 | Colored Spotify and YouTube icons | Done, the owner decides if the colors stay |
 | 48 | Dark pages only | Done, needs a check by the owner |
+| 49 | Notes behind the pages | Done, needs a check by the owner |
 
 Deploy story 2 as soon as it works. The feeds only go back about two hours, so history starts on that day.
 
@@ -981,3 +982,12 @@ As the owner, I want the pages to be dark for everyone, so that there is one loo
 
 - All pages are dark, also on a device with light colors. So is the bar of the browser on phones.
 - The dark pages do not change. The light colors are removed.
+
+## 49. Notes behind the pages
+
+As the owner, I want faint musical notes behind the pages, so that it looks like a site about music.
+
+- The notes are white at a very low opacity, so that they do not distract. All texts stay readable.
+- They fill the window at every size, and stay in place while the page scrolls.
+- All pages have them, except the login, which has its own photo.
+- The image is ["Musical notes background"](https://openclipart.org/detail/301890/musical-notes-background) from Openclipart. It is in the public domain, as noted in `notes.LICENSE.txt`. The app serves it itself, as an SVG of about 180 KB.
