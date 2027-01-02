@@ -386,7 +386,7 @@ As the owner, I want the problems from the review fixed and the images numbered,
 
 **GUIDs for songs**
 
-- `songs.id` is a GUID, such as `01a2c29b-57f0-70e7-a45e-52fc643c25c9`, in the database, the API and the addresses (`/song?id=…`). Version 7 is used, which sorts by creation time, so songs are still looked up in the order they arrived.
+- `songs.id` is a GUID, such as `01a2c29b-57f0-70e7-a45e-52fc643c25c9`, in the database, the API and the addresses (`/song/…`). Version 7 is used, which sorts by creation time, so songs are still looked up in the order they arrived.
 - Something that is not a GUID gets a normal "not found" message instead of error 500.
 - Stations, plays and radio names keep numbers. Numbers over 15 digits are refused with a normal message.
 - Measured with 650,000 plays: lifetime stats take 1.2 seconds instead of 1.0. That is within the limit of 2 seconds.
@@ -612,7 +612,7 @@ As the owner or a visitor, I want the home page to show the songs of all station
 - It shows the last played songs of all stations, with the logo of the station between the time and the star. The tabs of the stations do not show the logo.
 - The top 10s of the month, year and lifetime count the plays on all stations together, and the links open Songs and Stats for all stations.
 - All tabs show the last 12 songs, on wide screens in two columns of six with a line between them.
-- A station's address is `/station/1`. The old `/?station=1` still opens the station.
+- A station's address is `/station/1`. Changed later: the old `/?station=1` no longer opens the station.
 
 ## 26. Stats by date, and graphs on the admin page
 
@@ -634,7 +634,7 @@ As the owner, I want one filter that everything on the stats page follows, and t
 
 As the owner or a visitor, I want the song page to start with a large cover and title, so that I see at once which song it is.
 
-- A song's address is `/song/<GUID>`. The old `/song?id=<GUID>` still opens the song, and changes to the new address.
+- A song's address is `/song/<GUID>`. Changed later: the old `/song?id=<GUID>` no longer works.
 - The cover, title and artist are larger. The cover is up to 250 pixels, the size of the images from Deezer.
 - At 1920 × 1080, everything is in one row: the cover, the names with the buttons below them, and the total plays above the last play.
 - Match, the star and the info icon are together after the links to other sites, in the same shape but without a color.

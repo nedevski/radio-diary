@@ -30,7 +30,7 @@ type Next = Callable[[Request], Awaitable[Response]]
 # Everything that is not listed here needs the login, also when it is added later.
 ALWAYS_OPEN = {("GET", "/health"), ("GET", "/login"), ("POST", "/login")}
 # Only for reading, and only with PUBLIC_ACCESS.
-PUBLIC_PAGES = {"/", "/station/{station_id:int}", "/plays", "/stats", "/song", "/song/{song_id}"}
+PUBLIC_PAGES = {"/", "/station/{station_id:int}", "/plays", "/stats", "/song/{song_id}"}
 PERIOD = ("station", "from", "to")
 # With the parameters that make a difference. Others are ignored, so they do not avoid the cache.
 PUBLIC_API = {

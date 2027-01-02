@@ -1,6 +1,6 @@
 // One song: where and when it was played, and the names that the radio uses for it.
 
-import { api, leaving, page, params, query } from "../api.js";
+import { api, page, query } from "../api.js";
 import {
   el,
   icon,
@@ -30,12 +30,7 @@ import {
 } from "../songs.js";
 import { isOwner, stationName } from "../status.js";
 
-const oldId = params.get("id"); // from the old address, "song?id=…"
-if (oldId) {
-  location.replace(`song/${encodeURIComponent(oldId)}`);
-  await leaving();
-}
-const id = decodeURIComponent(page.split("/")[1] ?? "");
+const id = decodeURIComponent(page.split("/")[1]);
 
 /** The song may have moved to another page, and its numbers may have changed. */
 const onsaved = (saved) => {
@@ -213,7 +208,6 @@ function names(song, entries) {
 }
 
 show(main, async () => {
-  if (!id) throw new Error(t("This address has no song."));
   const details = await api(`songs/${encodeURIComponent(id)}`);
   const { song, stations, names: radioNames } = details;
   document.title = `${song.title} · ${t("Radio Diary")}`;

@@ -1,6 +1,6 @@
 // The home page: the last songs of all stations or one, and the most played songs next to them.
 
-import { api, page, params, query } from "../api.js";
+import { api, page, query } from "../api.js";
 import { choices, el, main, note, show, titleRow } from "../dom.js";
 import { formatMonthName, formatTime, todayNow } from "../format.js";
 import { t } from "../i18n.js";
@@ -11,12 +11,11 @@ const REFRESH = 5 * 60 * 1000;
 const CHECK = 60 * 1000;
 
 const { stations } = status;
-// Stations used to be at "/?station=1".
-const wanted = page ? Number(page.split("/")[1]) : Number(params.get("station"));
+const wanted = Number(page.split("/")[1]);
 /** Nothing for all stations */
 const station = stations.find(({ id }) => id === wanted);
 const address = (entry) => (entry ? `station/${entry.id}` : "./");
-if (page ? !station : wanted) location.replace(address(station));
+if (page && !station) location.replace(address());
 
 const lastPlayed = (plays) =>
   el(

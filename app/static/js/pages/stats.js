@@ -1,6 +1,6 @@
 // What was played in a period, on all stations or one of them.
 
-import { api, params, query, setParams } from "../api.js";
+import { api, query, setParams } from "../api.js";
 import { el, loadMore, main, note, pageHeader, section, show, tile } from "../dom.js";
 import {
   countDays,
@@ -244,6 +244,4 @@ function newSongs({ available_from, count, songs: entries }) {
   );
 }
 
-// Old addresses have the name of a shortcut instead of the days.
-if (params.has("range")) setParams(filters.values());
 load();

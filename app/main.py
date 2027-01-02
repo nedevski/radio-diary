@@ -41,7 +41,6 @@ PAGES = {
     "/plays": ("plays", "History"),
     "/stats": ("stats", "Stats"),
     "/song/{song_id}": ("song", "Song"),
-    "/song": ("song", "Song"),  # old addresses, /song?id=…
     "/favourites": ("favourites", "Favourites"),
     "/match": ("match", "Match songs"),
     "/admin": ("admin", "Admin"),

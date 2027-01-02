@@ -132,8 +132,7 @@ export function periodFilters(onchange) {
     to.value = get("to") || status.today;
     markDays();
   } else {
-    // Old addresses have the name of the shortcut.
-    fill(RANGES.some(([value]) => value === get("range")) ? get("range") : "month");
+    fill("month");
   }
 
   return {
