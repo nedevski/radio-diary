@@ -6,14 +6,13 @@ How the pages look, so that new parts fit the existing ones. What each page has 
 
 ## Colors and sizes
 
-They are all variables at the top of `app/static/css/base.css`, for light and dark. Do not write a color, corner or height of a control anywhere else. The colors of Spotify, YouTube and Deezer are the exception, and so are the grid of hours, shadows, and the parts on top of a cover.
+They are all variables at the top of `app/static/css/base.css`. There is only a dark theme. Do not write a color, corner or height of a control anywhere else. The colors of Spotify, YouTube and Deezer are the exception, and so are the grid of hours, shadows, and the parts on top of a cover.
 
 | Variable | For |
 |---|---|
 | `--fill` | Boxes, buttons, fields, and a list row under the mouse |
-| `--fill-medium` | Every second box in the top songs on Stats |
+| `--fill-medium` | The songs on the home page, and every second box in the top songs on Stats |
 | `--fill-strong` | Something on top of a gray box, a button under the mouse, and lines of a timeline |
-| `--fill-song` | The songs on the home page. It is the lighter of the first two grays, so it differs in light and dark |
 | `--accent`, `--accent-soft` | What is selected: the text or outline, and the background behind it |
 | `--muted` | Less important text |
 | `--spotify`, `--youtube` | Their icons next to songs. Spotify is gray if the song is not matched |
@@ -22,10 +21,10 @@ They are all variables at the top of `app/static/css/base.css`, for light and da
 | `--control`, `--control-small`, `--control-icon` | Heights of buttons and fields. They grow by themselves for fingers |
 | `--gap`, `--side` | The space between the parts of a page, and next to it |
 
-The login page is always dark, because of its photo. It has its own values for these variables, below the others in `base.css`, with `--glass` for the box on the photo and `--shade` to make the photo darker.
+The login page has its own values for some of these variables, because of its photo. They are below the others in `base.css`, with `--glass` for the box on the photo and `--shade` to make the photo darker.
 
 - **Blue means selected**, or under the mouse in a timeline. It is not decoration.
-- **Black** (white on a dark page) is the main button. A form has one at most.
+- **White** is the main button. A form has one at most.
 - In a group of a few buttons, the chosen one is raised instead of blue.
 
 ## Space
@@ -72,7 +71,7 @@ A song has the same order everywhere: time or rank, star, song, match, Spotify, 
 
 ## Check a change
 
-- At 320, 390, 768, 1280 and 1920 pixels, and just above 640 and 900, in light and dark, and as a visitor
+- At 320, 390, 768, 1280 and 1920 pixels, and just above 640 and 900, and as a visitor
 - With the player open, also on a phone on its side
 - No sideways scrolling of the page, and nothing jumps when data loads or a filter changes
 - In Bulgarian and English. Bulgarian texts are often longer

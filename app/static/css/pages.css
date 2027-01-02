@@ -101,7 +101,7 @@
 .last-played .song {
   padding: 8px 14px 8px 8px;
   border-radius: var(--radius-xl);
-  background: var(--fill-song);
+  background: var(--fill-medium);
 }
 
 .last-played .cover {
@@ -734,7 +734,7 @@
   text-align: left;
 }
 
-/* From light to dark, or from dark to light on a dark page. "--level" goes from 0 to 1. */
+/* From dark to light. "--level" goes from 0 to 1. */
 .square {
   border-radius: var(--radius-s);
   box-shadow: inset 0 0 0 1px var(--line);
@@ -747,16 +747,8 @@
 
 .heatmap,
 .legend {
-  --heat-least: #cce3fd;
-  --heat-most: #0e3d7e;
-}
-
-@media (prefers-color-scheme: dark) {
-  .heatmap,
-  .legend {
-    --heat-least: #0e3d7e;
-    --heat-most: #cce3fd;
-  }
+  --heat-least: #0e3d7e;
+  --heat-most: #cce3fd;
 }
 
 .heatmap .square:hover {

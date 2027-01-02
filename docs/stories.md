@@ -60,6 +60,7 @@ In order of implementation. Each story ends with something that runs. It is comm
 | 45 | New login page | Done |
 | 46 | Wider songs on the home page | Done, needs a check by the owner |
 | 47 | Colored Spotify and YouTube icons | Done, the owner decides if the colors stay |
+| 48 | Dark pages only | Done, needs a check by the owner |
 
 Deploy story 2 as soon as it works. The feeds only go back about two hours, so history starts on that day.
 
@@ -973,3 +974,10 @@ As the owner, I want to see from the icon if a song is matched, so that I do not
 - Matched songs that Spotify does not have keep the link to Deezer.
 - The YouTube icon is red.
 - On the home page, with a mouse, the icons still only show for the song it is on.
+
+## 48. Dark pages only
+
+As the owner, I want the pages to be dark for everyone, so that there is one look to maintain.
+
+- All pages are dark, also on a device with light colors. So is the bar of the browser on phones.
+- The dark pages do not change. The light colors are removed.

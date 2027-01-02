@@ -216,11 +216,11 @@ The header has the logo and the pages **Now playing**, **History** and **Stats**
 
 No page may scroll sideways as a whole. A wide table may scroll on its own.
 
-**Look.** All pages use the same parts, in light and dark, after the setting of the device. The details are in [design.md](design.md).
+**Look.** All pages use the same parts. They are always dark, whatever the setting of the device is. The details are in [design.md](design.md).
 
 - Every page starts with its title, with something small at its right and its filters or tabs below. The home page and the song page have no such title.
 - Numbers are in gray boxes. Graphs, tables and the grid of hours are in frames.
-- Blue means selected: the current page, station and tab, and a chosen option. The main button of a form is black, or white on a dark page.
+- Blue means selected: the current page, station and tab, and a chosen option. The main button of a form is white.
 - Buttons, fields and covers have the same corners everywhere, and so do boxes and frames. Buttons are 38 pixels high, and 44 for fingers.
 - All buttons, menus and lists work with the keyboard. Texts have enough contrast (WCAG AA), and colors never have a meaning on their own, except for the dots of the status, which have a tooltip.
 - Devices that ask for less motion get none.
@@ -242,7 +242,7 @@ The status is a small shape left of the time, with its meaning as a tooltip. The
 | None | Complete: matched, with a Spotify ID | `complete` |
 | Gray dot | Will be looked up soon | `waiting` |
 | Gray circle, not filled | Not found on Deezer, waiting for Spotify | `waiting_spotify` |
-| Black dot, white on a dark page | The lookup failed with an error, and will be tried again | `error` |
+| White dot | The lookup failed with an error, and will be tried again | `error` |
 | Red triangle | The lookup failed three times, to be matched by hand | `failed` |
 | Yellow dot | Not found, to be matched by hand | `review` |
 | Purple dot | Weak match, to be checked by hand | `weak` |
@@ -286,7 +286,7 @@ Opening the page as the owner looks up a missing Spotify ID in the background. S
 - The names of artists, songs and stations are not translated, and neither are the log lines and the "mount" of a station.
 - In Bulgarian, the app is called "Радио Дневник" and its slogan is "Какво слуша България?"
 
-**Login.** One box, with the logo, name and slogan on the left, a line, and the form on the right. On phones, the form is below. The logo, name and slogan are one image, in the language of the page, which opens the home page. Behind the box is a dark photo of a mixing console, which the app serves itself. The page is always dark, also on a device with light colors.
+**Login.** One box, with the logo, name and slogan on the left, a line, and the form on the right. On phones, the form is below. The logo, name and slogan are one image, in the language of the page, which opens the home page. Behind the box is a dark photo of a mixing console, which the app serves itself.
 
 **Footer.** On every page, also the login: "Radio Diary · © 2026 · nedevski/radio-diary · version 1.0 (30 Dec 2026)", with the GitHub icon and a link to the repository. The year is always the current one. The version and the day it was built are set by the pipeline. Other builds show "local build".
 

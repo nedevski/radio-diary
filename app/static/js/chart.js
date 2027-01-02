@@ -19,7 +19,6 @@ import { t } from "./i18n.js";
 
 const { Chart } = globalThis;
 Chart.defaults.font.family = "Onest, system-ui, sans-serif";
-const dark = matchMedia("(prefers-color-scheme: dark)");
 const color = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
 function fullLabel({ start, end }, size) {
@@ -116,23 +115,15 @@ function look() {
   };
 }
 
-/** Draw a graph, now and when the colors change. Returns how to remove it. */
+/** Draw a graph. Returns how to remove it. */
 function keepDrawn(canvas, drawChart) {
   let chart;
-  const redraw = () => {
-    chart?.destroy();
-    chart = drawChart();
-  };
   // The canvas needs a size and the font, so it is drawn once both are there.
   requestAnimationFrame(async () => {
     await document.fonts.load("12px Onest");
-    if (canvas.isConnected) redraw();
+    if (canvas.isConnected) chart = drawChart();
   });
-  dark.addEventListener("change", redraw);
-  return () => {
-    dark.removeEventListener("change", redraw);
-    chart?.destroy();
-  };
+  return () => chart?.destroy();
 }
 
 function draw(canvas, { buckets, bucket: size }, details) {
@@ -195,7 +186,7 @@ export function playsChart(data, { details = true } = {}) {
     "aria-label": LABELS[size],
   });
   const notes = [
-    buckets.some(({ partial }) => partial) && t("Lighter bars are incomplete."),
+    buckets.some(({ partial }) => partial) && t("Darker bars are incomplete."),
     buckets.some(({ gaps }) => gaps.length) && `▲ ${t("Songs may be missing")}.`,
   ].filter(Boolean);
   const numbers = el("details", {}, el("summary", {}, t("Show as table")));

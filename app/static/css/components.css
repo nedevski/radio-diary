@@ -899,7 +899,6 @@ details > :is(.panel, .scroll) {
   border: 2px solid var(--state-waiting);
 }
 
-/* Black, or white on a dark page */
 .state.error {
   background: var(--text);
 }

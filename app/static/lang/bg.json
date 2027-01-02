@@ -163,7 +163,7 @@
     "{change} from the previous bar": "{change} спрямо предишния стълб",
     "Incomplete": "Непълни данни",
     "Incomplete: only part of it is counted": "Непълни данни: отчетена е само част от периода",
-    "Lighter bars are incomplete.": "По-светлите стълбове са с непълни данни.",
+    "Darker bars are incomplete.": "По-тъмните стълбове са с непълни данни.",
     "Songs may be missing": "Възможно е да липсват песни",
     "Songs may be missing: {stations}": "Възможно е да липсват песни: {stations}",
     "Show as table": "Покажи като таблица",
