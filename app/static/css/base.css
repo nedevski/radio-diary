@@ -46,6 +46,8 @@
   --good: #2f9e5b;
   --danger: #b92c2d;
   --star: #b87a00;
+  --spotify: #117034; /* icons on the page. The buttons on the song page have the real colors */
+  --youtube: #c00000;
   --state-waiting: #a1a1aa;
   --state-review: #f5b90b;
   --state-weak: #9333ea;
@@ -92,6 +94,8 @@
     --good: #4cc27c;
     --danger: #f08080;
     --star: #fbb315;
+    --spotify: #19a64b;
+    --youtube: #d32f2f;
     --state-waiting: #85858f;
     --state-weak: #b46cf5;
     --state-no-link: #7ccbff;

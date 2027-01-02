@@ -16,6 +16,7 @@ They are all variables at the top of `app/static/css/base.css`, for light and da
 | `--fill-song` | The songs on the home page. It is the lighter of the first two grays, so it differs in light and dark |
 | `--accent`, `--accent-soft` | What is selected: the text or outline, and the background behind it |
 | `--muted` | Less important text |
+| `--spotify`, `--youtube` | Their icons next to songs. Spotify is gray if the song is not matched |
 | `--good`, `--warning-line`, `--danger` | Works, needs attention, error |
 | `--radius-s` to `--radius-xl` | Corners: logos, controls and rows, boxes and frames, what is on top of the page |
 | `--control`, `--control-small`, `--control-icon` | Heights of buttons and fields. They grow by themselves for fingers |

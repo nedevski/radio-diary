@@ -26,6 +26,15 @@
   color: var(--text);
 }
 
+/* Spotify is only green for songs that were matched */
+.icon-button.spotify {
+  color: var(--spotify);
+}
+
+.icon-button.youtube {
+  color: var(--youtube);
+}
+
 .icon-button.with-text {
   display: inline-flex;
   gap: 6px;

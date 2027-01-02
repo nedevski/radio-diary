@@ -59,6 +59,7 @@ In order of implementation. Each story ends with something that runs. It is comm
 | 44 | Spotify block and one station on Match songs | Done, needs a check by the owner |
 | 45 | New login page | Done |
 | 46 | Wider songs on the home page | Done, needs a check by the owner |
+| 47 | Colored Spotify and YouTube icons | Done, the owner decides if the colors stay |
 
 Deploy story 2 as soon as it works. The feeds only go back about two hours, so history starts on that day.
 
@@ -962,3 +963,13 @@ As the owner, I want the boxes of the last songs to be wider, so that long names
 - The timeline takes the same space as before. Each box is as wide as its names, and can fill its side except for the two buttons.
 - Phones have no buttons next to the songs, so all boxes reach the edge.
 - Stats and the other lists do not change.
+
+## 47. Colored Spotify and YouTube icons
+
+As the owner, I want to see from the icon if a song is matched, so that I do not have to open its page.
+
+- The Spotify icon replaces the magnifying glass in all lists and on the song page.
+- It is green if the song is matched, also if only its ISRC is known. It is gray if the link only searches for the name.
+- Matched songs that Spotify does not have keep the link to Deezer.
+- The YouTube icon is red.
+- On the home page, with a mouse, the icons still only show for the song it is on.

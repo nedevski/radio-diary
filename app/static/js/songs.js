@@ -8,14 +8,14 @@ import { openPlayer } from "./player.js";
 import { isOwner, status } from "./status.js";
 
 /** An icon that opens another site, with its name next to it or as a tooltip. */
-function external(href, name, label, withText) {
+function external(href, name, label, withText, color = "") {
   return el(
     "a",
     {
       href,
       target: "_blank",
       rel: "noopener",
-      class: withText ? "icon-button with-text" : "icon-button",
+      class: `icon-button ${withText ? "with-text" : color}`.trim(),
       title: !withText && label,
       "aria-label": !withText && label,
     },
@@ -124,7 +124,7 @@ function star(song) {
 }
 
 export const spotifyLink = (id, withText) =>
-  external(`https://open.spotify.com/track/${id}`, "spotify", "Spotify", withText);
+  external(`https://open.spotify.com/track/${id}`, "spotify", "Spotify", withText, "spotify");
 export const deezerLink = (id, withText) =>
   external(`https://www.deezer.com/track/${id}`, "music", "Deezer", withText);
 
@@ -132,9 +132,9 @@ const spotifySearch = (text) => `https://open.spotify.com/search/${encodeURIComp
 const isrcSearch = ({ isrc }) => spotifySearch(`isrc:${isrc}`);
 
 /**
- * Links to other sites. Songs without a match get a Spotify search. In lists, the match button is
- * before them, unless `match` is false. It leaves an empty place when it is missing, so that the
- * icons are in columns.
+ * Links to other sites. Spotify is green if it opens this song, and gray if it searches the name.
+ * In lists, the match button is before them, unless `match` is false. It leaves an empty place when
+ * it is missing, so that the icons are in columns.
  */
 export const songLinks = (song, options) => songElement(song, (current) => links(current, options));
 
@@ -145,14 +145,16 @@ function links(song, { withText = false, match = !withText } = {}) {
     { class: "links" },
     match && isOwner && el("span", { class: "match-place" }, matchButton(song)),
     (song.spotify_id && spotifyLink(song.spotify_id, withText)) ||
-      (canBePlayed(song) && external(isrcSearch(song), "search", t("Find on Spotify"), withText)) ||
+      (canBePlayed(song) &&
+        external(isrcSearch(song), "spotify", t("Find on Spotify"), withText, "spotify")) ||
       (song.deezer_id && deezerLink(song.deezer_id, withText)) ||
-      external(spotifySearch(names), "search", t("Search Spotify"), withText),
+      external(spotifySearch(names), "spotify", t("Search Spotify"), withText),
     external(
       `https://www.youtube.com/results?search_query=${encodeURIComponent(names)}`,
       "youtube",
       "YouTube",
       withText,
+      "youtube",
     ),
   );
 }
