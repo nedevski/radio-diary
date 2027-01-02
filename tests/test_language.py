@@ -180,6 +180,7 @@ def test_login_and_missing_pages(anonymous, client):
         client.cookies.set("lang", lang)
         assert login in client.get("/login").text
         assert missing in client.get("/does/not/exist").text
+        assert 'class="tune-in" href="./"' in client.get("/does/not/exist").text
         for path in ("/login", "/does/not/exist"):
             assert "[[" not in client.get(path).text
 

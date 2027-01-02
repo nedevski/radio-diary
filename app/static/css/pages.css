@@ -1101,3 +1101,206 @@ body:has(.login) .site-footer {
     border-left: 0;
   }
 }
+
+/* --- Page not found --- */
+
+/* A radio that looks for a station after the end of its dial. It finds one when the link has the
+   mouse or the keyboard. It stands still for people who do not want movement. */
+body:has(.not-found) main {
+  margin-block: auto;
+}
+
+.not-found {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  text-align: center;
+}
+
+.not-found p {
+  max-width: 440px;
+  text-wrap: balance;
+}
+
+.tune-in {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control);
+  margin-top: 12px;
+  padding: 6px 22px;
+  border-radius: var(--radius-full);
+  background: var(--text);
+  color: var(--page);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.tune-in:hover {
+  opacity: 0.85;
+}
+
+.lost-radio {
+  width: min(500px, 100%, 90vh - 210px); /* smaller on a phone on its side */
+  height: auto;
+  margin-bottom: 12px;
+  fill: none;
+  stroke-linecap: round;
+  stroke-width: 4;
+}
+
+.lost-radio :is(.line, .ticks) {
+  stroke: var(--muted);
+}
+
+.lost-radio .ticks {
+  stroke-width: 2;
+}
+
+.lost-radio .body {
+  fill: var(--fill-medium);
+  stroke: var(--raised);
+}
+
+.lost-radio :is(.dial, .speaker) {
+  fill: var(--page);
+}
+
+.lost-radio .eye {
+  fill: var(--text);
+}
+
+.lost-radio .pupils {
+  fill: var(--page);
+  translate: 9px -9px; /* at the needle */
+  transition: translate 300ms;
+}
+
+.lost-radio :is(.tip, .center) {
+  fill: var(--muted);
+}
+
+.lost-radio text {
+  fill: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  text-anchor: middle;
+}
+
+.lost-radio .nowhere {
+  fill: var(--danger);
+}
+
+.lost-radio .needle {
+  stroke: var(--danger);
+  stroke-width: 3;
+  transition:
+    translate 500ms,
+    stroke 300ms;
+  animation: no-signal 1.6s steps(1) infinite;
+}
+
+.lost-radio .mouth {
+  stroke: var(--text);
+}
+
+.lost-radio .happy {
+  opacity: 0;
+}
+
+.lost-radio .cone {
+  transform-origin: 116px 234px;
+  animation: crackle 900ms steps(1) infinite;
+}
+
+.lost-radio .question text {
+  font-size: 24px;
+  opacity: 0;
+  animation: wonder 4.5s ease-out infinite;
+}
+
+.lost-radio .question text:nth-child(2) {
+  animation-delay: 1.5s;
+}
+
+.lost-radio .question text:nth-child(3) {
+  animation-delay: 3s;
+}
+
+.not-found:has(.tune-in:is(:hover, :focus-visible)) {
+  .needle {
+    stroke: var(--good);
+    translate: -186px 0; /* at 98 */
+    animation: none;
+  }
+
+  .tip {
+    fill: var(--good);
+  }
+
+  .pupils {
+    translate: -7px -9px;
+  }
+
+  .unsure,
+  .question {
+    opacity: 0;
+  }
+
+  .happy {
+    opacity: 1;
+  }
+
+  .cone {
+    animation: beat 500ms ease-in-out infinite alternate;
+  }
+}
+
+@keyframes no-signal {
+  20% {
+    translate: -3px 0;
+  }
+
+  35% {
+    translate: 4px 0;
+  }
+
+  50% {
+    translate: -1px 0;
+  }
+
+  80% {
+    translate: 3px 0;
+  }
+}
+
+@keyframes crackle {
+  20% {
+    scale: 1.05;
+  }
+
+  45% {
+    scale: 0.97;
+  }
+
+  70% {
+    scale: 1.03;
+  }
+}
+
+@keyframes beat {
+  to {
+    scale: 1.1;
+  }
+}
+
+@keyframes wonder {
+  15% {
+    opacity: 1;
+  }
+
+  45%,
+  to {
+    opacity: 0;
+    translate: 10px -28px;
+  }
+}

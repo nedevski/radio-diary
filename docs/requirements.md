@@ -287,6 +287,8 @@ Opening the page as the owner looks up a missing Spotify ID in the background. S
 - The names of artists, songs and stations are not translated, and neither are the log lines and the "mount" of a station.
 - In Bulgarian, the app is called "Радио Дневник" and its slogan is "Какво слуша България?"
 
+**Page not found.** For an address that does not exist. A drawn radio with a confused face, its needle stuck on 404, says that there is only static here, with a link to the home page. While the mouse or the keyboard is on the link, the radio finds a station and smiles.
+
 **Login.** One box, with the logo, name and slogan on the left, a line, and the form on the right. On phones, the form is below. The logo, name and slogan are one image, in the language of the page, which opens the home page. Behind the box is a dark photo of a mixing console, which the app serves itself.
 
 **Footer.** On every page, also the login: "Radio Diary · © 2026 · nedevski/radio-diary · version 1.0 (30 Dec 2026)", with the GitHub icon and a link to the repository. The year is always the current one. The version and the day it was built are set by the pipeline. Other builds show "local build".

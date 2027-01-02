@@ -62,6 +62,7 @@ In order of implementation. Each story ends with something that runs. It is comm
 | 47 | Colored Spotify and YouTube icons | Done, the owner decides if the colors stay |
 | 48 | Dark pages only | Done, needs a check by the owner |
 | 49 | Notes behind the pages | Done, needs a check by the owner |
+| 50 | Fancier page for a wrong address | Done, needs a check by the owner |
 
 Deploy story 2 as soon as it works. The feeds only go back about two hours, so history starts on that day.
 
@@ -991,3 +992,13 @@ As the owner, I want faint musical notes behind the pages, so that it looks like
 - They fill the window at every size, and stay in place while the page scrolls.
 - All pages have them, except the login, which has its own photo.
 - The image is ["Musical notes background"](https://openclipart.org/detail/301890/musical-notes-background) from Openclipart. It is in the public domain, as noted in `notes.LICENSE.txt`. The app serves it itself, as an SVG of about 180 KB.
+
+## 50. Fancier page for a wrong address
+
+As a visitor, I want the page for an address that does not exist to be a bit of fun, so that a wrong link is less annoying.
+
+- It shows a drawn radio with a face. Its needle is stuck on 404, after the end of the dial, and it looks confused.
+- With the mouse or the keyboard on the link to the home page, the radio finds a station and smiles.
+- It still says "Page not found", in both languages, with status 404. The header has the same links as before.
+- It stands still for people who turned off movement on their device.
+- It needs no script and no image file. The drawing is in the page and uses the colors of the app.
